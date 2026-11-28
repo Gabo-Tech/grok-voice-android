@@ -115,7 +115,7 @@ pnpm tauri android build --target aarch64 --apk</code></pre>
             <li><code>package.json</code></li>
             <li><code>src-tauri/tauri.conf.json</code></li>
             <li><code>src-tauri/Cargo.toml</code> and <code>src-tauri/Cargo.lock</code></li>
-            <li><code>src-tauri/src/local/phonon.rs</code> (the Hugging Face user-agent <code>GrokVoice/0.1.70</code>)</li>
+            <li><code>src-tauri/src/local/phonon.rs</code> (the Hugging Face user-agent <code>GrokVoice/0.1.71</code>)</li>
             <li><code>README.md</code> and <code>docs/index.html</code>, where the user-facing copy names the version</li>
           </ul>
           <p>Merge the bump to <code>main</code>, tag that commit <code>vX.Y.Z</code>, and push the tag. See <a href="https://github.com/Gabo-Tech/grok-voice-android/blob/main/RELEASING.md">RELEASING.md</a>.</p>
@@ -156,7 +156,7 @@ pnpm tauri android build --target aarch64 --apk</code></pre>
           <p>The Release APK workflow does not run that cargo suite. It compiles the Android release instead.</p>
 
           <h2 id="design">DESIGN-LANGUAGE.md</h2>
-          <p>Read it before changing a screen, sheet, dialog, widget, or theme. Themes may set only the semantic tokens it lists, through <code>data-appearance</code>. No raw hex in a component. No pure black or white. Text is at least 13px. Targets are at least 44px. Radius stays on 0, 2, and 4px. One accent. Primary actions are solid fills. Secondary actions are underlined text. This site uses the Graphite tokens from <code>src/index.css</code>.</p>
+          <p>Read it before changing a screen, sheet, dialog, widget, or theme. Themes may set only the semantic tokens it lists, through <code>data-appearance</code>. No raw hex in a component. No pure black or white. Text is at least 13px. Targets are at least 48px. Keyboard focus draws an outline. Radius stays on 0, 2, and 4px. One accent. Primary actions are solid fills. Secondary actions are underlined text. This site uses the Graphite tokens from <code>src/index.css</code>.</p>
 
           <h2 id="contribute">Contribute</h2>
           <p>Follow <a href="https://github.com/Gabo-Tech/grok-voice-android/blob/main/CONTRIBUTING.md">CONTRIBUTING.md</a>. A new field or a new kind of record needs create, read, update, and delete on the screen and in Talk, in all five locales. Deletes that remove a saved record wait for a clear yes. Talk does not create an account, a card, or another record the person did not ask for.</p>
