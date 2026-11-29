@@ -172,6 +172,49 @@ main:not(:has(.hero)) {
   padding: var(--space-8) 0 var(--space-7);
 }
 
+.hero-grid {
+  display: grid;
+  gap: var(--space-7);
+  align-items: center;
+}
+
+.phones {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--space-4);
+  margin: 0;
+}
+
+.phone {
+  margin: 0;
+  min-width: 0;
+  background: var(--surface-1);
+  border-radius: 20px;
+  padding: 12px;
+}
+
+.phone img {
+  display: block;
+  width: 100%;
+  border-radius: 12px;
+}
+
+.phone figcaption {
+  margin: var(--space-3) 0 0;
+  color: var(--text-secondary);
+  font-size: 14px;
+}
+
+.feature {
+  display: grid;
+  gap: var(--space-6);
+  align-items: center;
+}
+
+.feature p { margin: 0 0 var(--space-4); color: var(--text-secondary); }
+
+.feature .phone { max-width: 280px; }
+
 .mark {
   display: block;
   width: 64px;
@@ -479,6 +522,10 @@ img { max-width: 100%; height: auto; }
 }
 
 @media (min-width: 800px) {
+  .hero-grid { grid-template-columns: 1.1fr 0.9fr; }
+  .feature { grid-template-columns: 1fr 280px; }
+  .feature.flip { grid-template-columns: 280px 1fr; }
+  .feature.flip .copy { order: 2; }
   .split.two { grid-template-columns: 1fr 1fr; align-items: start; }
   .phrases li { grid-template-columns: 8.5rem 1fr; }
   .shots { grid-template-columns: repeat(2, minmax(0, 1fr)); }
@@ -486,6 +533,7 @@ img { max-width: 100%; height: auto; }
 }
 
 @media (max-width: 720px) {
+  .phones { grid-template-columns: 1fr; }
   .actions { flex-direction: column; align-items: flex-start; }
 
   .nav-toggle { display: inline-flex; align-items: center; justify-content: center; }
