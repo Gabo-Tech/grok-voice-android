@@ -994,8 +994,13 @@ h1,
 }
 
 .flow-full [data-shot="money-flow"] {
-  height: max(220px, 42vh);
-  min-height: max(220px, 42vh);
+  width: 100%;
+  height: auto;
+  min-height: 0;
+}
+
+.flow-full .flow-legend {
+  display: none;
 }
 
 .flow-key {
@@ -1299,20 +1304,21 @@ html.keyboard-open .sheet-root {
 }
 
 .sheet-scroll {
-  flex: 1 1 auto;
+  flex: 1 1 0%;
   height: auto;
   min-height: 0;
-  max-height: 100%;
+  max-height: none;
   overflow-x: hidden;
   overflow-y: auto;
   overscroll-behavior: contain;
-  scroll-padding-bottom: 1rem;
+  padding-bottom: 24px;
+  scroll-padding-bottom: 24px;
 }
 
 .sheet-panel .thumb-actions,
 .sheet-foot {
-  position: sticky;
-  bottom: 0;
+  position: static;
+  bottom: auto;
   z-index: 2;
   flex: none;
   background: var(--surface-1);
@@ -1469,7 +1475,7 @@ html.keyboard-open .sheet-panel {
   .flow-stage > [data-shot="money-flow"] {
     position: relative;
     min-width: 0;
-    overflow: hidden;
+    overflow: visible;
   }
 
   .flow-legend {
@@ -1954,26 +1960,20 @@ button.stamp {
   }
 
   .flow-full .flow-stage {
-    display: flex;
-    flex-direction: column;
+    display: block;
     grid-template-columns: none;
     width: 100%;
   }
 
   .flow-full [data-shot="money-flow"] {
     width: 100%;
-    height: 220px;
-    min-height: 220px;
+    height: auto;
+    min-height: 0;
     flex: none;
   }
 
   .flow-full .flow-legend {
-    display: flex;
-    flex-direction: column;
-    grid-template-columns: none;
-    min-width: 0;
-    max-width: 100%;
-    overflow: visible;
+    display: none;
   }
 
   .flow-full .flow-key,
@@ -2926,7 +2926,7 @@ button.add-row {
 
   .sheet-scroll {
     padding-top: 8px;
-    padding-bottom: 8px;
+    padding-bottom: 32px;
   }
 
   .sheet-foot {

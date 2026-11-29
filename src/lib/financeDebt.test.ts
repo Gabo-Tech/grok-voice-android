@@ -1,4 +1,5 @@
 import assert from "node:assert/strict";
+import { debtProgram } from "./financeMath.ts";
 import { selectDebt } from "./financeDebt.ts";
 import type { RateBook } from "./financeMath.ts";
 
@@ -56,3 +57,19 @@ assert.notEqual(net, assets + debt.amountMinor);
 const same = selectDebt(accounts, bills, "CHF", book, now, today);
 assert.equal(same.amountMinor, debt.amountMinor);
 assert.deepEqual(same.slices.map((slice) => slice.id), debt.slices.map((slice) => slice.id));
+
+const car = debtProgram({ startDate: "2024-01-01", cadence: "monthly", endKind: "after_count", endCount: 48, paidCount: 1 }, "2026-11-21");
+assert.equal(car.endKind, "after_count");
+assert.equal(car.total, 48);
+assert.equal(car.remaining, 47);
+assert.equal(car.finished, false);
+assert.equal(car.endDate, "2027-12-01");
+const open = debtProgram({ startDate: "2024-01-01", cadence: "monthly", dueDate: "2026-12-01" }, "2026-11-21");
+assert.equal(open.endKind, "none");
+assert.equal(open.remaining, null);
+assert.equal(open.finished, false);
+const ended = debtProgram({ startDate: "2024-01-01", cadence: "monthly", endKind: "on_date", endDate: "2026-06-01" }, "2026-11-21");
+assert.equal(ended.finished, true);
+assert.equal(ended.endDate, "2026-06-01");
+const kept = debtProgram({ dueDate: "2026-12-01", cadence: "monthly" }, "2026-11-21");
+assert.equal(kept.endKind, "none");

@@ -402,6 +402,12 @@ export interface FinanceAccount {
   dueDate: string;
   paymentMinor: number | null;
   cadence: string;
+  /** First payment. Empty means the due date is the start. */
+  paymentStart?: string;
+  /** `none`, `after_count`, or `on_date`. Empty means open-ended. */
+  paymentEndKind?: string;
+  paymentEndCount?: number | null;
+  paymentEndDate?: string;
   notes: string;
   updatedMs: number;
   ticker: string;
@@ -616,6 +622,10 @@ export interface FinanceAccountDraft {
   dueDate?: string;
   payment?: string;
   cadence?: string;
+  paymentStart?: string;
+  paymentEndKind?: string;
+  paymentEndCount?: number | null;
+  paymentEndDate?: string;
   notes?: string;
   ticker?: string;
   contribution?: string;

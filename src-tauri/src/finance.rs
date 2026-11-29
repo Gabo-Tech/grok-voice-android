@@ -157,6 +157,16 @@ pub struct Account {
     pub valuations: Vec<Valuation>,
     #[serde(default)]
     pub isin: String,
+    /// First payment of a loan or other debt. Empty keeps the due date as the start.
+    #[serde(default)]
+    pub payment_start: String,
+    /// `none`, `after_count`, or `on_date`. Empty means the payments do not end.
+    #[serde(default)]
+    pub payment_end_kind: String,
+    #[serde(default)]
+    pub payment_end_count: u32,
+    #[serde(default)]
+    pub payment_end_date: String,
 }
 
 #[derive(Clone, Debug, Serialize, Deserialize, PartialEq, Eq)]
@@ -625,6 +635,14 @@ pub struct AccountDraft {
     pub revalue_date: String,
     #[serde(default)]
     pub isin: String,
+    #[serde(default)]
+    pub payment_start: String,
+    #[serde(default)]
+    pub payment_end_kind: String,
+    #[serde(default)]
+    pub payment_end_count: u32,
+    #[serde(default)]
+    pub payment_end_date: String,
 }
 
 #[derive(Debug, Deserialize)]
@@ -1244,7 +1262,7 @@ pub fn tool_definitions() -> Value {
         ),
         fn_tool(
             "save_account",
-            "Save or update a bank, cash, card, loan, other debt, or investment the user described. Match the exact nickname. Never merge different kinds that only share part of a name, such as ZKB and ZKB credit card. kind is bank, cash, credit_card, loan, other_debt, investment, or other. changeKind true only when they explicitly change the kind of that same nickname. balance or worth is only a figure they stated. On a credit card, balance is the amount owed right now and can be updated any time, including zero and a negative credit. Pass -1393.65, or 1393.65 credit, or 200 in credit. That sets the statement balance directly: it is not income, not an expense, and it does not move a funding account. units keeps every decimal, such as 2.969859854727, and unit is troy_oz, gram, kilogram, share, or coin. Ounces of metal are troy ounces. phrase may be the whole sentence, such as 5 ounces of silver, 10 grams of gold, 2.5 shares of Tesla, half a share of VWCE, or 16.46 ZANO. unitPrice is only a price they stated. If the result includes a market worth, say that worth and its source. Do not say a price is missing when that worth is present. currency may be fiat or a crypto ticker such as BTC, ETH, XMR, SOL, or DOGE. A crypto balance is units of that currency and can be spent or can receive income. investmentType is stock, fund, crypto, property, collectible, stake, custom, or a short label. A custom asset is kind investment with the worth they stated. That worth is their figure, not an exchange rate. A later price or worth replaces only what they stated. currency when they name one; otherwise that account's currency, or the Finance default. defaultCurrency sets that default and can be sent alone, for example CHF. color is a hex color such as #E25B45. investmentType is stock, fund, crypto, or custom. newName renames that nickname. leadDays is how many days before a due date to remind them in this app. Do not invent a balance, a price, or an exchange rate. Never store a card number, account number, or PIN. lastFour is only four digits. creditLimit, dueDay, and statementDay are for a credit card. Do not turn a loan or an investment into a card unless changeKind is true because they said to change that same nickname. Spacing, hyphens, and a small typo still select that same nickname, so Swiss card updates Swisscard instead of creating another card. A new account is created only when no saved name matches.",
+            "Save or update a bank, cash, card, loan, other debt, or investment the user described. Match the exact nickname. Never merge different kinds that only share part of a name, such as ZKB and ZKB credit card. kind is bank, cash, credit_card, loan, other_debt, investment, or other. changeKind true only when they explicitly change the kind of that same nickname. balance or worth is only a figure they stated. On a credit card, balance is the amount owed right now and can be updated any time, including zero and a negative credit. Pass -1393.65, or 1393.65 credit, or 200 in credit. That sets the statement balance directly: it is not income, not an expense, and it does not move a funding account. units keeps every decimal, such as 2.969859854727, and unit is troy_oz, gram, kilogram, share, or coin. Ounces of metal are troy ounces. phrase may be the whole sentence, such as 5 ounces of silver, 10 grams of gold, 2.5 shares of Tesla, half a share of VWCE, or 16.46 ZANO. unitPrice is only a price they stated. If the result includes a market worth, say that worth and its source. Do not say a price is missing when that worth is present. currency may be fiat or a crypto ticker such as BTC, ETH, XMR, SOL, or DOGE. A crypto balance is units of that currency and can be spent or can receive income. investmentType is stock, fund, crypto, property, collectible, stake, custom, or a short label. A custom asset is kind investment with the worth they stated. That worth is their figure, not an exchange rate. A later price or worth replaces only what they stated. currency when they name one; otherwise that account's currency, or the Finance default. defaultCurrency sets that default and can be sent alone, for example CHF. color is a hex color such as #E25B45. investmentType is stock, fund, crypto, or custom. newName renames that nickname. leadDays is how many days before a due date to remind them in this app. For a loan or other debt, startDate is the first payment, occurrences is how many payments until it ends, endDate is the last day, and openEnded true means it does not end. After that end, the calendar date and the reminder stop. Do not invent a balance, a price, or an exchange rate. Never store a card number, account number, or PIN. lastFour is only four digits. creditLimit, dueDay, and statementDay are for a credit card. Do not turn a loan or an investment into a card unless changeKind is true because they said to change that same nickname. Spacing, hyphens, and a small typo still select that same nickname, so Swiss card updates Swisscard instead of creating another card. A new account is created only when no saved name matches.",
             json!({
                 "type": "object",
                 "properties": {
@@ -1255,8 +1273,12 @@ pub fn tool_definitions() -> Value {
                     "currency": { "type": "string" },
                     "institution": { "type": "string" },
                     "dueDate": { "type": "string" },
+                    "startDate": { "type": "string" },
                     "payment": { "type": "string" },
                     "cadence": { "type": "string" },
+                    "occurrences": { "type": "integer" },
+                    "openEnded": { "type": "boolean" },
+                    "endDate": { "type": "string" },
                     "ticker": { "type": "string" },
                     "contributionAmount": { "type": "string" },
                     "contributionCadence": { "type": "string" },
@@ -3376,6 +3398,10 @@ fn account_from_tool(store: &mut Store, args: &Value, clock: &Clock) -> Result<S
         revalue_currency: String::new(),
         revalue_date: String::new(),
         isin: String::new(),
+        payment_start: String::new(),
+        payment_end_kind: String::new(),
+        payment_end_count: 0,
+        payment_end_date: String::new(),
     };
     if args.get("phrase").and_then(|value| value.as_str()).is_some() {
         if let Some((_, swatch)) = painted {
@@ -3414,6 +3440,25 @@ fn account_from_tool(store: &mut Store, args: &Value, clock: &Clock) -> Result<S
     }
     if args.get("dueDate").is_some() {
         draft.due_date = require_date(args["dueDate"].as_str().unwrap_or(""), &draft.cadence, clock.today)?;
+    }
+    if args.get("startDate").is_some() {
+        draft.payment_start = require_date(args["startDate"].as_str().unwrap_or(""), &draft.cadence, clock.today)?;
+        if draft.due_date.is_empty() {
+            draft.due_date = draft.payment_start.clone();
+        }
+    }
+    if args.get("openEnded").and_then(|value| value.as_bool()) == Some(true) {
+        draft.payment_end_kind = "none".into();
+    }
+    if let Some(count) = args.get("occurrences").and_then(|value| value.as_u64()) {
+        draft.payment_end_kind = "after_count".into();
+        draft.payment_end_count = count as u32;
+    }
+    if args.get("endDate").is_some() {
+        draft.payment_end_date = require_date(args["endDate"].as_str().unwrap_or(""), "", clock.today)?;
+        if draft.payment_end_kind != "after_count" {
+            draft.payment_end_kind = "on_date".into();
+        }
     }
     if args.get("payment").is_some() {
         draft.payment = amount_text(args.get("payment"));
@@ -3468,6 +3513,7 @@ fn account_from_tool(store: &mut Store, args: &Value, clock: &Clock) -> Result<S
             units: args.get("units").is_some() || !partial,
             price: args.get("unitPrice").is_some() || !partial,
             lead: args.get("leadDays").is_some() || !partial,
+            schedule: args.get("startDate").is_some() || args.get("endDate").is_some() || args.get("occurrences").is_some() || args.get("openEnded").is_some() || !partial,
         },
     )
 }
@@ -3489,6 +3535,7 @@ struct FieldMask {
     units: bool,
     price: bool,
     lead: bool,
+    schedule: bool,
 }
 
 fn apply_card_fields(account: &mut Account, draft: &AccountDraft, clock: &Clock) -> Result<(), String> {
@@ -3552,6 +3599,7 @@ fn apply_account_form(store: &mut Store, draft: &AccountDraft, clock: &Clock) ->
             units: true,
             price: true,
             lead: true,
+            schedule: true,
         },
     )
 }
@@ -3736,6 +3784,26 @@ fn apply_account_fields(store: &mut Store, draft: &AccountDraft, clock: &Clock, 
     if !draft.isin.trim().is_empty() {
         account.isin = draft.isin.trim().to_ascii_uppercase();
     }
+    if mask.schedule {
+        if account.kind == "loan" || account.kind == "other_debt" {
+            account.payment_start = require_date(&draft.payment_start, &account.cadence, clock.today)?;
+            let kind = match draft.payment_end_kind.as_str() {
+                "after_count" | "on_date" => draft.payment_end_kind.clone(),
+                _ => "none".into(),
+            };
+            account.payment_end_kind = kind.clone();
+            account.payment_end_count = if kind == "after_count" { draft.payment_end_count } else { 0 };
+            account.payment_end_date = if kind == "on_date" { require_date(&draft.payment_end_date, "", clock.today)? } else { String::new() };
+            if account.due_date.is_empty() && !account.payment_start.is_empty() {
+                account.due_date = account.payment_start.clone();
+            }
+        } else {
+            account.payment_start.clear();
+            account.payment_end_kind.clear();
+            account.payment_end_count = 0;
+            account.payment_end_date.clear();
+        }
+    }
     apply_card_fields(&mut account, draft, clock)?;
     account.updated_ms = clock.ms;
     let id = account.id.clone();
@@ -3770,6 +3838,14 @@ fn account_detail(account: &Account) -> String {
     } else {
         parts.push(spoken("Date {dated} is on this app's Calendar.", &[("dated", dated)]));
     }
+    if account.kind == "loan" || account.kind == "other_debt" {
+        if account.payment_end_kind == "after_count" && account.payment_end_count > 0 {
+            let count = account.payment_end_count.to_string();
+            parts.push(spoken("{count} payments left.", &[("count", &count)]));
+        } else if account.payment_end_kind == "on_date" && !account.payment_end_date.is_empty() {
+            parts.push(spoken("Ends {date}.", &[("date", &account.payment_end_date)]));
+        }
+    }
     parts.join(" ")
 }
 
@@ -3786,32 +3862,43 @@ fn sync_generated_rule(store: &mut Store, account: &Account, clock: &Clock) {
         store.rules.retain(|rule| !(rule.from_account && rule.account_id == account.id));
         return;
     }
-    if let Some(rule) = store.rules.iter_mut().find(|rule| rule.from_account && rule.account_id == account.id) {
-        rule.name = account.name.clone();
-        rule.amount_minor = amount;
-        rule.currency = account.currency.clone();
-        rule.direction = direction;
-        rule.cadence = cadence;
-        rule.next_date = date.clone();
-        rule.category = account.kind.clone();
-        rule.updated_ms = clock.ms;
-        if account.lead_days.is_some() {
-            rule.lead_days = account.lead_days;
-        } else if rule.lead_days.is_none() && !date.is_empty() {
-            rule.lead_days = Some(2);
+    let start = if account.payment_start.is_empty() { date.clone() } else { account.payment_start.clone() };
+    let (end_kind, end_count, end_date) = debt_end(account);
+    let next = if date.is_empty() { start.clone() } else { date.clone() };
+    let existing = store.rules.iter().find(|rule| rule.from_account && rule.account_id == account.id).map(|rule| rule.id.clone());
+    if let Some(id) = existing {
+        if let Some(rule) = store.rules.iter_mut().find(|rule| rule.id == id) {
+            rule.name = account.name.clone();
+            rule.amount_minor = amount;
+            rule.currency = account.currency.clone();
+            rule.direction = direction;
+            rule.cadence = cadence;
+            rule.next_date = next;
+            rule.start_date = start;
+            rule.end_kind = end_kind;
+            rule.end_count = end_count;
+            rule.end_date = end_date;
+            rule.category = account.kind.clone();
+            rule.updated_ms = clock.ms;
+            if account.lead_days.is_some() {
+                rule.lead_days = account.lead_days;
+            } else if rule.lead_days.is_none() && !date.is_empty() {
+                rule.lead_days = Some(2);
+            }
         }
+        finish_rule(store, &id, clock.today);
         return;
     }
     let id = alloc(store, "fr");
     store.rules.push(Rule {
-        id,
+        id: id.clone(),
         name: account.name.clone(),
         amount_minor: amount,
         currency: account.currency.clone(),
         direction,
         cadence,
         weekdays: Vec::new(),
-        next_date: date.clone(),
+        next_date: next,
         category: account.kind.clone(),
         subcategory: String::new(),
         account_id: account.id.clone(),
@@ -3823,15 +3910,40 @@ fn sync_generated_rule(store: &mut Store, account: &Account, clock: &Clock) {
         reminder_id: 0,
         purpose: "recurring".into(),
         status: "active".into(),
-        start_date: date.clone(),
-        end_kind: "none".into(),
-        end_count: 0,
-        end_date: String::new(),
+        start_date: start.clone(),
+        end_kind,
+        end_count,
+        end_date,
         interval_days: 0,
         amount_mode: "fixed".into(),
         payout_currency: String::new(),
         skipped_dates: Vec::new(),
     });
+    finish_rule(store, &id, clock.today);
+}
+
+fn debt_end(account: &Account) -> (String, u32, String) {
+    if account.kind != "loan" && account.kind != "other_debt" {
+        return ("none".into(), 0, String::new());
+    }
+    match account.payment_end_kind.as_str() {
+        "after_count" => ("after_count".into(), account.payment_end_count, String::new()),
+        "on_date" => ("on_date".into(), 0, account.payment_end_date.clone()),
+        _ => ("none".into(), 0, String::new()),
+    }
+}
+
+fn finish_rule(store: &mut Store, rule_id: &str, today: NaiveDate) {
+    let Some(index) = store.rules.iter().position(|rule| rule.id == rule_id) else { return };
+    let spec = rule_spec(&store.rules[index]);
+    if spec.end_kind == "none" || spec.end_kind.is_empty() {
+        return;
+    }
+    let settled = settled_dates(store, rule_id);
+    if crate::finance_schedule::next_open(&spec, &settled, today).is_none() {
+        store.rules[index].next_date.clear();
+        store.rules[index].status = "completed".into();
+    }
 }
 
 fn apply_transaction_form(store: &mut Store, draft: &TransactionDraft, clock: &Clock) -> Result<(), String> {
@@ -4987,6 +5099,10 @@ fn empty_account(id: String) -> Account {
         purchase_date: String::new(),
         valuations: Vec::new(),
         isin: String::new(),
+        payment_start: String::new(),
+        payment_end_kind: String::new(),
+        payment_end_count: 0,
+        payment_end_date: String::new(),
     }
 }
 
@@ -6825,6 +6941,7 @@ struct Plan {
     recurrence: String,
     weekdays: Vec<u8>,
     location: String,
+    until_ms: i64,
 }
 
 fn plan_event(title: &str, date: &str, cadence: &str, weekdays: &[u8], location: &str, now: chrono::DateTime<Local>) -> Option<Plan> {
@@ -6836,7 +6953,7 @@ fn plan_event(title: &str, date: &str, cadence: &str, weekdays: &[u8], location:
     let cadence = normalize_cadence(cadence);
     let when = upcoming_start(date, &cadence, weekdays, now)?;
     let recurrence = if recurrence::is_repeating(&cadence) { cadence } else { String::new() };
-    Some(Plan { title, when_ms: when.timestamp_millis(), recurrence, weekdays: weekdays.to_vec(), location: clamp(location, 80) })
+    Some(Plan { title, when_ms: when.timestamp_millis(), recurrence, weekdays: weekdays.to_vec(), location: clamp(location, 80), until_ms: 0 })
 }
 
 fn upcoming_start(date: NaiveDate, cadence: &str, weekdays: &[u8], now: chrono::DateTime<Local>) -> Option<chrono::DateTime<Local>> {
@@ -6891,7 +7008,8 @@ fn link_calendar(app: &AppHandle, store: &mut Store, now: chrono::DateTime<Local
         let owned = format!("local-fin-{}", rule.id);
         let title = pay_title(&rule);
         match plan_event(&title, &rule.next_date, &rule.cadence, &rule.weekdays, &location, now) {
-            Some(plan) => {
+            Some(mut plan) => {
+                plan.until_ms = spec_until_ms(&rule_spec(&rule));
                 let id = if rule.calendar_event_id.starts_with("local-fin-") { rule.calendar_event_id.clone() } else { owned };
                 if let Ok(event) = agenda.upsert_local_event(app, plan_to_event(&plan, id)) {
                     if let Some(row) = store.rules.iter_mut().find(|row| row.id == rule.id) {
@@ -6937,7 +7055,10 @@ fn link_calendar(app: &AppHandle, store: &mut Store, now: chrono::DateTime<Local
         };
         let location = amount.map(|value| format_minor(value, &account.currency)).unwrap_or_default();
         match plan_event(&title, &date, &cadence, &[], &location, now) {
-            Some(plan) => {
+            Some(mut plan) => {
+                if let Some(start) = parse_iso_date(if account.payment_start.is_empty() { &date } else { &account.payment_start }) {
+                    plan.until_ms = spec_until_ms(&account_payment_spec(&account, start));
+                }
                 if let Ok(event) = agenda.upsert_local_event(app, plan_to_event(&plan, owned)) {
                     if let Some(row) = store.accounts.iter_mut().find(|row| row.id == account.id) {
                         row.calendar_event_id = event.id;
@@ -7009,8 +7130,8 @@ fn calendar_money_events(store: &Store, start_ms: i64, end_ms: i64, today: Naive
                 let title = invest_title(&account.name);
                 push_due_events(&mut out, &format!("fin-acct-{}", account.id), &title, account.contribution_minor, &account.currency, &spec, &[], today, start_ms, end_ms);
             }
-        } else if let Some(start) = parse_iso_date(&account.due_date) {
-            let spec = account_spec(start, &account.cadence);
+        } else if let Some(start) = parse_iso_date(if account.payment_start.is_empty() { &account.due_date } else { &account.payment_start }) {
+            let spec = account_payment_spec(account, start);
             push_due_events(&mut out, &format!("fin-acct-{}", account.id), &account.name, account.payment_minor, &account.currency, &spec, &[], today, start_ms, end_ms);
         }
     }
@@ -7077,6 +7198,33 @@ fn account_has_rule(store: &Store, account_id: &str) -> bool {
     store.rules.iter().any(|rule| rule.account_id == account_id && shows_on_calendar(&rule.status) && (!rule.start_date.is_empty() || !rule.next_date.is_empty()))
 }
 
+fn account_payment_spec(account: &Account, start: NaiveDate) -> crate::finance_schedule::Spec {
+    let cadence = normalize_cadence(&account.cadence);
+    let repeating = schedule_repeats(&cadence, 0);
+    let end_kind = if account.payment_end_kind == "after_count" || account.payment_end_kind == "on_date" {
+        account.payment_end_kind.clone()
+    } else if repeating {
+        "none".into()
+    } else {
+        "after_count".into()
+    };
+    crate::finance_schedule::Spec {
+        cadence: if repeating { cadence } else { String::new() },
+        interval_days: 0,
+        start,
+        end_kind: end_kind.clone(),
+        end_count: if end_kind == "after_count" {
+            if account.payment_end_count > 0 { account.payment_end_count } else if repeating { 0 } else { 1 }
+        } else {
+            0
+        },
+        end_date: parse_iso_date(&account.payment_end_date),
+        amount_minor: account.payment_minor,
+        skipped: Vec::new(),
+        status: "active".into(),
+    }
+}
+
 fn account_spec(start: NaiveDate, cadence: &str) -> crate::finance_schedule::Spec {
     let cadence = normalize_cadence(cadence);
     let repeating = schedule_repeats(&cadence, 0);
@@ -7135,6 +7283,15 @@ fn push_due_events(
     }
 }
 
+fn spec_until_ms(spec: &crate::finance_schedule::Spec) -> i64 {
+    if spec.end_kind == "none" || spec.end_kind.is_empty() {
+        return 0;
+    }
+    let dates = crate::finance_schedule::occurrence_dates(spec, spec.start);
+    let Some(last) = dates.last().copied() else { return 0 };
+    local_midnight(last + Duration::days(1)).unwrap_or(0)
+}
+
 fn local_midnight(date: NaiveDate) -> Option<i64> {
     let naive = date.and_hms_opt(0, 0, 0)?;
     Some(naive.and_local_timezone(Local).earliest().or_else(|| naive.and_local_timezone(Local).latest())?.timestamp_millis())
@@ -7151,7 +7308,7 @@ fn plan_to_event(plan: &Plan, id: String) -> CalEvent {
         source: "local".into(),
         recurrence: plan.recurrence.clone(),
         weekdays: plan.weekdays.clone(),
-        until_ms: 0,
+        until_ms: plan.until_ms,
         alarm_id: 0,
         rrule: String::new(),
     }
@@ -8455,7 +8612,7 @@ fn roll_schedule(store: &mut Store, index: usize, extra: Option<NaiveDate>, cloc
         None => {
             store.rules[index].next_date.clear();
             store.rules[index].updated_ms = clock.ms;
-            if spec.end_kind == "after_count" || spec.cadence.is_empty() {
+            if spec.end_kind == "after_count" || spec.end_kind == "on_date" || spec.cadence.is_empty() {
                 store.rules[index].status = "completed".into();
             }
             if store.rules[index].direction == "income" {

@@ -49,7 +49,7 @@ function previewGuide(inApp: boolean, appPreview: boolean): string {
 
 function previewRoute(inApp: boolean): { app: boolean; tab: AppTab; section: Section } {
   const fallback = { app: false, tab: "talk" as AppTab, section: "menu" as Section };
-  if (inApp || !import.meta.env.DEV || typeof window === "undefined") return fallback;
+  if (inApp || typeof window === "undefined") return fallback;
   const params = new URLSearchParams(window.location.search);
   if (!params.has("app")) return fallback;
   const tabs: AppTab[] = ["talk", "notes", "agenda", "finance", "more"];

@@ -20,7 +20,7 @@ import { entryTitle, filterRules, filterTransactions, groupOf, isDebt, periodBou
 import { resolveColor, shownColor } from "@/lib/entityColor";
 import { ColorEditor, ColorSheet } from "@/components/ColorSheet";
 import { appliedFilters, clearedFilters, withoutFilter, type FilterId, type LedgerFilters } from "@/lib/financeFilters";
-import { bookFromStatus, cardDisplayMinor, cardDueDate, cardPosture, debtPayoff, headlineOf, nextDue, plannedHits, utilization } from "@/lib/financeMath";
+import { bookFromStatus, cardDisplayMinor, cardDueDate, cardPosture, debtPayoff, debtProgram, headlineOf, nextDue, plannedHits, utilization } from "@/lib/financeMath";
 import { FinanceDashboard, todayIso, useFinanceRateWatch, type WorthFocus } from "@/components/FinanceDashboard";
 import { BudgetSection } from "@/components/BudgetSection";
 import { FinanceOverview } from "@/components/FinanceOverview";
@@ -77,6 +77,7 @@ export function FinancePage({
   const t = useT();
   useFinanceRateWatch(finance);
   const rateDay = useRef(todayIso());
+  const debtOpened = useRef(false);
   const [tab, setTab] = useState<FinanceTab>(() => readFinanceTab(readStoredTab()));
   const [sheet, setSheet] = useState<SheetKind | null>(null);
   const [colorAccount, setColorAccount] = useState<FinanceAccount | null>(null);
@@ -274,6 +275,19 @@ export function FinancePage({
       setSheet("rule");
     }
   }, []);
+
+  useEffect(() => {
+    if (debtOpened.current) return;
+    if (new URLSearchParams(window.location.search).get("edit") !== "debt") return;
+    const loan = finance.snapshot.accounts.find((account) => account.kind === "loan" || account.kind === "other_debt");
+    if (!loan) return;
+    debtOpened.current = true;
+    setEditingAccount(loan);
+    setAccountPreset(loan.kind);
+    setSheet("account");
+    setTab("accounts");
+    window.setTimeout(() => document.querySelector(".color-field")?.scrollIntoView({ block: "center" }), 80);
+  }, [finance.snapshot.accounts]);
 
   useEffect(() => {
     const shot = new URLSearchParams(window.location.search).get("shot");
@@ -1134,7 +1148,19 @@ function AccountRows({
         const due = nextDue(account, rules);
         const used = card ? utilization(account.shownBalanceMinor, account.creditLimitMinor) : null;
         const charges = card ? transactions.filter((tx) => tx.accountId === account.id && tx.direction === "expense").slice(0, 3) : [];
-        const billDue = owed && due && !(card && (posture === "credit" || posture === "paid"));
+        const paidCount = transactions.filter((tx) => tx.accountId === account.id && tx.direction === "payment").length;
+        const program = account.kind === "loan" || account.kind === "other_debt"
+          ? debtProgram({
+              startDate: account.paymentStart,
+              dueDate: account.dueDate,
+              cadence: account.cadence,
+              endKind: account.paymentEndKind,
+              endCount: account.paymentEndCount,
+              endDate: account.paymentEndDate,
+              paidCount,
+            }, todayIso())
+          : null;
+        const billDue = owed && due && !program?.finished && !(card && (posture === "credit" || posture === "paid"));
         return (
           <div key={account.id} className="border border-border px-3 py-3">
             <div className="flex items-start">
@@ -1206,6 +1232,13 @@ function AccountRows({
             ) : null}
             {card && onPay ? (
               <button type="button" className="fin-chip mt-3 min-h-12 w-full" onClick={() => onPay(account)}>{t("Pay card")}</button>
+            ) : null}
+            {program && program.endKind !== "none" ? (
+              <p className="fin-muted mt-2 text-[13px] leading-5">
+                {program.remaining != null ? fill("{count} payments left", { count: program.remaining }) : ""}
+                {program.remaining != null && program.endDate ? " · " : ""}
+                {program.endDate ? fill("Ends {date}", { date: program.endDate }) : ""}
+              </p>
             ) : null}
             {billDue && due ? (
               <div className="mt-2 flex items-center justify-between gap-3">
@@ -1540,6 +1573,10 @@ function AccountSheet({
   const [dueDate, setDueDate] = useState("");
   const [payment, setPayment] = useState("");
   const [cadence, setCadence] = useState("");
+  const [paymentStart, setPaymentStart] = useState("");
+  const [paymentEndKind, setPaymentEndKind] = useState("none");
+  const [paymentEndCount, setPaymentEndCount] = useState("");
+  const [paymentEndDate, setPaymentEndDate] = useState("");
   const [ticker, setTicker] = useState("");
   const [contribution, setContribution] = useState("");
   const [contributionCadence, setContributionCadence] = useState("");
@@ -1573,6 +1610,10 @@ function AccountSheet({
     setDueDate(editing?.dueDate || "");
     setPayment(majorString(editing?.paymentMinor, editing?.currency || finance.snapshot.defaultCurrency));
     setCadence(editing?.cadence || "");
+    setPaymentStart(editing?.paymentStart || editing?.dueDate || "");
+    setPaymentEndKind(editing?.paymentEndKind === "after_count" || editing?.paymentEndKind === "on_date" ? editing.paymentEndKind : "none");
+    setPaymentEndCount(editing?.paymentEndCount ? String(editing.paymentEndCount) : "");
+    setPaymentEndDate(editing?.paymentEndDate || "");
     setTicker(editing?.ticker || "");
     setContribution(majorString(editing?.contributionMinor, editing?.currency || finance.snapshot.defaultCurrency));
     setContributionCadence(editing?.contributionCadence || "");
@@ -1601,9 +1642,13 @@ function AccountSheet({
       balance: valueMode === "units" ? "" : balance,
       currency,
       institution,
-      dueDate: investment ? "" : dueDate,
+      dueDate: investment ? "" : dueDate || ((kind === "loan" || kind === "other_debt") ? paymentStart : ""),
       payment: investment ? "" : payment,
       cadence: investment ? "" : cadence,
+      paymentStart: kind === "loan" || kind === "other_debt" ? paymentStart : "",
+      paymentEndKind: kind === "loan" || kind === "other_debt" ? paymentEndKind : "none",
+      paymentEndCount: (kind === "loan" || kind === "other_debt") && paymentEndKind === "after_count" ? Number(paymentEndCount) || 0 : 0,
+      paymentEndDate: (kind === "loan" || kind === "other_debt") && paymentEndKind === "on_date" ? paymentEndDate : "",
       ticker,
       contribution: investment ? contribution : "",
       contributionCadence: investment ? contributionCadence : "",
@@ -1634,7 +1679,7 @@ function AccountSheet({
   return (
     <Sheet
       open={open}
-      title={investment ? (editing ? t("Edit investment") : t("New investment")) : kind === "credit_card" ? (editing ? t("Edit card") : t("New card")) : editing ? t("Edit account") : t("New account")}
+      title={investment ? (editing ? t("Edit investment") : t("New investment")) : kind === "credit_card" ? (editing ? t("Edit card") : t("New card")) : kind === "loan" || kind === "other_debt" ? (editing ? t("Edit debt") : t("Add debt")) : editing ? t("Edit account") : t("New account")}
       onClose={onClose}
       className="finance"
       footer={
@@ -1740,6 +1785,30 @@ function AccountSheet({
             <Field label={t("Due date")}>
               <Input type="date" value={dueDate} onChange={(e) => setDueDate(e.target.value)} />
             </Field>
+            {kind === "loan" || kind === "other_debt" ? (
+              <div data-debt-schedule="">
+                <Field label={t("Start date")}>
+                  <Input type="date" value={paymentStart} onChange={(event) => setPaymentStart(event.target.value)} />
+                </Field>
+                <Field label={t("How it ends")}>
+                  <div className="chip-scroller">
+                    <Chip on={paymentEndKind === "none"} onClick={() => setPaymentEndKind("none")}>{t("Open-ended")}</Chip>
+                    <Chip on={paymentEndKind === "on_date"} onClick={() => setPaymentEndKind("on_date")}>{t("End date")}</Chip>
+                    <Chip on={paymentEndKind === "after_count"} onClick={() => setPaymentEndKind("after_count")}>{t("Number of payments")}</Chip>
+                  </div>
+                </Field>
+                {paymentEndKind === "on_date" ? (
+                  <Field label={t("End date")}>
+                    <Input type="date" value={paymentEndDate} onChange={(event) => setPaymentEndDate(event.target.value)} />
+                  </Field>
+                ) : null}
+                {paymentEndKind === "after_count" ? (
+                  <Field label={t("Number of payments")}>
+                    <Input inputMode="numeric" value={paymentEndCount} onChange={(event) => setPaymentEndCount(event.target.value.replace(/\D/g, ""))} />
+                  </Field>
+                ) : null}
+              </div>
+            ) : null}
           </>
         )}
         {investment && (

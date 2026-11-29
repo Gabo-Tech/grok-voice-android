@@ -88,6 +88,54 @@ export interface NextDue {
   currency: string;
 }
 
+export interface DebtProgramInput {
+  startDate?: string;
+  dueDate?: string;
+  cadence?: string;
+  endKind?: string;
+  endCount?: number | null;
+  endDate?: string;
+  paidCount?: number;
+}
+
+export interface DebtProgramView {
+  endKind: "none" | "after_count" | "on_date";
+  endDate: string;
+  remaining: number | null;
+  total: number | null;
+  finished: boolean;
+}
+
+/** A loan or other debt can end on a date or after a number of payments. Open-ended stays open. */
+export function debtProgram(input: DebtProgramInput, today: string): DebtProgramView {
+  const endKind = input.endKind === "after_count" || input.endKind === "on_date" ? input.endKind : "none";
+  const start = input.startDate || input.dueDate || "";
+  if (!start || endKind === "none") return { endKind: "none", endDate: "", remaining: null, total: null, finished: false };
+  const dates = occurrenceDates(
+    {
+      id: "debt",
+      direction: "payment",
+      amountMinor: 1,
+      currency: "",
+      cadence: input.cadence || "",
+      startDate: start,
+      endKind,
+      endCount: input.endCount ?? null,
+      endDate: input.endDate || "",
+    },
+    today,
+  );
+  const paid = Math.max(0, input.paidCount || 0);
+  if (endKind === "after_count") {
+    const total = input.endCount && input.endCount > 0 ? input.endCount : dates.length;
+    const remaining = Math.max(0, total - paid);
+    return { endKind, endDate: dates[dates.length - 1] || "", remaining, total, finished: remaining === 0 };
+  }
+  const endDate = input.endDate || dates[dates.length - 1] || "";
+  const remaining = dates.filter((date) => date >= today).length;
+  return { endKind, endDate, remaining, total: dates.length || null, finished: Boolean(endDate) && endDate < today };
+}
+
 export function nextDue(
   account: { id: string; currency: string; dueDate: string; paymentMinor: number | null },
   rules: DueRule[],

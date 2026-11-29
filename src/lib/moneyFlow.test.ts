@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { buildMoneyFlow, buildSankeyOption, describeFlow, fitValueScale, flowAmountLabel, flowConserved, flowSlices, labelsInside, labelsOverlap, layoutSankey, leafOffsets, placeFlowLabels, portraitLevels, sankeyFrame, sankeyLabelPlan, sankeyValue, spreadColumn, spreadLevel } from "./moneyFlow.ts";
+import { buildMoneyFlow, buildSankeyOption, describeFlow, fitValueScale, flowAmountLabel, flowConserved, flowDiagramKey, flowSlices, labelsInside, labelsOverlap, layoutFlowDiagram, layoutSankey, leafOffsets, placeFlowLabels, portraitLevels, sankeyFrame, sankeyLabelPlan, sankeyValue, spreadColumn, spreadLevel } from "./moneyFlow.ts";
 import type { FlowLink, FlowNode, MoneyFlow } from "./moneyFlow.ts";
 import { migrateCategories, mergeCategory, reorderCategories, UNCATEGORIZED } from "./financeCategories.ts";
 import { boundsOf } from "./chartPeriod.ts";
@@ -558,6 +558,7 @@ function assertChart(rows: typeof richRows, group: "category" | "entry", layout:
   const texts = rowsOut.map((row) => row.label.formatter);
   assert.ok(texts.every((line) => !line.includes("…")));
   if (labels) assert.ok(texts.some((line) => line.includes("\n") && line.includes("CHF ") && line.includes("·")));
+  if (labels) assert.ok(rowsOut.every((row) => row.label.show === true));
   if (labels && group === "category") {
     assert.ok(texts.some((line) => line.includes("Side project") && line.includes("CHF ")));
     assert.ok(texts.some((line) => line.includes("Other income")));
@@ -747,5 +748,35 @@ for (const row of [[600000, 45000, 32000, 8000], [313500, 140000, 80000, 62000, 
 }
 const tiled = flowSlices([313500, 140000, 80000], d1Hub);
 assert.ok(Math.abs(tiled.reduce((sum, slice) => sum + slice.extent, 0) - d1Hub) < 0.001);
+
+const diagramInput = {
+  nodes: describedEmpty.state === "ready" ? describedEmpty.nodes : [],
+  links: describedEmpty.state === "ready" ? describedEmpty.links : [],
+  labels: true,
+  values: true,
+  currency: "CHF",
+  spendingLabel: "Spending",
+  mono: false,
+};
+if (diagramInput.nodes.length) {
+  const portrait = layoutFlowDiagram({ ...diagramInput, orient: "vertical" });
+  const again = layoutFlowDiagram({ ...diagramInput, orient: "vertical" });
+  const wide = layoutFlowDiagram({ ...diagramInput, orient: "vertical" });
+  assert.equal(flowDiagramKey(portrait), flowDiagramKey(again));
+  assert.equal(flowDiagramKey(portrait), flowDiagramKey(wide));
+  assert.equal(portrait.orient, "vertical");
+  assert.ok(portrait.nodes.length > 2);
+  assert.ok(portrait.nodes.every((node) => node.lines.length > 0));
+  assert.ok(portrait.nodes.every((node) => node.labelX >= 0 && node.labelY >= 0 && node.labelX + node.labelW <= portrait.width + 1 && node.labelY + node.labelH <= portrait.height + 1), JSON.stringify(portrait.nodes.map((node) => [node.label, node.labelX, node.labelY, node.labelW, node.labelH])));
+  const hidden = layoutFlowDiagram({ ...diagramInput, orient: "vertical", labels: false });
+  assert.ok(hidden.nodes.every((node) => node.lines.length === 0));
+  assert.deepEqual(hidden.order, portrait.order);
+  const side = layoutFlowDiagram({ ...diagramInput, orient: "horizontal" });
+  assert.equal(side.orient, "horizontal");
+  assert.deepEqual(side.order, portrait.order);
+  assert.notEqual(flowDiagramKey(side), flowDiagramKey(portrait));
+  const ratios = (diagram: typeof portrait) => diagram.nodes.filter((node) => node.h > 12 || node.w > 12).map((node) => node.id);
+  assert.deepEqual(ratios(portrait), ratios(again));
+}
 
 console.log("money flow ok");
