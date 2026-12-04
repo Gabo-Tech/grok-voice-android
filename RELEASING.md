@@ -4,7 +4,7 @@ Signed release APKs are built in GitHub Actions, so a release does not depend on
 
 ## Process
 
-1. Bump the version in `src-tauri/tauri.conf.json`, `src-tauri/Cargo.toml`, and `package.json`, and update the user-facing copy that names the version. `versionName` is that version. `versionCode` is `major * 1000000 + minor * 1000 + patch`.
+1. Bump the version in `src-tauri/tauri.conf.json` (`version` and `bundle.android.versionCode`), `src-tauri/gen/android/app/build.gradle.kts` (`versionCode` and `versionName`), `src-tauri/Cargo.toml`, and `package.json`, and update the user-facing copy that names the version. `versionName` is that version. `versionCode` is `major * 1000000 + minor * 1000 + patch`. The Gradle literals and `bundle.android.versionCode` use that same number.
 2. Merge the bump to `main`.
 3. Tag that commit `vX.Y.Z` and push the tag.
 4. The Release APK workflow builds the arm64 release with `pnpm tauri android build --target aarch64 --apk`. That build runs `build.rs`, which produces `libptts_ffi`. The workflow signs the APK with `apksigner` (v2) and checks the certificate, version, minSdk 26, the arm64-v8a ABI, and `libptts_ffi.so`. It uploads `GrokVoice-X.Y.Z.apk` to the GitHub release for that tag, and creates the release when it is missing.

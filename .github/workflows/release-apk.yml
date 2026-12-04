@@ -448,7 +448,17 @@ jobs:
           title="$(head -n 1 "$meta/title.txt")"
           test -n "$title"
           test "$(wc -c < "$meta/full_description.txt")" -gt 200
-          changelog="$(tr -d '\n' < "$meta/changelogs/1072.txt")"
+          version="$(sed -n 's/.*"version"[[:space:]]*:[[:space:]]*"\([^"]*\)".*/\1/p' src-tauri/tauri.conf.json | head -n 1)"
+          if [[ ! "$version" =~ ^([0-9]+)\.([0-9]+)\.([0-9]+)$ ]]; then
+            echo "tauri version is not x.y.z"
+            exit 1
+          fi
+          code=$((10#${BASH_REMATCH[1]} * 1000000 + 10#${BASH_REMATCH[2]} * 1000 + 10#${BASH_REMATCH[3]}))
+          gradle="src-tauri/gen/android/app/build.gradle.kts"
+          grep -q "versionCode = ${code}$" "$gradle"
+          grep -q "versionName = \"${version}\"" "$gradle"
+          python3 -c 'import json,sys; c=json.load(open("src-tauri/tauri.conf.json")); assert c["bundle"]["android"]["versionCode"]==int(sys.argv[1])' "$code"
+          changelog="$(tr -d '\n' < "$meta/changelogs/${code}.txt")"
           test -n "$changelog"
           test "${#changelog}" -le 500
           test -s "$meta/images/icon.png"

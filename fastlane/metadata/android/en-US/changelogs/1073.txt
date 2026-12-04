@@ -1,0 +1,1 @@
+0.1.73 is the build prepared for F-Droid. That build compiles the speech libraries from source, does not offer the non-free model downloads, and takes updates from F-Droid. The sideload app is otherwise the same as 0.1.72.
