@@ -12,23 +12,24 @@ mod commands;
 mod consent;
 mod diagnostics;
 mod error;
+mod fdroid;
 mod files;
 mod finance;
 mod finance_fx;
 mod finance_history;
-mod finance_prices;
 mod finance_pdf;
+mod finance_prices;
 mod finance_schedule;
 mod http;
 mod i18n;
 mod inbox;
 mod local;
 mod local_memory;
-mod onemin;
 mod memory;
 mod music;
 mod native;
 mod notices;
+mod onemin;
 mod people;
 mod persist;
 mod realtime;
@@ -122,17 +123,23 @@ pub fn run() {
             app.manage(Engine::spawn(app.handle().clone()));
             app.state::<crate::native::NativeBridge>().refresh_widgets();
             let price_app = app.handle().clone();
-            let _ = std::thread::Builder::new().name("prices".into()).spawn(move || {
-                std::thread::sleep(std::time::Duration::from_secs(30));
-                loop {
-                    let _ = price_app.state::<finance::Finance>().refresh_rates(&price_app, false);
-                    std::thread::sleep(std::time::Duration::from_secs(60 * 60));
-                }
-            });
-            let update_app = app.handle().clone();
             let _ = std::thread::Builder::new()
-                .name("update-check".into())
-                .spawn(move || updates::run(update_app));
+                .name("prices".into())
+                .spawn(move || {
+                    std::thread::sleep(std::time::Duration::from_secs(30));
+                    loop {
+                        let _ = price_app
+                            .state::<finance::Finance>()
+                            .refresh_rates(&price_app, false);
+                        std::thread::sleep(std::time::Duration::from_secs(60 * 60));
+                    }
+                });
+            if updates::checks_enabled() {
+                let update_app = app.handle().clone();
+                let _ = std::thread::Builder::new()
+                    .name("update-check".into())
+                    .spawn(move || updates::run(update_app));
+            }
             #[cfg(target_os = "android")]
             {
                 let _ = ANDROID_APP.set(app.handle().clone());

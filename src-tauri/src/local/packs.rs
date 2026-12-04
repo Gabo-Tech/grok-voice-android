@@ -36,13 +36,16 @@ pub const LFM_URL: &str =
     "https://huggingface.co/LiquidAI/LFM2.5-350M-GGUF/resolve/main/LFM2.5-350M-Q8_0.gguf";
 pub const LFM_FILE: &str = "lfm2.5-350m-q8_0.gguf";
 /// Qwen3.5 0.8B, Q8_0, from Unsloth. Apache-2.0. Verified 811,843,840 bytes.
-pub const QWEN35_08_URL: &str = "https://huggingface.co/unsloth/Qwen3.5-0.8B-GGUF/resolve/main/Qwen3.5-0.8B-Q8_0.gguf";
+pub const QWEN35_08_URL: &str =
+    "https://huggingface.co/unsloth/Qwen3.5-0.8B-GGUF/resolve/main/Qwen3.5-0.8B-Q8_0.gguf";
 pub const QWEN35_08_FILE: &str = "Qwen3.5-0.8B-Q8_0.gguf";
 /// Qwen3.5 2B, IQ4_NL, from Unsloth. Apache-2.0. Verified 1,213,300,992 bytes.
-pub const QWEN35_2B_URL: &str = "https://huggingface.co/unsloth/Qwen3.5-2B-GGUF/resolve/main/Qwen3.5-2B-IQ4_NL.gguf";
+pub const QWEN35_2B_URL: &str =
+    "https://huggingface.co/unsloth/Qwen3.5-2B-GGUF/resolve/main/Qwen3.5-2B-IQ4_NL.gguf";
 pub const QWEN35_2B_FILE: &str = "Qwen3.5-2B-IQ4_NL.gguf";
 /// Atomic Chat's own Qwen3.5 4B Q4_K_M. Apache-2.0. Verified 2,708,804,608 bytes.
-pub const QWEN35_4B_URL: &str = "https://huggingface.co/AtomicChat/Qwen3.5-4B-GGUF/resolve/main/qwen35-4b-Q4_K_M.gguf";
+pub const QWEN35_4B_URL: &str =
+    "https://huggingface.co/AtomicChat/Qwen3.5-4B-GGUF/resolve/main/qwen35-4b-Q4_K_M.gguf";
 pub const QWEN35_4B_FILE: &str = "qwen35-4b-Q4_K_M.gguf";
 /// Gemma 4 E2B QAT, Unsloth dynamic Q4. Apache-2.0. Verified 2,620,370,976 bytes.
 pub const GEMMA4_URL: &str = "https://huggingface.co/unsloth/gemma-4-E2B-it-qat-GGUF/resolve/main/gemma-4-E2B-it-qat-UD-Q4_K_XL.gguf";
@@ -436,6 +439,7 @@ pub fn pack_status(root: &Path) -> Vec<PackInfo> {
     let selected = selected_id(root);
     let mut packs: Vec<PackInfo> = PACKS
         .iter()
+        .filter(|spec| crate::fdroid::asset_allowed(spec.id))
         .map(|spec| PackInfo {
             id: spec.id.into(),
             label: spec.label.into(),
@@ -455,6 +459,10 @@ pub fn pack_status(root: &Path) -> Vec<PackInfo> {
         })
         .collect();
     for model in super::phonon::MODELS {
+        if !crate::fdroid::asset_allowed(model.id) || !crate::fdroid::license_allowed(model.license)
+        {
+            continue;
+        }
         if !model
             .langs
             .iter()
@@ -491,7 +499,9 @@ pub fn packs_ready(root: &Path) -> bool {
 pub fn packs_ready_for(root: &Path, lang: &str) -> bool {
     if !PACKS
         .iter()
-        .filter(|spec| spec.kind == "speech" && spec.required)
+        .filter(|spec| {
+            spec.kind == "speech" && spec.required && crate::fdroid::asset_allowed(spec.id)
+        })
         .all(|spec| pack_ready(root, spec.id))
     {
         return false;
@@ -536,6 +546,9 @@ pub fn active_model(root: &Path) -> ActiveModel {
 pub fn select_model(root: &Path, id: &str) -> Result<(), String> {
     if !known_llm(id) {
         return Err(format!("unknown language model {id}"));
+    }
+    if !crate::fdroid::asset_allowed(id) {
+        return Err(crate::fdroid::REFUSAL.into());
     }
     if !pack_ready(root, id) {
         return Err("Download this model before Talk can use it.".into());
@@ -704,6 +717,9 @@ pub fn download_pack(
         .iter()
         .find(|spec| spec.id == id)
         .ok_or_else(|| format!("unknown pack {id}"))?;
+    if !crate::fdroid::asset_allowed(spec.id) {
+        return Err(crate::fdroid::REFUSAL.into());
+    }
     if BUSY.swap(true, Ordering::AcqRel) {
         return Err("A pack download is already running.".into());
     }
@@ -880,7 +896,7 @@ fn selected_id(root: &Path) -> String {
         return DEFAULT_LLM.into();
     };
     let id = raw.trim();
-    if known_llm(id) {
+    if known_llm(id) && crate::fdroid::asset_allowed(id) {
         id.to_string()
     } else {
         DEFAULT_LLM.into()
@@ -956,7 +972,8 @@ fn custom_info(root: &Path, selected: &str) -> PackInfo {
 
 fn pack_license(id: &str) -> &'static str {
     match id {
-        "llm" | "llm-qwen25-05b" | "llm-qwen35-08b" | "llm-qwen35-2b" | "llm-qwen35-4b" | "llm-gemma4-e2b" => "Apache-2.0",
+        "llm" | "llm-qwen25-05b" | "llm-qwen35-08b" | "llm-qwen35-2b" | "llm-qwen35-4b"
+        | "llm-gemma4-e2b" => "Apache-2.0",
         "llm-gemma3-1b" => "Gemma",
         "llm-llama32-1b" => "Llama 3.2",
         "llm-lfm25-350m" => "LFM1.0",
@@ -1372,11 +1389,24 @@ mod tests {
                 .iter()
                 .any(|pack| pack.id == "llm" && pack.ready && pack.selected)
         );
-        assert!(
-            status
-                .iter()
-                .any(|pack| pack.id == "llm-gemma3-1b" && !pack.ready && !pack.selected)
-        );
+        if crate::fdroid::enabled() {
+            assert!(
+                status
+                    .iter()
+                    .all(|pack| crate::fdroid::asset_allowed(&pack.id))
+            );
+            assert!(
+                status
+                    .iter()
+                    .all(|pack| pack.id != "llm-gemma3-1b" && pack.id != "tts")
+            );
+        } else {
+            assert!(
+                status
+                    .iter()
+                    .any(|pack| pack.id == "llm-gemma3-1b" && !pack.ready && !pack.selected)
+            );
+        }
         assert!(
             status
                 .iter()
@@ -1681,24 +1711,55 @@ mod tests {
         );
         assert_eq!(lfm.family, "lfm2");
         assert_eq!(lfm.file, LFM_FILE);
-        let qwen08 = PACKS.iter().find(|spec| spec.id == "llm-qwen35-08b").unwrap();
+        let qwen08 = PACKS
+            .iter()
+            .find(|spec| spec.id == "llm-qwen35-08b")
+            .unwrap();
         assert_eq!(qwen08.download_bytes, 811_843_840);
-        assert_eq!(qwen08.sha256, "0ad885ffd4bb022fc4f0d33a3308fa108ef8613159d3b3a67e23abca056b7a6c");
+        assert_eq!(
+            qwen08.sha256,
+            "0ad885ffd4bb022fc4f0d33a3308fa108ef8613159d3b3a67e23abca056b7a6c"
+        );
         assert!(qwen08.url.contains("unsloth/Qwen3.5-0.8B-GGUF"));
-        let qwen2 = PACKS.iter().find(|spec| spec.id == "llm-qwen35-2b").unwrap();
+        let qwen2 = PACKS
+            .iter()
+            .find(|spec| spec.id == "llm-qwen35-2b")
+            .unwrap();
         assert_eq!(qwen2.download_bytes, 1_213_300_992);
-        assert_eq!(qwen2.sha256, "e430d87ebc5abbb269c2e2461f1a49b9c5dc79847c13c786dc3615d0b116c4ba");
-        let atomic = PACKS.iter().find(|spec| spec.id == "llm-qwen35-4b").unwrap();
+        assert_eq!(
+            qwen2.sha256,
+            "e430d87ebc5abbb269c2e2461f1a49b9c5dc79847c13c786dc3615d0b116c4ba"
+        );
+        let atomic = PACKS
+            .iter()
+            .find(|spec| spec.id == "llm-qwen35-4b")
+            .unwrap();
         assert_eq!(atomic.download_bytes, 2_708_804_608);
-        assert_eq!(atomic.sha256, "c1c33fb44b3cea1d296174d58dc9f1449a0150cbc353679b7ad86955c240d49a");
+        assert_eq!(
+            atomic.sha256,
+            "c1c33fb44b3cea1d296174d58dc9f1449a0150cbc353679b7ad86955c240d49a"
+        );
         assert!(atomic.url.contains("AtomicChat/Qwen3.5-4B-GGUF"));
-        let gemma4 = PACKS.iter().find(|spec| spec.id == "llm-gemma4-e2b").unwrap();
+        let gemma4 = PACKS
+            .iter()
+            .find(|spec| spec.id == "llm-gemma4-e2b")
+            .unwrap();
         assert_eq!(gemma4.download_bytes, 2_620_370_976);
-        assert_eq!(gemma4.sha256, "e531007218dfab990486a5de7676a6932d6ea8dea233d1f698d7c21cf8a16889");
+        assert_eq!(
+            gemma4.sha256,
+            "e531007218dfab990486a5de7676a6932d6ea8dea233d1f698d7c21cf8a16889"
+        );
         assert!(gemma4.url.contains("unsloth/gemma-4-E2B-it-qat-GGUF"));
         assert_eq!(pack_license("llm-qwen35-4b"), "Apache-2.0");
         assert_eq!(pack_license("llm-gemma4-e2b"), "Apache-2.0");
-        for skipped in ["aion", "turboquant", "lfm3", "spark", "llm-lfm3", "llm-spark"] {
+        for skipped in [
+            "aion",
+            "turboquant",
+            "lfm3",
+            "spark",
+            "llm-lfm3",
+            "llm-spark",
+        ] {
             assert!(PACKS.iter().all(|spec| spec.id != skipped));
         }
         assert!(lfm.url.contains("LiquidAI/LFM2.5-350M-GGUF"));
@@ -1780,16 +1841,34 @@ mod tests {
         let _ = fs::remove_dir_all(&root);
         fs::create_dir_all(&root).unwrap();
         assert_eq!(selected_id(&root), "llm");
-        assert!(
-            select_model(&root, "llm-gemma3-1b")
-                .unwrap_err()
-                .contains("Download this model")
-        );
+        let missing_gemma = select_model(&root, "llm-gemma3-1b").unwrap_err();
+        if crate::fdroid::enabled() {
+            assert!(missing_gemma.contains("does not offer"), "{missing_gemma}");
+        } else {
+            assert!(
+                missing_gemma.contains("Download this model"),
+                "{missing_gemma}"
+            );
+        }
         assert!(
             select_model(&root, "missing")
                 .unwrap_err()
                 .contains("unknown")
         );
+        if crate::fdroid::enabled() {
+            let qwen = root.join("llm-qwen25-05b").join(QWEN_FILE);
+            fs::create_dir_all(qwen.parent().unwrap()).unwrap();
+            fs::write(&qwen, b"weights").unwrap();
+            select_model(&root, "llm-qwen25-05b").unwrap();
+            assert_eq!(active_model(&root).id, "llm-qwen25-05b");
+            assert!(
+                pack_status(&root)
+                    .iter()
+                    .all(|pack| crate::fdroid::asset_allowed(&pack.id))
+            );
+            let _ = fs::remove_dir_all(&root);
+            return;
+        }
         let gemma = root.join("llm-gemma3-1b").join(GEMMA_FILE);
         fs::create_dir_all(gemma.parent().unwrap()).unwrap();
         fs::write(&gemma, b"weights").unwrap();

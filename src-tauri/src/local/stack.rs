@@ -58,9 +58,9 @@ pub struct OfflinePlan {
 
 pub fn normalize_step(raw: &str) -> String {
     match raw.trim() {
-        STEP_LANGUAGE | STEP_PATH | STEP_LOCAL | STEP_XAI | STEP_OPENAI | STEP_ONEMIN | STEP_MIXED
-        | STEP_TEST | STEP_PACKS | STEP_PACKS_RUN | STEP_PREVIEW | STEP_CLOUD | STEP_DONE
-        | STEP_SKIPPED => raw.trim().to_string(),
+        STEP_LANGUAGE | STEP_PATH | STEP_LOCAL | STEP_XAI | STEP_OPENAI | STEP_ONEMIN
+        | STEP_MIXED | STEP_TEST | STEP_PACKS | STEP_PACKS_RUN | STEP_PREVIEW | STEP_CLOUD
+        | STEP_DONE | STEP_SKIPPED => raw.trim().to_string(),
         _ => String::new(),
     }
 }
@@ -99,7 +99,9 @@ pub fn setup_pack() -> OfflinePlan {
     plan.offer_hf = false;
     plan.hf_model.clear();
     plan.optional = None;
-    plan.note = "The offline pack is English: Moonshine, SmolLM2, and Phonon. No account and no token.".into();
+    plan.note =
+        "The offline pack is English: Moonshine, SmolLM2, and Phonon. No account and no token."
+            .into();
     plan
 }
 
@@ -113,60 +115,72 @@ pub fn offline_plan(raw: &str) -> OfflinePlan {
         "ca" => "ca-ES-valencia",
         _ => "en",
     };
-    let (hearing, voice, engine, phonon_model, offer_hf, hf_model, note, pack_ids) = match lang {
-        "en" => (
-            "moonshine",
-            "phonon",
-            "phonon",
-            "phonon-31m-en",
-            false,
-            "",
-            "English uses Moonshine and Phonon. No account and no token.",
-            vec!["stt", "llm"],
-        ),
-        "es" => (
-            "nemo",
-            "piper",
-            "piper",
-            "",
-            true,
-            "phonon-40m-es",
-            "Spanish and German listen on this phone and speak with Piper. A Hugging Face token adds Phonon.",
-            vec!["stt-es", "llm", "tts-es"],
-        ),
-        "de" => (
-            "nemo",
-            "piper",
-            "piper",
-            "",
-            true,
-            "phonon-40m-de",
-            "Spanish and German listen on this phone and speak with Piper. A Hugging Face token adds Phonon.",
-            vec!["stt-de", "llm", "tts-de"],
-        ),
-        "pt" => (
-            "none",
-            "android",
-            "auto",
-            "",
-            true,
-            "phonon-40m-pt",
-            "Portuguese speaks with the Android voice until Phonon is downloaded with a Hugging Face token. Hearing you needs a cloud key.",
-            vec![],
-        ),
-        _ => (
-            "none",
-            "android",
-            "android",
-            "",
-            false,
-            "",
-            "Valencian speaks with the Android voice. There is no Phonon model and no Piper voice. Hearing you needs a cloud key.",
-            vec![],
-        ),
-    };
+    let (hearing, voice, engine, phonon_model, mut offer_hf, mut hf_model, mut note, pack_ids) =
+        match lang {
+            "en" => (
+                "moonshine",
+                "phonon",
+                "phonon",
+                "phonon-31m-en",
+                false,
+                "",
+                "English uses Moonshine and Phonon. No account and no token.",
+                vec!["stt", "llm"],
+            ),
+            "es" => (
+                "nemo",
+                "piper",
+                "piper",
+                "",
+                true,
+                "phonon-40m-es",
+                "Spanish and German listen on this phone and speak with Piper. A Hugging Face token adds Phonon.",
+                vec!["stt-es", "llm", "tts-es"],
+            ),
+            "de" => (
+                "nemo",
+                "piper",
+                "piper",
+                "",
+                true,
+                "phonon-40m-de",
+                "Spanish and German listen on this phone and speak with Piper. A Hugging Face token adds Phonon.",
+                vec!["stt-de", "llm", "tts-de"],
+            ),
+            "pt" => (
+                "none",
+                "android",
+                "auto",
+                "",
+                true,
+                "phonon-40m-pt",
+                "Portuguese speaks with the Android voice until Phonon is downloaded with a Hugging Face token. Hearing you needs a cloud key.",
+                vec![],
+            ),
+            _ => (
+                "none",
+                "android",
+                "android",
+                "",
+                false,
+                "",
+                "Valencian speaks with the Android voice. There is no Phonon model and no Piper voice. Hearing you needs a cloud key.",
+                vec![],
+            ),
+        };
+    if !hf_model.is_empty() && !crate::fdroid::asset_allowed(hf_model) {
+        offer_hf = false;
+        hf_model = "";
+        note = match lang {
+            "pt" => "Portuguese speaks with the Android voice. Hearing you needs a cloud key.",
+            _ => "Spanish and German listen on this phone and speak with Piper.",
+        };
+    }
     let mut pieces = Vec::new();
     for id in pack_ids {
+        if !crate::fdroid::asset_allowed(id) {
+            continue;
+        }
         let Some(bytes) = super::packs::download_size(id) else {
             continue;
         };
@@ -177,7 +191,7 @@ pub fn offline_plan(raw: &str) -> OfflinePlan {
             label: pack_label(id).into(),
         });
     }
-    if !phonon_model.is_empty() {
+    if !phonon_model.is_empty() && crate::fdroid::asset_allowed(phonon_model) {
         if let Some(model) = phonon::model_by_id(phonon_model) {
             pieces.push(PlanPiece {
                 id: model.id.into(),
@@ -244,6 +258,9 @@ pub fn with_gated_phonon(settings: &Settings, raw: &str) -> Option<Settings> {
         "pt" => "phonon-40m-pt",
         _ => return None,
     };
+    if !crate::fdroid::asset_allowed(id) {
+        return None;
+    }
     let mut next = settings.clone();
     next.speech_engines = speech::set_pair(&next.speech_engines, lang, "phonon");
     next.phonon_models = speech::set_pair(&next.phonon_models, lang, id);
@@ -267,10 +284,16 @@ mod tests {
         assert!(!english.offer_hf);
         assert!(english.hf_model.is_empty());
         assert!(english.optional.is_none());
-        let ids: Vec<&str> = english.pieces.iter().map(|piece| piece.id.as_str()).collect();
+        let ids: Vec<&str> = english
+            .pieces
+            .iter()
+            .map(|piece| piece.id.as_str())
+            .collect();
         assert_eq!(ids, vec!["stt", "llm", "phonon-31m-en"]);
         assert!(english.bytes > 400_000_000);
-        let phonon = phonon::model_by_id("phonon-31m-en").unwrap().download_bytes();
+        let phonon = phonon::model_by_id("phonon-31m-en")
+            .unwrap()
+            .download_bytes();
         assert_eq!(phonon, 65_051_089);
         assert!(english.note.contains("English"));
         assert!(!english.note.to_lowercase().contains("token required"));
@@ -361,9 +384,13 @@ mod tests {
         assert_eq!(kept.voice, "rex");
         assert!(!kept.prefer_local_on_wake);
 
-        let gated = with_gated_phonon(&Settings::default(), "es").unwrap();
-        assert_eq!(gated.speech_engines, "es=phonon");
-        assert_eq!(gated.phonon_models, "es=phonon-40m-es");
+        if crate::fdroid::enabled() {
+            assert!(with_gated_phonon(&Settings::default(), "es").is_none());
+        } else {
+            let gated = with_gated_phonon(&Settings::default(), "es").unwrap();
+            assert_eq!(gated.speech_engines, "es=phonon");
+            assert_eq!(gated.phonon_models, "es=phonon-40m-es");
+        }
         assert!(with_gated_phonon(&Settings::default(), "ca-ES-valencia").is_none());
 
         let valencian = apply_setup_language(&offline_first(), "ca-ES-valencia");
@@ -375,8 +402,20 @@ mod tests {
     #[test]
     fn each_setup_path_is_a_saved_step() {
         for step in [
-            "language", "path", "local", "xai", "openai", "onemin", "mixed", "test", "packs",
-            "packs-run", "preview", "cloud", "done", "skipped",
+            "language",
+            "path",
+            "local",
+            "xai",
+            "openai",
+            "onemin",
+            "mixed",
+            "test",
+            "packs",
+            "packs-run",
+            "preview",
+            "cloud",
+            "done",
+            "skipped",
         ] {
             assert_eq!(normalize_step(step), step, "{step}");
         }
@@ -390,7 +429,10 @@ mod tests {
         let locales = ["es", "de", "pt", "ca-ES-valencia"];
         let mut keys: Option<Vec<String>> = None;
         for locale in locales {
-            let object = value.get(locale).and_then(|item| item.as_object()).expect(locale);
+            let object = value
+                .get(locale)
+                .and_then(|item| item.as_object())
+                .expect(locale);
             let mut these: Vec<String> = object.keys().cloned().collect();
             these.sort();
             assert!(these.len() > 20, "{locale}");

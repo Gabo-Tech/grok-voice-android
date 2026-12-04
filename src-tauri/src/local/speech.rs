@@ -236,18 +236,23 @@ pub fn models_for(lang: &str) -> Vec<&'static ModelSpec> {
     phonon::MODELS
         .iter()
         .filter(|model| model.speaks(lang))
+        .filter(|model| {
+            crate::fdroid::asset_allowed(model.id) && crate::fdroid::license_allowed(model.license)
+        })
         .collect()
 }
 
 pub fn default_model(lang: &str) -> Option<&'static ModelSpec> {
     let lang = speech_lang(lang);
-    match lang {
+    let model = match lang {
         "en" => phonon::model_by_id("phonon-31m-en"),
         "es" => phonon::model_by_id("phonon-40m-es"),
         "de" => phonon::model_by_id("phonon-40m-de"),
         "pt" => phonon::model_by_id("phonon-40m-pt"),
         _ => None,
-    }
+    }?;
+    (crate::fdroid::asset_allowed(model.id) && crate::fdroid::license_allowed(model.license))
+        .then_some(model)
 }
 
 fn covers<'a>(installed: &[&'a str], lang: &str) -> Vec<&'static ModelSpec> {
@@ -255,6 +260,9 @@ fn covers<'a>(installed: &[&'a str], lang: &str) -> Vec<&'static ModelSpec> {
         .iter()
         .filter_map(|id| phonon::model_by_id(id))
         .filter(|model| model.speaks(lang))
+        .filter(|model| {
+            crate::fdroid::asset_allowed(model.id) && crate::fdroid::license_allowed(model.license)
+        })
         .collect()
 }
 
@@ -278,8 +286,12 @@ fn pick_model(
         .into_iter()
         .find(|model| !model.multilingual)
         .or_else(|| {
-            phonon::model_by_id("phonon-40m-multilingual")
-                .filter(|model| model.speaks(lang) && installed.contains(&model.id))
+            phonon::model_by_id("phonon-40m-multilingual").filter(|model| {
+                crate::fdroid::asset_allowed(model.id)
+                    && crate::fdroid::license_allowed(model.license)
+                    && model.speaks(lang)
+                    && installed.contains(&model.id)
+            })
         })
 }
 
@@ -372,6 +384,9 @@ pub fn status_note(plan: &VoicePlan) -> &'static str {
         return "Valencian has no Phonon model and no Piper voice. This phone uses the Android voice.";
     }
     if plan.lang == "pt" {
+        if crate::fdroid::enabled() {
+            return "Portuguese has no Piper voice in this build. This phone uses the Android voice.";
+        }
         return "Portuguese has no Piper voice. Phonon speaks it after the model is on this phone. That model needs a Hugging Face token. Until then, the Android voice speaks.";
     }
     if plan.choice == EngineChoice::Phonon {
@@ -467,6 +482,9 @@ pub fn status(
     let models = phonon::MODELS
         .iter()
         .filter(|model| model.langs.iter().any(|lang| LANGS.contains(lang)))
+        .filter(|model| {
+            crate::fdroid::asset_allowed(model.id) && crate::fdroid::license_allowed(model.license)
+        })
         .map(|model| ModelStatus {
             id: model.id.to_string(),
             label: model.label.to_string(),
@@ -497,7 +515,13 @@ pub fn talk_ready(root: &Path, speech: &str, engines: &str, models: &str) -> boo
     hearing_and_voice(root, speech, engines, models, true)
 }
 
-fn hearing_and_voice(root: &Path, speech: &str, engines: &str, models: &str, need_llm: bool) -> bool {
+fn hearing_and_voice(
+    root: &Path,
+    speech: &str,
+    engines: &str,
+    models: &str,
+    need_llm: bool,
+) -> bool {
     let lang = speech_lang(speech);
     if !matches!(lang, "en" | "es" | "de") {
         return false;
@@ -660,18 +684,18 @@ mod tests {
     fn portuguese_uses_phonon_only_after_the_model_is_installed() {
         let missing = plan("pt", EngineChoice::Auto, None, false, &[]);
         assert_eq!(missing.steps, vec![SpokenEngine::System]);
-        assert!(status_note(&missing).contains("Hugging Face token"));
+        if crate::fdroid::enabled() {
+            assert!(status_note(&missing).contains("Android voice"));
+            assert!(!status_note(&missing).contains("Hugging Face token"));
+        } else {
+            assert!(status_note(&missing).contains("Hugging Face token"));
+        }
         let ready = plan(
             "pt-BR",
             EngineChoice::Auto,
             None,
             false,
             &installed(&["phonon-40m-pt"]),
-        );
-        assert_eq!(ready.model_id, Some("phonon-40m-pt"));
-        assert_eq!(
-            ready.steps,
-            vec![SpokenEngine::Phonon, SpokenEngine::System]
         );
         let shared = plan(
             "pt",
@@ -680,7 +704,17 @@ mod tests {
             false,
             &installed(&["phonon-40m-multilingual"]),
         );
-        assert_eq!(shared.model_id, Some("phonon-40m-multilingual"));
+        if crate::fdroid::enabled() {
+            assert!(ready.model_id.is_none());
+            assert!(shared.model_id.is_none());
+        } else {
+            assert_eq!(ready.model_id, Some("phonon-40m-pt"));
+            assert_eq!(
+                ready.steps,
+                vec![SpokenEngine::Phonon, SpokenEngine::System]
+            );
+            assert_eq!(shared.model_id, Some("phonon-40m-multilingual"));
+        }
     }
 
     #[test]
@@ -725,7 +759,6 @@ mod tests {
             true,
             &installed(&["phonon-31m-en", "phonon-40m-multilingual"]),
         );
-        assert_eq!(preferred.model_id, Some("phonon-40m-multilingual"));
         let specific = plan(
             "es",
             EngineChoice::Auto,
@@ -733,7 +766,13 @@ mod tests {
             false,
             &installed(&["phonon-40m-es", "phonon-40m-multilingual"]),
         );
-        assert_eq!(specific.model_id, Some("phonon-40m-es"));
+        if crate::fdroid::enabled() {
+            assert_eq!(preferred.model_id, Some("phonon-31m-en"));
+            assert!(specific.model_id.is_none());
+        } else {
+            assert_eq!(preferred.model_id, Some("phonon-40m-multilingual"));
+            assert_eq!(specific.model_id, Some("phonon-40m-es"));
+        }
         let ignored = plan(
             "es",
             EngineChoice::Auto,
@@ -878,6 +917,7 @@ mod tests {
                 "Will use the Android voice.",
                 "Valencian has no Phonon model and no Piper voice. This phone uses the Android voice.",
                 "Portuguese has no Piper voice. Phonon speaks it after the model is on this phone. That model needs a Hugging Face token. Until then, the Android voice speaks.",
+                "Portuguese has no Piper voice in this build. This phone uses the Android voice.",
                 "Phonon is not downloaded for this language yet. This phone uses the Android voice until then.",
                 "This model needs a Hugging Face token. Accept its license on the model page, then save the token in Settings. English Phonon 31m does not need a token.",
                 "Hugging Face refused this model. Accept the license on its page and check the token. Nothing was downloaded another way.",

@@ -1,4 +1,10 @@
 fn main() {
+    println!("cargo::rustc-check-cfg=cfg(grok_voice_fdroid)");
+    println!("cargo:rerun-if-env-changed=GROK_VOICE_FDROID");
+    println!("cargo:rerun-if-env-changed=CARGO_FEATURE_FDROID");
+    if fdroid_requested() {
+        println!("cargo:rustc-cfg=grok_voice_fdroid");
+    }
     let target = std::env::var("TARGET").unwrap_or_default();
     if target == "aarch64-linux-android" {
         build_android_local().unwrap_or_else(|err| panic!("on-device native build failed: {err}"));
@@ -6,11 +12,26 @@ fn main() {
     tauri_build::build();
 }
 
+/// `GROK_VOICE_FDROID=1` or the `fdroid` cargo feature. The release path stays
+/// the hash-pinned sherpa-onnx binary download below.
+fn fdroid_requested() -> bool {
+    if std::env::var_os("CARGO_FEATURE_FDROID").is_some() {
+        return true;
+    }
+    matches!(
+        std::env::var("GROK_VOICE_FDROID").ok().as_deref(),
+        Some("1") | Some("true") | Some("TRUE") | Some("yes") | Some("YES")
+    )
+}
+
 fn build_android_local() -> Result<(), String> {
     println!("cargo:rerun-if-changed=native/local_engine.cpp");
     println!("cargo:rerun-if-changed=native/local_engine.h");
     println!("cargo:rerun-if-env-changed=ANDROID_NDK_HOME");
     println!("cargo:rerun-if-env-changed=NDK_HOME");
+    println!("cargo:rerun-if-env-changed=SHERPA_ONNX_SRC");
+    println!("cargo:rerun-if-env-changed=ONNXRUNTIME_SRC");
+    println!("cargo:rerun-if-env-changed=ONNXRUNTIME_GIT");
 
     let manifest =
         std::path::PathBuf::from(std::env::var("CARGO_MANIFEST_DIR").map_err(|e| e.to_string())?);
@@ -18,7 +39,11 @@ fn build_android_local() -> Result<(), String> {
     std::fs::create_dir_all(&cache).map_err(|e| e.to_string())?;
 
     let ndk = find_ndk()?;
-    let sherpa = prepare_sherpa(&cache)?;
+    let sherpa = if fdroid_requested() {
+        prepare_sherpa_from_source(&cache, &ndk)?
+    } else {
+        prepare_sherpa(&cache)?
+    };
     let llama = prepare_llama(&cache, &ndk)?;
     let jni = manifest.join("gen/android/app/src/main/jniLibs/arm64-v8a");
     std::fs::create_dir_all(&jni).map_err(|e| e.to_string())?;
@@ -159,9 +184,12 @@ fn find_cxx_shared(ndk: &std::path::Path) -> Result<std::path::PathBuf, String> 
 
 const SHERPA_TAG: &str = "v1.13.8";
 const LLAMA_TAG: &str = "b12774";
-const SHERPA_ARCHIVE_SHA256: &str = "2ff63469a71cb6009aa2e3ed5f4a670f8abdcbe4bb9ffd23776afc792a6b4f44";
-const SHERPA_HEADER_SHA256: &str = "2a1b95084be8fd1deb3228fcad2fd3f7f0258b64582f7402281ec174c7b7f4ce";
-const LLAMA_ARCHIVE_SHA256: &str = "615a08fa4154fbc8febdb470b33d8aa48111bc8651aba95f457e7e6cc32f7aaf";
+const SHERPA_ARCHIVE_SHA256: &str =
+    "2ff63469a71cb6009aa2e3ed5f4a670f8abdcbe4bb9ffd23776afc792a6b4f44";
+const SHERPA_HEADER_SHA256: &str =
+    "2a1b95084be8fd1deb3228fcad2fd3f7f0258b64582f7402281ec174c7b7f4ce";
+const LLAMA_ARCHIVE_SHA256: &str =
+    "615a08fa4154fbc8febdb470b33d8aa48111bc8651aba95f457e7e6cc32f7aaf";
 /// Commit that v0.7.1 of xn-ptts points at. The tag itself is not trusted.
 const PHONON_COMMIT: &str = "5f9522b3e245846d312caaeb460d3dcae5d1a991";
 
@@ -191,7 +219,12 @@ fn prepare_phonon(
         let remote = std::process::Command::new("git")
             .arg("-C")
             .arg(&repo)
-            .args(["remote", "add", "origin", "https://github.com/gradium-ai/xn-ptts.git"])
+            .args([
+                "remote",
+                "add",
+                "origin",
+                "https://github.com/gradium-ai/xn-ptts.git",
+            ])
             .status()
             .map_err(|err| format!("git remote phonon: {err}"))?;
         if !remote.success() {
@@ -247,6 +280,423 @@ fn prepare_phonon(
     }
     println!("cargo:rerun-if-changed={}", marker.display());
     Ok(marker)
+}
+
+/// sherpa-onnx v1.13.8, the release commit. Header hash stays SHERPA_HEADER_SHA256.
+const SHERPA_COMMIT: &str = "11afbd009a7f8c08f4bcf2fc1b265d0df4670fbf";
+const SHERPA_GIT: &str = "https://github.com/k2-fsa/sherpa-onnx.git";
+/// ONNX Runtime 1.28.2, the release sherpa-onnx 1.13.8 links. The commit message
+/// is "ORT 1.28.2 Cherry Pick (#32363)". microsoft/onnxruntime did not resolve
+/// on 4 Dec 2026, so the default remote is a public tree that has this commit.
+/// ONNXRUNTIME_GIT can point at another remote of the same commit.
+const ONNXRUNTIME_COMMIT: &str = "33ca9628233dc8f002435e868d4c2e9f82766ca1";
+const ONNXRUNTIME_GIT_DEFAULT: &str = "https://github.com/clibdev/onnxruntime.git";
+
+/// Build sherpa-onnx and ONNX Runtime from the pinned source commits.
+/// Does not download the prebuilt Android zip. A prebuilt zip left in the
+/// sherpa tree fails the build.
+fn prepare_sherpa_from_source(
+    cache: &std::path::Path,
+    ndk: &std::path::Path,
+) -> Result<std::path::PathBuf, String> {
+    let dest = cache.join(format!("sherpa-onnx-{SHERPA_TAG}-source"));
+    let marker = dest.join("libsherpa-onnx-c-api.so");
+    let runtime = dest.join("libonnxruntime.so");
+    let header = dest.join("include/c-api.h");
+    if marker.is_file()
+        && runtime.is_file()
+        && header.is_file()
+        && sha256_file(&header)? == SHERPA_HEADER_SHA256
+    {
+        return Ok(dest);
+    }
+    let ort_src = source_tree(
+        "ONNXRUNTIME_SRC",
+        &cache.join(format!("onnxruntime-{ONNXRUNTIME_COMMIT}")),
+        &std::env::var("ONNXRUNTIME_GIT").unwrap_or_else(|_| ONNXRUNTIME_GIT_DEFAULT.into()),
+        ONNXRUNTIME_COMMIT,
+        true,
+        |path| {
+            std::fs::read_to_string(path.join("VERSION_NUMBER"))
+                .map(|text| text.trim() == "1.28.2")
+                .unwrap_or(false)
+        },
+    )?;
+    let (ort_lib, ort_headers) = build_onnxruntime(&ort_src, ndk)?;
+    let sherpa_src = source_tree(
+        "SHERPA_ONNX_SRC",
+        &cache.join(format!("sherpa-onnx-{SHERPA_COMMIT}")),
+        SHERPA_GIT,
+        SHERPA_COMMIT,
+        false,
+        |path| {
+            std::fs::read_to_string(path.join("CMakeLists.txt"))
+                .map(|text| text.contains("set(SHERPA_ONNX_VERSION \"1.13.8\")"))
+                .unwrap_or(false)
+                && sha256_file(&path.join("sherpa-onnx/c-api/c-api.h"))
+                    .ok()
+                    .as_deref()
+                    == Some(SHERPA_HEADER_SHA256)
+        },
+    )?;
+    let built = build_sherpa(&sherpa_src, ndk, &ort_lib, &ort_headers)?;
+    refuse_prebuilt_ort(&sherpa_src)?;
+    std::fs::create_dir_all(dest.join("include")).map_err(|err| err.to_string())?;
+    copy_file(&built, &marker)?;
+    copy_file(&ort_lib, &runtime)?;
+    let header_src = sherpa_src.join("sherpa-onnx/c-api/c-api.h");
+    copy_file(&header_src, &header)?;
+    if sha256_file(&header)? != SHERPA_HEADER_SHA256 {
+        return Err("sherpa-onnx c-api.h does not match the pinned hash".into());
+    }
+    Ok(dest)
+}
+
+fn source_tree(
+    env_key: &str,
+    cache_dir: &std::path::Path,
+    url: &str,
+    commit: &str,
+    submodules: bool,
+    sentinel: impl Fn(&std::path::Path) -> bool,
+) -> Result<std::path::PathBuf, String> {
+    if let Ok(dir) = std::env::var(env_key) {
+        if !dir.is_empty() {
+            let path = std::path::PathBuf::from(&dir);
+            accept_tree(&path, commit, &sentinel)?;
+            if submodules {
+                ensure_submodules(&path)?;
+            }
+            return Ok(path);
+        }
+    }
+    ensure_commit(cache_dir, url, commit, submodules)?;
+    accept_tree(cache_dir, commit, &sentinel)?;
+    Ok(cache_dir.to_path_buf())
+}
+
+fn accept_tree(
+    path: &std::path::Path,
+    commit: &str,
+    sentinel: &impl Fn(&std::path::Path) -> bool,
+) -> Result<(), String> {
+    match git_head(path) {
+        Some(head) if head == commit => Ok(()),
+        Some(head) => Err(format!("{} is {head}, expected {commit}", path.display())),
+        None if sentinel(path) => Ok(()),
+        None => Err(format!(
+            "{} is not commit {commit} and has no .git to check",
+            path.display()
+        )),
+    }
+}
+
+fn ensure_commit(
+    dir: &std::path::Path,
+    url: &str,
+    commit: &str,
+    submodules: bool,
+) -> Result<(), String> {
+    if git_head(dir).as_deref() == Some(commit) {
+        if submodules {
+            ensure_submodules(dir)?;
+        }
+        return Ok(());
+    }
+    if dir.exists() {
+        std::fs::remove_dir_all(dir).map_err(|err| err.to_string())?;
+    }
+    std::fs::create_dir_all(dir).map_err(|err| err.to_string())?;
+    run_cmd(
+        std::process::Command::new("git")
+            .arg("-C")
+            .arg(dir)
+            .args(["init"]),
+        "git init",
+    )?;
+    run_cmd(
+        std::process::Command::new("git")
+            .arg("-C")
+            .arg(dir)
+            .args(["remote", "add", "origin", url]),
+        "git remote",
+    )?;
+    run_cmd(
+        std::process::Command::new("git")
+            .arg("-C")
+            .arg(dir)
+            .args(["fetch", "--depth", "1", "origin", commit]),
+        "git fetch",
+    )?;
+    run_cmd(
+        std::process::Command::new("git").arg("-C").arg(dir).args([
+            "checkout",
+            "--detach",
+            "FETCH_HEAD",
+        ]),
+        "git checkout",
+    )?;
+    if git_head(dir).as_deref() != Some(commit) {
+        return Err(format!("{url} checkout is not {commit}"));
+    }
+    if submodules {
+        ensure_submodules(dir)?;
+    }
+    Ok(())
+}
+
+fn ensure_submodules(dir: &std::path::Path) -> Result<(), String> {
+    let shallow = std::process::Command::new("git")
+        .arg("-C")
+        .arg(dir)
+        .args([
+            "submodule",
+            "update",
+            "--init",
+            "--recursive",
+            "--depth",
+            "1",
+        ])
+        .status()
+        .map_err(|err| format!("git submodule: {err}"))?;
+    if shallow.success() {
+        return Ok(());
+    }
+    run_cmd(
+        std::process::Command::new("git").arg("-C").arg(dir).args([
+            "submodule",
+            "update",
+            "--init",
+            "--recursive",
+        ]),
+        "git submodule",
+    )
+}
+
+fn build_onnxruntime(
+    src: &std::path::Path,
+    ndk: &std::path::Path,
+) -> Result<(std::path::PathBuf, std::path::PathBuf), String> {
+    let headers = src.join("include/onnxruntime/core/session");
+    if !headers.join("onnxruntime_cxx_api.h").is_file() {
+        return Err("onnxruntime public headers are missing".into());
+    }
+    if let Some(lib) = onnxruntime_library(src) {
+        return Ok((lib, headers));
+    }
+    let sdk = android_sdk_dir();
+    let jobs = std::thread::available_parallelism()
+        .map(|count| count.get().to_string())
+        .unwrap_or_else(|_| "4".into());
+    run_cmd(
+        std::process::Command::new("bash")
+            .current_dir(src)
+            .arg(src.join("build.sh"))
+            .arg("--android")
+            .arg("--android_sdk_path")
+            .arg(&sdk)
+            .arg("--android_ndk_path")
+            .arg(ndk)
+            .arg("--android_abi")
+            .arg("arm64-v8a")
+            .arg("--android_api")
+            .arg("26")
+            .arg("--build_shared_lib")
+            .arg("--config")
+            .arg("Release")
+            .arg("--parallel")
+            .arg(&jobs)
+            .arg("--skip_tests")
+            .arg("--cmake_generator")
+            .arg("Ninja")
+            .arg("--allow_running_as_root"),
+        "onnxruntime from source",
+    )?;
+    let lib = onnxruntime_library(src)
+        .ok_or_else(|| "onnxruntime source build did not produce libonnxruntime.so".to_string())?;
+    let bytes = std::fs::metadata(&lib)
+        .map_err(|err| err.to_string())?
+        .len();
+    if bytes < 1_000_000 {
+        return Err(format!("{} is only {bytes} bytes", lib.display()));
+    }
+    Ok((lib, headers))
+}
+
+fn build_sherpa(
+    src: &std::path::Path,
+    ndk: &std::path::Path,
+    ort_lib: &std::path::Path,
+    ort_headers: &std::path::Path,
+) -> Result<std::path::PathBuf, String> {
+    if let Some(lib) = find_shared_lib(
+        &src.join("build-android-arm64-v8a-fdroid"),
+        "libsherpa-onnx-c-api.so",
+    ) {
+        return Ok(lib);
+    }
+    let build_dir = src.join("build-android-arm64-v8a-fdroid");
+    let toolchain = ndk.join("build/cmake/android.toolchain.cmake");
+    let jobs = std::thread::available_parallelism()
+        .map(|count| count.get().to_string())
+        .unwrap_or_else(|_| "4".into());
+    let lib_dir = ort_lib
+        .parent()
+        .ok_or_else(|| "onnxruntime library has no directory".to_string())?;
+    run_cmd(
+        std::process::Command::new("cmake")
+            .env("SHERPA_ONNXRUNTIME_LIB_DIR", lib_dir)
+            .env("SHERPA_ONNXRUNTIME_INCLUDE_DIR", ort_headers)
+            .env("ANDROID_NDK", ndk)
+            .arg("-S")
+            .arg(src)
+            .arg("-B")
+            .arg(&build_dir)
+            .arg("-G")
+            .arg("Ninja")
+            .arg(format!("-DCMAKE_TOOLCHAIN_FILE={}", toolchain.display()))
+            .arg("-DANDROID_ABI=arm64-v8a")
+            .arg("-DANDROID_PLATFORM=android-26")
+            .arg("-DANDROID_STL=c++_shared")
+            .arg("-DANDROID_SUPPORT_FLEXIBLE_PAGE_SIZES=ON")
+            .arg("-DCMAKE_BUILD_TYPE=Release")
+            .arg("-DBUILD_SHARED_LIBS=ON")
+            .arg("-DSHERPA_ONNX_ENABLE_C_API=ON")
+            .arg("-DSHERPA_ONNX_ENABLE_JNI=OFF")
+            .arg("-DSHERPA_ONNX_ENABLE_BINARY=OFF")
+            .arg("-DSHERPA_ONNX_ENABLE_PYTHON=OFF")
+            .arg("-DSHERPA_ONNX_ENABLE_TESTS=OFF")
+            .arg("-DSHERPA_ONNX_ENABLE_CHECK=OFF")
+            .arg("-DSHERPA_ONNX_ENABLE_PORTAUDIO=OFF")
+            .arg("-DSHERPA_ONNX_ENABLE_WEBSOCKET=OFF")
+            .arg("-DSHERPA_ONNX_ENABLE_TTS=ON")
+            .arg("-DSHERPA_ONNX_ENABLE_SPEAKER_DIARIZATION=OFF")
+            .arg("-DSHERPA_ONNX_ENABLE_RKNN=OFF")
+            .arg("-DSHERPA_ONNX_ENABLE_QNN=OFF")
+            .arg("-DSHERPA_ONNX_USE_PRE_INSTALLED_ONNXRUNTIME_IF_AVAILABLE=ON")
+            .arg("-DSHERPA_ONNX_LINK_LIBSTDCPP_STATICALLY=OFF")
+            .arg("-DBUILD_PIPER_PHONMIZE_EXE=OFF")
+            .arg("-DBUILD_PIPER_PHONMIZE_TESTS=OFF")
+            .arg("-DBUILD_ESPEAK_NG_EXE=OFF")
+            .arg("-DBUILD_ESPEAK_NG_TESTS=OFF"),
+        "cmake sherpa-onnx from source",
+    )?;
+    refuse_prebuilt_ort(&build_dir)?;
+    run_cmd(
+        std::process::Command::new("cmake")
+            .arg("--build")
+            .arg(&build_dir)
+            .arg("--target")
+            .arg("sherpa-onnx-c-api")
+            .arg("--parallel")
+            .arg(&jobs),
+        "build sherpa-onnx from source",
+    )?;
+    refuse_prebuilt_ort(src)?;
+    find_shared_lib(
+        &src.join("build-android-arm64-v8a-fdroid"),
+        "libsherpa-onnx-c-api.so",
+    )
+    .ok_or_else(|| "sherpa-onnx source build did not produce libsherpa-onnx-c-api.so".into())
+}
+
+fn onnxruntime_library(src: &std::path::Path) -> Option<std::path::PathBuf> {
+    let known = [
+        src.join("build/Android/Release/libonnxruntime.so"),
+        src.join("build/Android/MinSizeRel/libonnxruntime.so"),
+        src.join("build/Android/RelWithDebInfo/libonnxruntime.so"),
+    ];
+    known
+        .into_iter()
+        .find(|path| path.is_file())
+        .or_else(|| find_shared_lib(&src.join("build/Android"), "libonnxruntime.so"))
+}
+
+fn android_sdk_dir() -> String {
+    std::env::var("ANDROID_HOME")
+        .or_else(|_| std::env::var("ANDROID_SDK_ROOT"))
+        .unwrap_or_else(|_| {
+            let home = std::env::var("HOME").unwrap_or_default();
+            format!("{home}/Android/Sdk")
+        })
+}
+
+fn find_shared_lib(root: &std::path::Path, name: &str) -> Option<std::path::PathBuf> {
+    let mut found = Vec::new();
+    collect_named(root, name, &mut found).ok()?;
+    found
+        .into_iter()
+        .max_by_key(|path| std::fs::metadata(path).map(|meta| meta.len()).unwrap_or(0))
+}
+
+fn collect_named(
+    dir: &std::path::Path,
+    name: &str,
+    out: &mut Vec<std::path::PathBuf>,
+) -> Result<(), String> {
+    if !dir.exists() {
+        return Ok(());
+    }
+    for entry in std::fs::read_dir(dir).map_err(|err| err.to_string())? {
+        let entry = entry.map_err(|err| err.to_string())?;
+        let path = entry.path();
+        if path.file_name().and_then(|item| item.to_str()) == Some(".git") {
+            continue;
+        }
+        if path.is_dir() {
+            collect_named(&path, name, out)?;
+        } else if path.file_name().and_then(|item| item.to_str()) == Some(name) {
+            out.push(path);
+        }
+    }
+    Ok(())
+}
+
+fn refuse_prebuilt_ort(dir: &std::path::Path) -> Result<(), String> {
+    let mut found = Vec::new();
+    collect_archives(dir, &mut found)?;
+    if let Some(path) = found.first() {
+        return Err(format!(
+            "F-Droid build found a prebuilt onnxruntime archive at {}",
+            path.display()
+        ));
+    }
+    Ok(())
+}
+
+fn collect_archives(
+    dir: &std::path::Path,
+    out: &mut Vec<std::path::PathBuf>,
+) -> Result<(), String> {
+    if !dir.exists() {
+        return Ok(());
+    }
+    for entry in std::fs::read_dir(dir).map_err(|err| err.to_string())? {
+        let entry = entry.map_err(|err| err.to_string())?;
+        let path = entry.path();
+        if path.file_name().and_then(|item| item.to_str()) == Some(".git") {
+            continue;
+        }
+        if path.is_dir() {
+            collect_archives(&path, out)?;
+        } else if let Some(name) = path.file_name().and_then(|item| item.to_str()) {
+            if name.starts_with("onnxruntime-android-")
+                && (name.ends_with(".zip") || name.ends_with(".tgz") || name.ends_with(".tar.bz2"))
+            {
+                out.push(path);
+            }
+        }
+    }
+    Ok(())
+}
+
+fn run_cmd(cmd: &mut std::process::Command, what: &str) -> Result<(), String> {
+    let status = cmd.status().map_err(|err| format!("{what}: {err}"))?;
+    if status.success() {
+        Ok(())
+    } else {
+        Err(format!("{what} failed"))
+    }
 }
 
 fn prepare_sherpa(cache: &std::path::Path) -> Result<std::path::PathBuf, String> {

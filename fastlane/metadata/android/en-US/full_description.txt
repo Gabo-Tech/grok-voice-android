@@ -1,0 +1,9 @@
+You want a voice assistant on your phone without handing your notes, your calendar, or your money to someone else's servers.
+
+Grok Voice is a free, open source Android app for that. Say "Hey Grok", or open Talk and tap the control. A new install can already answer on the phone, in English, with no account and no API key. You can add Spanish, German, or other offline packs later. If you want a cloud model, you paste your own xAI, OpenAI, or 1min.ai key. The key stays in an on-device vault. The app has no analytics and no server of its own.
+
+Talk, Notes, Agenda, Finance, and Settings are five clear destinations. Ask it to save a note, set a reminder or an alarm, read your calendar, or log spending. Finance has no bank login. Balances are what you saved. Deletes and sends wait for a clear yes. The screen is available in English, Spanish, German, Portuguese, and Valencian.
+
+It is an arm64 sideload app for Android 8 and newer, published on GitHub under the MIT license.
+
+Made by Gabriel Clemente. https://x.com/GABRIELxCR

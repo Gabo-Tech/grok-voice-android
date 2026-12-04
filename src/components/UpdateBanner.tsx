@@ -4,6 +4,7 @@ import { listen } from "@tauri-apps/api/event";
 import { openUrl } from "@tauri-apps/plugin-opener";
 import { Button } from "@/components/ui/button";
 import { api, type UpdateStatus } from "@/lib/api";
+import { fdroidBuild } from "@/lib/flavor";
 import { safeUpdateUrl } from "@/lib/links";
 import { useT } from "@/lib/i18n";
 
@@ -14,7 +15,7 @@ export function UpdateBanner() {
   const ticket = useRef(0);
 
   useEffect(() => {
-    if (!inApp) return;
+    if (!inApp || fdroidBuild) return;
     let unlisten: (() => void) | undefined;
     const apply = (status: UpdateStatus, id: number) => {
       if (id !== ticket.current) return;

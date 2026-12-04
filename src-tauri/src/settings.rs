@@ -140,7 +140,10 @@ fn stored_message_apps(raw: &str) -> String {
     raw.split(',')
         .map(str::trim)
         .filter(|item| !item.is_empty() && item.len() <= 120)
-        .filter(|item| item.chars().all(|ch| ch.is_ascii_alphanumeric() || ch == '.' || ch == '_'))
+        .filter(|item| {
+            item.chars()
+                .all(|ch| ch.is_ascii_alphanumeric() || ch == '.' || ch == '_')
+        })
         .take(40)
         .collect::<Vec<_>>()
         .join(",")
@@ -197,7 +200,11 @@ pub fn safe_provider_model(model: &str, fallback: &str) -> String {
         .filter(|c| c.is_ascii_alphanumeric() || matches!(c, '-' | '_' | '.' | '/'))
         .take(80)
         .collect();
-    if cleaned.is_empty() || cleaned.contains("..") || cleaned.starts_with('/') || cleaned.ends_with('/') {
+    if cleaned.is_empty()
+        || cleaned.contains("..")
+        || cleaned.starts_with('/')
+        || cleaned.ends_with('/')
+    {
         fallback.to_string()
     } else {
         cleaned
@@ -641,9 +648,17 @@ mod tests {
         assert_eq!(onemin.settings.unwrap().onemin_model, "gpt-4.1-mini");
         let ask = edit_settings(&store.get(), &json!({"clearModels": true})).unwrap();
         assert_eq!(ask.pending, Some("models-clear-ask"));
-        let cleared = edit_settings(&store.get(), &json!({"clearModels": true, "confirmed": true})).unwrap();
+        let cleared = edit_settings(
+            &store.get(),
+            &json!({"clearModels": true, "confirmed": true}),
+        )
+        .unwrap();
         assert_eq!(cleared.local_model.as_deref(), Some("llm"));
-        assert!(describe_settings(&store.get(), &[]).to_string().contains("1min.ai model"));
+        assert!(
+            describe_settings(&store.get(), &[])
+                .to_string()
+                .contains("1min.ai model")
+        );
         assert!(text.contains("Grok voice is rex"));
         let _ = fs::remove_file(&path);
     }
@@ -734,10 +749,19 @@ pub fn describe_settings(settings: &Settings, voice_order: &[String]) -> Value {
     };
     let player = crate::music::player_name(&settings.music_player);
     let messages = if settings.message_triage { "on" } else { "off" };
-    let announce = if settings.announce_messages { "on" } else { "off" };
+    let announce = if settings.announce_messages {
+        "on"
+    } else {
+        "off"
+    };
     let detail = format!(
         "Language is {language}. Local speech is {speech}. Prefer on device is {prefer}. Listen is {listen}. Notifications are {alerts}. {named} Message reading is {messages}. Announcing new messages is {announce}. Quiet gap is {} seconds. Daily voice budget is {daily}. Monthly voice budget is {monthly}. Default music player is {player}. Grok voice is {}. OpenAI voice is {}. xAI model is {}. OpenAI model is {}. 1min.ai model is {}. {order} Days before a birthday stay on that person.",
-        settings.idle_timeout_secs, settings.voice, settings.openai_voice, settings.model, settings.openai_model, settings.onemin_model
+        settings.idle_timeout_secs,
+        settings.voice,
+        settings.openai_voice,
+        settings.model,
+        settings.openai_model,
+        settings.onemin_model
     );
     json!({
         "ok": true,
@@ -946,7 +970,10 @@ pub fn edit_settings(
     }
     if let Some(provider) = first_string(args, &["focusProvider"]) {
         focus_provider = Some(canonical_provider(&provider)?);
-        notes.push(format!("Talk will try {} first when that key is saved.", focus_provider.as_deref().unwrap_or("")));
+        notes.push(format!(
+            "Talk will try {} first when that key is saved.",
+            focus_provider.as_deref().unwrap_or("")
+        ));
     }
     if let Some(phrase) = first_string(args, &["modelChoice"]) {
         let choice = model_choice(&phrase);
@@ -1068,7 +1095,10 @@ pub fn edit_settings(
     if let Some(on) = first_bool(args, &["redactLocked", "hideMessageText"]) {
         next.redact_locked = on;
         changed = true;
-        notes.push(format!("Hiding message text on the lock screen is {}.", on_off(on)));
+        notes.push(format!(
+            "Hiding message text on the lock screen is {}.",
+            on_off(on)
+        ));
     }
 
     let mut pending = None;
@@ -1097,7 +1127,14 @@ pub fn edit_settings(
     {
         notes.clear();
     }
-    if !changed && pending.is_none() && person_lead.is_none() && !wipe && notes.is_empty() && local_model.is_none() && focus_provider.is_none() {
+    if !changed
+        && pending.is_none()
+        && person_lead.is_none()
+        && !wipe
+        && notes.is_empty()
+        && local_model.is_none()
+        && focus_provider.is_none()
+    {
         return Err("Say which setting to change.".into());
     }
     Ok(SettingsEdit {
@@ -1210,7 +1247,7 @@ pub fn canonical_local_model(raw: &str) -> Option<String> {
             | "llm-qwen35-4b"
             | "llm-gemma4-e2b"
     ) {
-        return Some(trimmed.to_string());
+        return crate::fdroid::asset_allowed(trimmed).then(|| trimmed.to_string());
     }
     model_choice(trimmed).local_model.map(|id| id.to_string())
 }
@@ -1243,8 +1280,14 @@ fn model_choice(phrase: &str) -> ModelChoice<'static> {
     choice
 }
 
+fn published_local(id: &'static str) -> Option<&'static str> {
+    crate::fdroid::asset_allowed(id).then_some(id)
+}
+
 fn local_phrase(folded: &str) -> Option<&'static str> {
-    if folded.contains("atomic") || (folded.contains("qwen") && (folded.contains("4b") || folded.contains("4 b"))) {
+    if folded.contains("atomic")
+        || (folded.contains("qwen") && (folded.contains("4b") || folded.contains("4 b")))
+    {
         return Some("llm-qwen35-4b");
     }
     if folded.contains("gemma") && folded.contains('4') {
@@ -1260,13 +1303,13 @@ fn local_phrase(folded: &str) -> Option<&'static str> {
         return Some("llm");
     }
     if folded.contains("llama") {
-        return Some("llm-llama32-1b");
+        return published_local("llm-llama32-1b");
     }
     if folded.contains("lfm") {
-        return Some("llm-lfm25-350m");
+        return published_local("llm-lfm25-350m");
     }
     if folded.contains("gemma") {
-        return Some("llm-gemma3-1b");
+        return published_local("llm-gemma3-1b");
     }
     if folded.contains("qwen") && (folded.contains("0 5") || folded.contains("qwen2")) {
         return Some("llm-qwen25-05b");
