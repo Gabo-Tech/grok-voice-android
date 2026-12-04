@@ -1,17 +1,9 @@
-import java.util.Properties
 import org.jetbrains.kotlin.gradle.dsl.JvmTarget
 
 plugins {
     id("com.android.application")
     id("org.jetbrains.kotlin.android")
     id("rust")
-}
-
-val tauriProperties = Properties().apply {
-    val propFile = file("tauri.properties")
-    if (propFile.exists()) {
-        propFile.inputStream().use { load(it) }
-    }
 }
 
 android {
@@ -23,8 +15,10 @@ android {
         applicationId = "ai.grokvoice.app"
         minSdk = 26
         targetSdk = 37
-        versionCode = tauriProperties.getProperty("tauri.android.versionCode", "1").toInt()
-        versionName = tauriProperties.getProperty("tauri.android.versionName", "1.0")
+        // Literal values. F-Droid Tags mode reads these lines.
+        // Keep them equal to tauri.conf.json version and bundle.android.versionCode.
+        versionCode = 1073
+        versionName = "0.1.73"
     }
     buildTypes {
         getByName("debug") {
