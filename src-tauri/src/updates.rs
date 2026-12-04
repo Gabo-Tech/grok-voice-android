@@ -114,7 +114,14 @@ impl UpdateStore {
     }
 }
 
+pub fn checks_enabled() -> bool {
+    !crate::fdroid::enabled()
+}
+
 pub fn run(app: AppHandle) {
+    if !checks_enabled() {
+        return;
+    }
     loop {
         let state = app.state::<UpdateStore>().snapshot();
         let now = crate::diagnostics::now_ms();
@@ -234,6 +241,9 @@ fn post_notice(app: &AppHandle, version: &str, url: &str) -> Result<(), ()> {
 }
 
 fn visible(state: &UpdateState, installed: &str) -> UpdateStatus {
+    if !checks_enabled() {
+        return UpdateStatus::hidden(installed);
+    }
     let version = state.version.trim();
     let show = should_notify(installed, &state.tag, &state.dismissed_version)
         && update_url_allowed(&state.url)
@@ -251,6 +261,9 @@ fn visible(state: &UpdateState, installed: &str) -> UpdateStatus {
 }
 
 fn fetch_latest(app: &AppHandle) -> Result<Option<Offer>, String> {
+    if !checks_enabled() {
+        return Ok(None);
+    }
     if !device_online(app) {
         return Err("offline".into());
     }
@@ -536,6 +549,31 @@ mod tests {
     }
 
     #[test]
+    fn fdroid_flavor_hides_a_published_apk() {
+        if crate::fdroid::enabled() {
+            let state = UpdateState {
+                version: "9.9.9".into(),
+                tag: "v9.9.9".into(),
+                url: apk("9.9.9"),
+                ..UpdateState::default()
+            };
+            let status = visible(&state, "0.1.72");
+            assert!(status.version.is_empty());
+            assert!(status.url.is_empty());
+        } else {
+            let state = UpdateState {
+                version: "9.9.9".into(),
+                tag: "v9.9.9".into(),
+                url: apk("9.9.9"),
+                ..UpdateState::default()
+            };
+            let status = visible(&state, "0.1.72");
+            assert_eq!(status.version, "9.9.9");
+            assert_eq!(status.url, apk("9.9.9"));
+        }
+    }
+
+    #[test]
     fn newer_equal_older_and_malformed_tags() {
         assert!(is_newer("v0.1.25", "0.1.24"));
         assert!(!is_newer("v0.1.24", "0.1.24"));
@@ -714,7 +752,11 @@ mod tests {
             url: url.clone(),
             ..UpdateState::default()
         };
-        assert_eq!(visible(&state, "0.1.24").version, "0.1.25");
+        if crate::fdroid::enabled() {
+            assert!(visible(&state, "0.1.24").version.is_empty());
+        } else {
+            assert_eq!(visible(&state, "0.1.24").version, "0.1.25");
+        }
         assert!(visible(&state, "0.1.25").version.is_empty());
         let dismissed = UpdateState {
             dismissed_version: "0.1.25".into(),
@@ -728,7 +770,11 @@ mod tests {
             dismissed_version: "0.1.25".into(),
             ..UpdateState::default()
         };
-        assert_eq!(visible(&next, "0.1.24").version, "0.1.26");
+        if crate::fdroid::enabled() {
+            assert!(visible(&next, "0.1.24").version.is_empty());
+        } else {
+            assert_eq!(visible(&next, "0.1.24").version, "0.1.26");
+        }
         let tampered = UpdateState {
             url: "https://evil.example/app.apk".into(),
             ..state

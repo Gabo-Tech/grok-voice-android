@@ -5,6 +5,10 @@ description = "BYOK Hey Grok voice assistant"
 authors = ["you"]
 edition = "2024"
 
+[features]
+# F-Droid flavor. Same switch as GROK_VOICE_FDROID=1. See docs/FDROID.md.
+fdroid = []
+
 [lib]
 name = "grok_voice_lib"
 crate-type = ["staticlib", "cdylib", "rlib"]

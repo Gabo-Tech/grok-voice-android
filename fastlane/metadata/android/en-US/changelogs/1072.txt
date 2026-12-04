@@ -1,0 +1,1 @@
+0.1.72 draws money-flow labels on the chart and opens chart options on the page. The full-screen chart keeps the same shape. A debt can start, repeat, and end. Editing one says Edit debt.

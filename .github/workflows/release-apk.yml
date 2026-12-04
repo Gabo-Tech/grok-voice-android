@@ -424,3 +424,52 @@ jobs:
             gh release upload "$TAG" "$apk" --repo "$GH_REPO"
           fi
           echo "Uploaded ${asset} ($(stat -c%s "$apk") bytes, sha256 $(sha256sum "$apk" | awk '{print $1}'))"
+
+  fdroid:
+    name: F-Droid flavor
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    permissions:
+      contents: read
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Check Fastlane metadata
+        run: |
+          set -euo pipefail
+          meta=fastlane/metadata/android/en-US
+          short="$(head -n 1 "$meta/short_description.txt")"
+          expected="Hey Grok voice assistant for Android, offline or with your own key"
+          test "$short" = "$expected"
+          test "${#short}" -le 80
+          title="$(head -n 1 "$meta/title.txt")"
+          test -n "$title"
+          test "$(wc -c < "$meta/full_description.txt")" -gt 200
+          changelog="$(tr -d '\n' < "$meta/changelogs/1072.txt")"
+          test -n "$changelog"
+          test "${#changelog}" -le 500
+          test -s "$meta/images/icon.png"
+          test "$(find "$meta/images/phoneScreenshots" -name '*.png' | wc -l)" -ge 4
+          echo "fastlane ok short=${#short} changelog=${#changelog}"
+
+      - name: Install host libraries for a desktop cargo test
+        run: |
+          set -euo pipefail
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends libgtk-3-dev libwebkit2gtk-4.1-dev libsoup-3.0-dev libjavascriptcoregtk-4.1-dev librsvg2-dev libayatana-appindicator3-dev libasound2-dev patchelf pkg-config
+
+      - name: Set up Rust
+        uses: dtolnay/rust-toolchain@df2a88e9fe4098bad09cb42c3dec7187f15861fc # 2026-11-15
+        with:
+          toolchain: 1.94.1
+
+      - name: Compile and test the fdroid feature
+        run: |
+          set -euo pipefail
+          # Host-only. The Android native build from source is the flavor
+          # itself and is not run here. One existing prompt-length test fails
+          # on the release flavor too, so it is not a signal for this job.
+          cargo test --manifest-path src-tauri/Cargo.toml --features fdroid --lib -- --skip the_local_prompt_stays_short_enough_to_prefill

@@ -1,4 +1,5 @@
 import { classify, recommend, type FitCandidate, type FitName } from "./fit.ts";
+import { fdroidBuild } from "./flavor.ts";
 import { englishSetupPlan, formatBytes } from "./stack.ts";
 
 /** Piper English archive. The first-run voice is Phonon; Piper is the other on-device voice. */
@@ -88,8 +89,10 @@ export const KEY_GUIDES: Record<"xai" | "openai" | "onemin", KeyGuide> = {
 };
 
 /** Same pack sizes and minimum RAM as the on-device list. Strength matches that list. */
+const FDROID_EXCLUDED = new Set(["llm-lfm25-350m", "llm-llama32-1b", "llm-gemma3-1b"]);
+
 export function localModelCandidates(): FitCandidate[] {
-  return [
+  const candidates: FitCandidate[] = [
     { id: "llm", sizeBytes: 144_811_360, minRamGb: 2, strength: 1 },
     { id: "llm-lfm25-350m", sizeBytes: 379_217_632, minRamGb: 2, strength: 2 },
     { id: "llm-qwen25-05b", sizeBytes: 675_710_816, minRamGb: 3, strength: 3 },
@@ -100,6 +103,7 @@ export function localModelCandidates(): FitCandidate[] {
     { id: "llm-gemma4-e2b", sizeBytes: 2_620_370_976, minRamGb: 8, strength: 8 },
     { id: "llm-qwen35-4b", sizeBytes: 2_708_804_608, minRamGb: 8, strength: 9 },
   ];
+  return fdroidBuild ? candidates.filter((item) => !FDROID_EXCLUDED.has(item.id)) : candidates;
 }
 
 const MODEL_LABEL: Record<string, string> = {

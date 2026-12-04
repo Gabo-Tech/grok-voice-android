@@ -329,6 +329,9 @@ pub fn download_model(
     mut progress: impl FnMut(PackProgress),
 ) -> Result<(), String> {
     let model = model_by_id(id).ok_or_else(|| format!("unknown Phonon model {id}"))?;
+    if !crate::fdroid::asset_allowed(model.id) || !crate::fdroid::license_allowed(model.license) {
+        return Err(crate::fdroid::REFUSAL.into());
+    }
     if let Some(reason) = gate_error(model, token) {
         return Err(reason.into());
     }

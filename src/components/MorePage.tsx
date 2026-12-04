@@ -24,6 +24,7 @@ import { isApplyingHistory, popTags, pushStep } from "@/lib/history";
 import { activeLocale, fill, setAppLocale, useT } from "@/lib/i18n";
 import { countPhrase, type CountKind } from "@/lib/plurals";
 import { readPersistedWeb, writePersistedWeb } from "@/lib/persistedKeys";
+import { fdroidBuild } from "@/lib/flavor";
 import { cn } from "@/lib/utils";
 
 export type Section =
@@ -646,13 +647,17 @@ export function MorePage({
       id: "about",
       title: t("About"),
       rows: [
-        {
-          section: "updates",
-          icon: <Download className="size-4" />,
-          title: t("Updates"),
-          value: update?.installed ? update.installed : undefined,
-          hint: update?.installed ? undefined : t("Check for a newer version. Nothing installs from here."),
-        },
+        ...(fdroidBuild
+          ? []
+          : [
+              {
+                section: "updates" as const,
+                icon: <Download className="size-4" />,
+                title: t("Updates"),
+                value: update?.installed ? update.installed : undefined,
+                hint: update?.installed ? undefined : t("Check for a newer version. Nothing installs from here."),
+              },
+            ]),
         { section: "debug", icon: <Bug className="size-4" />, title: t("Debug"), hint: t("Logs and echo guard, if something sounds wrong.") },
       ],
     },
