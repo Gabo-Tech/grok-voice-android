@@ -475,6 +475,30 @@ footer p { margin: 0 0 var(--space-2); font-size: 14px; }
 
 footer a { color: var(--text-secondary); }
 
+footer .featured-badges {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-3) var(--space-4);
+  margin-top: var(--space-4);
+}
+
+footer .featured-badges a {
+  display: inline-flex;
+  align-items: center;
+  line-height: 0;
+  max-width: 100%;
+  min-height: 48px;
+  text-decoration: none;
+}
+
+footer .featured-badges img {
+  display: block;
+  width: auto;
+  height: 44px;
+  max-width: 100%;
+}
+
 img { max-width: 100%; height: auto; }
 
 .shots {
