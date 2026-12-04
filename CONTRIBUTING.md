@@ -1,6 +1,6 @@
 # Contributing
 
-Grok Voice is a Tauri and React app for Android. The site at [gabo-tech.github.io/grok-voice-android](https://gabo-tech.github.io/grok-voice-android/) has the [user guide](docs/guide/index.html) and the [developer notes](docs/develop.html). Those notes are the map. This file is the path for a change.
+Grok Voice is a Tauri and React app for Android. The site at [grokvoice.gabo.rocks](https://grokvoice.gabo.rocks/) has the [user guide](docs/guide/index.html) and the [developer notes](docs/develop.html). Those notes are the map. This file is the path for a change.
 
 ## Before you edit a screen
 
