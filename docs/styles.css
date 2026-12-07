@@ -186,17 +186,77 @@ main:not(:has(.hero)) {
 }
 
 .phone {
-  margin: 0;
+  margin: 0 auto;
   min-width: 0;
+  max-width: 280px;
   background: var(--surface-1);
   border-radius: 20px;
   padding: 12px;
 }
 
-.phone img {
+.phone img,
+.phone-screen video {
   display: block;
   width: 100%;
+  height: auto;
   border-radius: 12px;
+  background: var(--surface-0);
+}
+
+.phone-screen {
+  position: relative;
+  border-radius: 12px;
+  overflow: hidden;
+  background: var(--surface-0);
+  aspect-ratio: 324 / 718;
+}
+
+.phone-screen video {
+  position: relative;
+  z-index: 1;
+  height: 100%;
+  object-fit: cover;
+  border-radius: 0;
+}
+
+.phone-screen .still {
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  border-radius: 0;
+}
+
+.phone-screen:has(.still) video { background: transparent; }
+
+.phone-screen.is-playing .still { visibility: hidden; }
+
+.play-toggle {
+  display: none;
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  transform: translate(-50%, -50%);
+  z-index: 2;
+  min-width: 48px;
+  min-height: 48px;
+  margin: 0;
+  padding: 0 var(--space-4);
+  border: 0;
+  border-radius: 8px;
+  background: var(--text-primary);
+  color: var(--surface-0);
+  font: inherit;
+  font-size: 14px;
+  cursor: pointer;
+}
+
+.reduce-motion .play-toggle {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
 }
 
 .phone figcaption {
@@ -211,9 +271,36 @@ main:not(:has(.hero)) {
   align-items: center;
 }
 
+.feature + .feature { margin-top: var(--space-8); }
+
 .feature p { margin: 0 0 var(--space-4); color: var(--text-secondary); }
 
-.feature .phone { max-width: 280px; }
+.gallery {
+  list-style: none;
+  margin: var(--space-6) 0 0;
+  padding: 0;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--space-4);
+}
+
+.gallery figure { margin: 0; }
+
+.gallery img {
+  display: block;
+  width: 100%;
+  height: auto;
+  border-radius: 12px;
+  background: var(--surface-1);
+}
+
+.gallery figcaption {
+  margin: var(--space-2) 0 0;
+  color: var(--text-secondary);
+  font-size: 14px;
+}
+
+.gallery .span { grid-column: 1 / -1; }
 
 .mark {
   display: block;
@@ -547,7 +634,9 @@ img { max-width: 100%; height: auto; }
 
 @media (min-width: 800px) {
   .hero-grid { grid-template-columns: 1.1fr 0.9fr; }
+  .hero .phone { margin-inline: 0; justify-self: end; }
   .feature { grid-template-columns: 1fr 280px; }
+  .gallery { grid-template-columns: repeat(4, minmax(0, 1fr)); }
   .feature.flip { grid-template-columns: 280px 1fr; }
   .feature.flip .copy { order: 2; }
   .split.two { grid-template-columns: 1fr 1fr; align-items: start; }

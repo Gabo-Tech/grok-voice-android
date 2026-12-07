@@ -26,3 +26,73 @@ copy?.addEventListener("click", async () => {
     if (status) status.textContent = "Select the command and copy it.";
   }
 });
+
+const reduceMotion = document.documentElement.classList.contains("reduce-motion");
+
+function mountClip(video) {
+  if (video.dataset.poster && !video.getAttribute("poster")) video.poster = video.dataset.poster;
+  if (video.dataset.ready === "1") return;
+  video.dataset.ready = "1";
+  if (video.querySelector("source[src]")) return;
+  const webm = video.dataset.webm;
+  const mp4 = video.dataset.mp4;
+  if (webm) {
+    const source = document.createElement("source");
+    source.src = webm;
+    source.type = "video/webm";
+    video.appendChild(source);
+  }
+  if (mp4) {
+    const source = document.createElement("source");
+    source.src = mp4;
+    source.type = "video/mp4";
+    video.appendChild(source);
+  }
+  video.load();
+}
+
+function showPlaying(video, playing) {
+  const screen = video.closest(".phone-screen");
+  const button = screen?.querySelector(".play-toggle");
+  if (!button) return;
+  button.textContent = playing ? "Pause" : "Play";
+  button.setAttribute("aria-pressed", playing ? "true" : "false");
+}
+
+document.querySelectorAll("video.demo").forEach((video) => {
+  const screen = video.closest(".phone-screen");
+  const button = screen?.querySelector(".play-toggle");
+
+  video.addEventListener("playing", () => {
+    video.closest(".phone-screen")?.classList.add("is-playing");
+  });
+
+  button?.addEventListener("click", () => {
+    if (video.dataset.ready === "1" && !video.paused) {
+      video.pause();
+      showPlaying(video, false);
+      return;
+    }
+    mountClip(video);
+    video.play().then(() => showPlaying(video, true)).catch(() => showPlaying(video, false));
+  });
+
+  if (reduceMotion) {
+    video.autoplay = false;
+    video.removeAttribute("autoplay");
+    video.pause();
+    return;
+  }
+
+  const watch = new IntersectionObserver((entries) => {
+    entries.forEach((entry) => {
+      if (!entry.isIntersecting) {
+        if (!video.paused) video.pause();
+        return;
+      }
+      mountClip(video);
+      video.play().catch(() => {});
+    });
+  }, { rootMargin: "160px 0px" });
+  watch.observe(video);
+});

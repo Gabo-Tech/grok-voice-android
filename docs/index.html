@@ -51,16 +51,33 @@
       }
     </script>
     <link rel="stylesheet" href="./styles.css" />
-      <link rel="apple-touch-icon" href="./apple-touch-icon.png" />
+    <link rel="preload" as="image" href="assets/posters/hero.webp" fetchpriority="high" />
+    <link rel="apple-touch-icon" href="./apple-touch-icon.png" />
+    <script>
+      if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
+        document.documentElement.classList.add("reduce-motion");
+        new MutationObserver(function (records) {
+          records.forEach(function (record) {
+            record.addedNodes.forEach(function (node) {
+              if (node.nodeName === "VIDEO") {
+                node.autoplay = false;
+                node.removeAttribute("autoplay");
+              }
+            });
+          });
+        }).observe(document.documentElement, { childList: true, subtree: true });
+      }
+    </script>
 </head>
   <body>
     <a class="skip" href="#content">Skip to content</a>
     <header class="site-header">
       <nav class="nav">
-        <a class="brand" href="#top"><img class="brand-mark" src="./icon.png" alt="" width="28" height="28" />Grok Voice</a>
+        <a class="brand" href="#top"><img class="brand-mark" src="assets/mark.webp" alt="" width="28" height="28" decoding="async" />Grok Voice</a>
         <button type="button" class="nav-toggle" aria-expanded="false" aria-controls="site-nav">Menu</button>
         <ul id="site-nav">
           <li><a href="#features">Features</a></li>
+          <li><a href="#gallery">Gallery</a></li>
           <li><a href="#privacy">Privacy</a></li>
           <li><a href="guide/index.html">Guide</a></li>
           <li><a href="changelog.html">Changelog</a></li>
@@ -83,8 +100,14 @@
             <p class="fine">GrokVoice-0.1.73.apk · arm64-v8a · versionCode 1073 · free, MIT</p>
           </div>
           <figure class="phone">
-            <img src="screens/talk.png" width="390" height="844" alt="Talk on a phone, with chat bubbles and a circular microphone dock." />
-            <figcaption>Talk. What you say sits on the right. The reply sits on the left.</figcaption>
+            <div class="phone-screen">
+              <img class="still" src="assets/posters/hero.webp" alt="" width="324" height="718" fetchpriority="high" decoding="async" />
+              <video id="hero-loop" class="demo" autoplay muted loop playsinline preload="metadata" poster="assets/posters/hero.webp" width="324" height="718" aria-label="A short tour from Talk through Notes, Agenda, Finance, and Settings." data-webm="assets/video/hero.webm" data-mp4="assets/video/hero.mp4">
+                <track kind="captions" src="assets/video/hero.vtt" srclang="en" label="English" />
+              </video>
+              <button type="button" class="play-toggle" aria-pressed="false" aria-label="Play the tour">Play</button>
+            </div>
+            <figcaption>Talk, Notes, Agenda, Finance, and Settings.</figcaption>
           </figure>
         </div>
       </section>
@@ -102,7 +125,12 @@
               <a class="quiet" href="guide/talk.html">How Talk works</a>
             </div>
             <figure class="phone">
-              <img src="screens/talk.png" width="390" height="844" alt="Talk screen with the robot mark beside the microphone." />
+              <div class="phone-screen">
+                <video class="demo" autoplay muted loop playsinline preload="metadata" data-poster="assets/posters/talk.webp" width="324" height="718" aria-label="Talk, with the week summary and a grocery note." data-webm="assets/video/talk.webm" data-mp4="assets/video/talk.mp4">
+                  <track kind="captions" src="assets/video/talk.vtt" srclang="en" label="English" />
+                </video>
+                <button type="button" class="play-toggle" aria-pressed="false" aria-label="Play Talk">Play</button>
+              </div>
               <figcaption>The dock is circular. The mark opens voice status.</figcaption>
             </figure>
           </div>
@@ -114,8 +142,13 @@
               <a class="quiet" href="guide/commands.html">Voice commands</a>
             </div>
             <figure class="phone">
-              <img src="screens/notes.png" width="390" height="844" alt="Notes, with the shared header and a button to add a note." />
-              <figcaption>The same header as the rest of the app.</figcaption>
+              <div class="phone-screen">
+                <video class="demo" autoplay muted loop playsinline preload="metadata" data-poster="assets/posters/notes.webp" width="324" height="718" aria-label="Adding a note titled Client follow-up." data-webm="assets/video/notes.webm" data-mp4="assets/video/notes.mp4">
+                  <track kind="captions" src="assets/video/notes.vtt" srclang="en" label="English" />
+                </video>
+                <button type="button" class="play-toggle" aria-pressed="false" aria-label="Play Notes">Play</button>
+              </div>
+              <figcaption>A new note opens from the list and saves on the phone.</figcaption>
             </figure>
           </div>
 
@@ -126,8 +159,13 @@
               <a class="quiet" href="guide/index.html">User guide</a>
             </div>
             <figure class="phone">
-              <img src="screens/agenda.png" width="390" height="844" alt="Agenda with Calendar, Reminders, Alarms, and Countdowns as tabs." />
-              <figcaption>Each tab is as wide as its label.</figcaption>
+              <div class="phone-screen">
+                <video class="demo" autoplay muted loop playsinline preload="metadata" data-poster="assets/posters/agenda.webp" width="324" height="718" aria-label="Adding a calendar event called Soccer snacks." data-webm="assets/video/agenda.webm" data-mp4="assets/video/agenda.mp4">
+                  <track kind="captions" src="assets/video/agenda.vtt" srclang="en" label="English" />
+                </video>
+                <button type="button" class="play-toggle" aria-pressed="false" aria-label="Play Agenda">Play</button>
+              </div>
+              <figcaption>A new event gets a title, a start, and a repeat.</figcaption>
             </figure>
           </div>
 
@@ -138,10 +176,141 @@
               <a class="quiet" href="changelog.html">What changed in 0.1.73</a>
             </div>
             <figure class="phone">
-              <img src="screens/finance.png" width="390" height="844" alt="Finance Overview with centered tabs for Overview, Activity, Accounts, Holdings, and Plan." />
-              <figcaption>Balances are what you saved. A missing rate is refused.</figcaption>
+              <div class="phone-screen">
+                <video class="demo" autoplay muted loop playsinline preload="metadata" data-poster="assets/posters/finance.webp" width="324" height="718" aria-label="Finance overview with net worth, then the debts and assets chart." data-webm="assets/video/finance.webm" data-mp4="assets/video/finance.mp4">
+                  <track kind="captions" src="assets/video/finance.vtt" srclang="en" label="English" />
+                </video>
+                <button type="button" class="play-toggle" aria-pressed="false" aria-label="Play Finance">Play</button>
+              </div>
+              <figcaption>Net worth for the month, then the debts and assets chart.</figcaption>
             </figure>
           </div>
+
+          <div class="feature" id="expense">
+            <div class="copy">
+              <h3>Add an expense or a debt</h3>
+              <p>Save a transaction from the overview, then open a loan to set the payment and the date it ends. Talk uses that same record.</p>
+            </div>
+            <figure class="phone">
+              <div class="phone-screen">
+                <video class="demo" autoplay muted loop playsinline preload="metadata" data-poster="assets/posters/expense.webp" width="324" height="718" aria-label="Saving an expense, then opening the auto loan." data-webm="assets/video/expense.webm" data-mp4="assets/video/expense.mp4">
+                  <track kind="captions" src="assets/video/expense.vtt" srclang="en" label="English" />
+                </video>
+                <button type="button" class="play-toggle" aria-pressed="false" aria-label="Play adding an expense">Play</button>
+              </div>
+              <figcaption>A new expense lands in Activity. A loan opens from Accounts.</figcaption>
+            </figure>
+          </div>
+
+          <div class="feature flip" id="settings">
+            <div class="copy">
+              <h3>Settings</h3>
+              <p>Graphite is the dark theme. Ivory is the light one. The same screens stay readable in both.</p>
+              <a class="quiet" href="guide/setup.html">Setup</a>
+            </div>
+            <figure class="phone">
+              <div class="phone-screen">
+                <video class="demo" autoplay muted loop playsinline preload="metadata" data-poster="assets/posters/settings.webp" width="324" height="718" aria-label="Switching the theme from Graphite to Ivory." data-webm="assets/video/settings.webm" data-mp4="assets/video/settings.mp4">
+                  <track kind="captions" src="assets/video/settings.vtt" srclang="en" label="English" />
+                </video>
+                <button type="button" class="play-toggle" aria-pressed="false" aria-label="Play Settings">Play</button>
+              </div>
+              <figcaption>Theme switches without leaving Settings.</figcaption>
+            </figure>
+          </div>
+
+          <div class="feature" id="onboarding">
+            <div class="copy">
+              <h3>First launch</h3>
+              <p>Choose a language, then how Talk should answer. A cloud key is optional, and the notes stay on the phone either way.</p>
+              <a class="quiet" href="guide/install.html">Install</a>
+            </div>
+            <figure class="phone">
+              <div class="phone-screen">
+                <video class="demo" autoplay muted loop playsinline preload="metadata" data-poster="assets/posters/onboarding.webp" width="324" height="718" aria-label="Onboarding, starting with the language step." data-webm="assets/video/onboarding.webm" data-mp4="assets/video/onboarding.mp4">
+                  <track kind="captions" src="assets/video/onboarding.vtt" srclang="en" label="English" />
+                </video>
+                <button type="button" class="play-toggle" aria-pressed="false" aria-label="Play onboarding">Play</button>
+              </div>
+              <figcaption>The first step is the language.</figcaption>
+            </figure>
+          </div>
+        </div>
+      </section>
+
+      <section class="band" id="gallery">
+        <div class="wrap">
+          <p class="chapter">Screens</p>
+          <h2>Graphite and Ivory.</h2>
+          <p class="lead">The same records, in the dark theme and the light theme.</p>
+          <ul class="gallery">
+            <li>
+              <figure>
+                <img src="assets/gallery/graphite-talk-640.webp" srcset="assets/gallery/graphite-talk-320.webp 320w, assets/gallery/graphite-talk-640.webp 640w" sizes="(min-width: 800px) 220px, 46vw" width="640" height="1422" alt="Talk in Graphite, with a question about the week and the assistant reply." loading="lazy" decoding="async" />
+                <figcaption>Talk · Graphite</figcaption>
+              </figure>
+            </li>
+            <li>
+              <figure>
+                <img src="assets/gallery/graphite-notes-640.webp" srcset="assets/gallery/graphite-notes-320.webp 320w, assets/gallery/graphite-notes-640.webp 640w" sizes="(min-width: 800px) 220px, 46vw" width="640" height="1422" alt="Notes in Graphite: a grocery list, a client call, and estimated taxes." loading="lazy" decoding="async" />
+                <figcaption>Notes · Graphite</figcaption>
+              </figure>
+            </li>
+            <li>
+              <figure>
+                <img src="assets/gallery/graphite-agenda-640.webp" srcset="assets/gallery/graphite-agenda-320.webp 320w, assets/gallery/graphite-agenda-640.webp 640w" sizes="(min-width: 800px) 220px, 46vw" width="640" height="1422" alt="Agenda in Graphite for December 2026, with the calendar open." loading="lazy" decoding="async" />
+                <figcaption>Agenda · Graphite</figcaption>
+              </figure>
+            </li>
+            <li>
+              <figure>
+                <img src="assets/gallery/graphite-finance-640.webp" srcset="assets/gallery/graphite-finance-320.webp 320w, assets/gallery/graphite-finance-640.webp 640w" sizes="(min-width: 800px) 220px, 46vw" width="640" height="1422" alt="Finance overview in Graphite. Net worth is $36,340.91, with income and expenses above the navigation." loading="lazy" decoding="async" />
+                <figcaption>Finance · Graphite</figcaption>
+              </figure>
+            </li>
+            <li>
+              <figure>
+                <img src="assets/gallery/graphite-chart-640.webp" srcset="assets/gallery/graphite-chart-320.webp 320w, assets/gallery/graphite-chart-640.webp 640w" sizes="(min-width: 800px) 220px, 46vw" width="640" height="1422" alt="Finance chart in Graphite, debts versus assets for the month." loading="lazy" decoding="async" />
+                <figcaption>Chart · Graphite</figcaption>
+              </figure>
+            </li>
+            <li>
+              <figure>
+                <img src="assets/gallery/graphite-settings-640.webp" srcset="assets/gallery/graphite-settings-320.webp 320w, assets/gallery/graphite-settings-640.webp 640w" sizes="(min-width: 800px) 220px, 46vw" width="640" height="1422" alt="Settings in Graphite, with the theme set to Graphite." loading="lazy" decoding="async" />
+                <figcaption>Settings · Graphite</figcaption>
+              </figure>
+            </li>
+            <li>
+              <figure>
+                <img src="assets/gallery/ivory-talk-640.webp" srcset="assets/gallery/ivory-talk-320.webp 320w, assets/gallery/ivory-talk-640.webp 640w" sizes="(min-width: 800px) 220px, 46vw" width="640" height="1422" alt="Talk in Ivory, the light theme, with the same week summary." loading="lazy" decoding="async" />
+                <figcaption>Talk · Ivory</figcaption>
+              </figure>
+            </li>
+            <li>
+              <figure>
+                <img src="assets/gallery/ivory-notes-640.webp" srcset="assets/gallery/ivory-notes-320.webp 320w, assets/gallery/ivory-notes-640.webp 640w" sizes="(min-width: 800px) 220px, 46vw" width="640" height="1422" alt="Notes in Ivory, the light theme, with the grocery list and client call." loading="lazy" decoding="async" />
+                <figcaption>Notes · Ivory</figcaption>
+              </figure>
+            </li>
+            <li>
+              <figure>
+                <img src="assets/gallery/ivory-finance-640.webp" srcset="assets/gallery/ivory-finance-320.webp 320w, assets/gallery/ivory-finance-640.webp 640w" sizes="(min-width: 800px) 220px, 46vw" width="640" height="1422" alt="Finance overview in Ivory. Net worth is $36,340.91, and the savings rate sits above the navigation." loading="lazy" decoding="async" />
+                <figcaption>Finance · Ivory</figcaption>
+              </figure>
+            </li>
+            <li>
+              <figure>
+                <img src="assets/gallery/ivory-settings-640.webp" srcset="assets/gallery/ivory-settings-320.webp 320w, assets/gallery/ivory-settings-640.webp 640w" sizes="(min-width: 800px) 220px, 46vw" width="640" height="1422" alt="Settings in Ivory, the light theme." loading="lazy" decoding="async" />
+                <figcaption>Settings · Ivory</figcaption>
+              </figure>
+            </li>
+            <li class="span">
+              <figure>
+                <img src="assets/gallery/graphite-talk-landscape-960.webp" srcset="assets/gallery/graphite-talk-landscape-640.webp 640w, assets/gallery/graphite-talk-landscape-960.webp 960w" sizes="(min-width: 800px) 720px, 100vw" width="960" height="432" alt="Talk in landscape on Graphite. The week summary sits beside the listen control, and the two do not overlap." loading="lazy" decoding="async" />
+                <figcaption>Talk · Graphite · landscape</figcaption>
+              </figure>
+            </li>
+          </ul>
         </div>
       </section>
 
@@ -195,7 +364,7 @@
         <p>Built by <a href="https://gabo.is-a.dev">Gabriel Clemente</a></p>
         <div class="featured-badges">
           <a href="https://fazier.com" target="_blank" rel="noopener">
-            <img src="https://fazier.com/api/v1//public/badges/launch_badges.svg?badge_type=featured&amp;theme=dark" width="182" height="43" alt="Featured on Fazier" />
+            <img src="https://fazier.com/api/v1//public/badges/launch_badges.svg?badge_type=featured&amp;theme=dark" width="182" height="43" alt="Featured on Fazier" loading="lazy" decoding="async" />
           </a>
         </div>
       </div>
