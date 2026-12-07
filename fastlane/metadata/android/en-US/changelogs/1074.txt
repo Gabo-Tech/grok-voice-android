@@ -1,0 +1,1 @@
+0.1.74 keeps landscape Talk clear of Listen, keeps the last Activity row above the add bar, wraps Edit debt reminder chips, and keeps the overview legend above the bottom nav. The site adds silent loops and a Graphite and Ivory gallery of a US example in dollars.
