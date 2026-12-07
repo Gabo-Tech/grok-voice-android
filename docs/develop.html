@@ -110,14 +110,14 @@ pnpm tauri android build --target aarch64 --apk</code></pre>
           <p>Verify checks versionName, versionCode, minSdk 26, the arm64-v8a ABI, v2 signing, the certificate, and <code>libptts_ffi.so</code>. The 0.1.65 release asset is 58,162,590 bytes, sha256 <code>a1d569de0c02c9a81eedd6f15cd5931472dc8d5284754f3107216db534821313</code>.</p>
 
           <h2 id="versioning">Versioning</h2>
-          <p><code>versionName</code> is the version string. <code>versionCode</code> is <code>major * 1000000 + minor * 1000 + patch</code>. For 0.1.73 that is 1073. The workflow computes it the same way and compares it to <code>aapt dump badging</code>. The same numbers are written in <code>src-tauri/tauri.conf.json</code> (<code>version</code> and <code>bundle.android.versionCode</code>) and as literals in <code>src-tauri/gen/android/app/build.gradle.kts</code>, which is what F-Droid reads.</p>
+          <p><code>versionName</code> is the version string. <code>versionCode</code> is <code>major * 1000000 + minor * 1000 + patch</code>. For 0.1.74 that is 1074. The workflow computes it the same way and compares it to <code>aapt dump badging</code>. The same numbers are written in <code>src-tauri/tauri.conf.json</code> (<code>version</code> and <code>bundle.android.versionCode</code>) and as literals in <code>src-tauri/gen/android/app/build.gradle.kts</code>, which is what F-Droid reads.</p>
           <p>The 0.1.65 bump changed these files:</p>
           <ul>
             <li><code>package.json</code></li>
             <li><code>src-tauri/tauri.conf.json</code></li>
             <li><code>src-tauri/Cargo.toml</code> and <code>src-tauri/Cargo.lock</code></li>
             <li><code>src-tauri/gen/android/app/build.gradle.kts</code> (<code>versionCode</code> and <code>versionName</code> literals)</li>
-            <li><code>src-tauri/src/local/phonon.rs</code> (the Hugging Face user-agent <code>GrokVoice/0.1.73</code>)</li>
+            <li><code>src-tauri/src/local/phonon.rs</code> (the Hugging Face user-agent <code>GrokVoice/0.1.74</code>)</li>
             <li><code>README.md</code> and <code>docs/index.html</code>, where the user-facing copy names the version</li>
           </ul>
           <p>Merge the bump to <code>main</code>, tag that commit <code>vX.Y.Z</code>, and push the tag. See <a href="https://github.com/Gabo-Tech/grok-voice-android/blob/main/RELEASING.md">RELEASING.md</a>.</p>
