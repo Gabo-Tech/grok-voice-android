@@ -415,7 +415,7 @@ export function FinancePage({
         onRule={openRule}
         planned={planned}
         showPlanned={false}
-        heading={t("Activity")}
+        heading=""
         accounts={accounts}
       />
     </div>
