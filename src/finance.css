@@ -182,11 +182,17 @@
   display: flex;
   flex-shrink: 0;
   flex-wrap: wrap;
+  align-items: center;
   gap: 8px 12px;
   min-width: 0;
-  padding: 8px 0 4px;
+  padding: 0;
   background: var(--surface-0, var(--fin-canvas));
   border-top: 1px solid var(--line-soft, var(--fin-line));
+}
+
+.finance .row-item {
+  padding-top: 8px;
+  padding-bottom: 8px;
 }
 
 .finance .fin-actions .fin-chip {

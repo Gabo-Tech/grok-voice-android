@@ -599,14 +599,13 @@ input[type="time"] {
 
 .chip-scroller {
   display: flex;
-  flex-wrap: nowrap;
-  gap: var(--space-4);
+  flex-wrap: wrap;
+  gap: var(--space-2) var(--space-4);
   width: 100%;
   min-width: 0;
   max-width: 100%;
-  overflow-x: auto;
+  overflow: visible;
   overscroll-behavior-x: contain;
-  scrollbar-width: none;
 }
 
 .chip-scroller::-webkit-scrollbar {
@@ -1408,8 +1407,37 @@ html.keyboard-open .sheet-panel {
     font-size: 1.2rem;
   }
 
+  .talk-head {
+    position: relative;
+    z-index: 3;
+    background: var(--surface-0);
+  }
+
   .talk-head .pb-3 {
+    padding-bottom: 12px;
+  }
+
+  .talk-log {
+    gap: 8px;
+  }
+
+  .talk-bubble {
+    padding: 6px 12px;
+    line-height: 1.35;
+  }
+
+  .talk-dock {
+    gap: 12px;
+    padding-top: 4px;
     padding-bottom: 4px;
+  }
+
+  .talk-dock .mark,
+  .talk-dock .talk-side {
+    width: var(--touch);
+    height: var(--touch);
+    min-width: var(--touch);
+    min-height: var(--touch);
   }
 
   .finance .text-5xl {
@@ -1431,14 +1459,20 @@ html.keyboard-open .sheet-panel {
     display: none;
   }
 
+  #finance-panel-activity .mb-3,
+  #finance-panel-activity .m3-tabs,
+  #finance-panel-activity .filter-row {
+    margin-bottom: 0;
+  }
+
   .finance .fin-tabs {
     position: static;
   }
 
   .finance .fin-actions {
-    flex-wrap: nowrap;
-    padding-top: 2px;
-    padding-bottom: 2px;
+    flex-wrap: wrap;
+    padding-top: 0;
+    padding-bottom: 0;
   }
 
   .plan-body {
@@ -2311,13 +2345,13 @@ button.settings-row {
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 20px;
+  gap: 12px;
   width: 100%;
 }
 
 .savings-split .aspect-square {
-  width: min(220px, 72%);
-  max-width: 220px;
+  width: min(200px, 64%);
+  max-width: 200px;
   margin-inline: auto;
   flex: none;
 }
