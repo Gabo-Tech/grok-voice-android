@@ -562,27 +562,56 @@ footer p { margin: 0 0 var(--space-2); font-size: 14px; }
 
 footer a { color: var(--text-secondary); }
 
-footer .featured-badges {
+.pills {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2) var(--space-3);
+  margin: 0 0 var(--space-5);
+  padding: 0;
+  list-style: none;
+}
+
+.pills li,
+.pill {
+  display: inline-flex;
+  align-items: center;
+  min-height: 48px;
+  padding: 0 var(--space-4);
+  border-radius: 8px;
+  background: var(--surface-1);
+  color: var(--text-primary);
+  font-size: 14px;
+  line-height: 1.2;
+}
+
+.pill {
+  text-decoration: underline;
+  text-decoration-color: var(--brand);
+  text-decoration-thickness: 1px;
+  text-underline-offset: 0.18em;
+}
+
+.badge-row {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
   gap: var(--space-3) var(--space-4);
-  margin-top: var(--space-4);
+  margin: 0 0 var(--space-4);
 }
 
-footer .featured-badges a {
+.badge-row a:not(.pill) {
   display: inline-flex;
   align-items: center;
-  line-height: 0;
   max-width: 100%;
   min-height: 48px;
+  line-height: 0;
   text-decoration: none;
 }
 
-footer .featured-badges img {
+.badge-row img {
   display: block;
   width: auto;
-  height: 44px;
+  height: 48px;
   max-width: 100%;
 }
 
