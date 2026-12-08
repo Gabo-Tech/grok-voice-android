@@ -1021,7 +1021,7 @@ h1,
 }
 
 .flow-full .flow-legend {
-  display: none;
+  display: none !important;
 }
 
 .flow-key {

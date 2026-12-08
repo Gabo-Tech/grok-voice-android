@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { buildMoneyFlow, buildSankeyOption, describeFlow, fitValueScale, flowAmountLabel, flowConserved, flowDiagramKey, flowSlices, labelsInside, labelsOverlap, layoutFlowDiagram, layoutSankey, leafOffsets, placeFlowLabels, portraitLevels, sankeyFrame, sankeyLabelPlan, sankeyValue, spreadColumn, spreadLevel } from "./moneyFlow.ts";
+import { buildMoneyFlow, buildSankeyOption, describeFlow, fitValueScale, flowAmountLabel, flowConserved, flowDiagramKey, flowSlices, labelsInside, labelsOverlap, layoutFlowDiagram, layoutSankey, leafOffsets, placeFlowLabels, portraitLevels, sankeyFrame, sankeyLabelPlan, sankeyValue, spreadColumn, spreadLevel, uniqueFlowLabels } from "./moneyFlow.ts";
 import type { FlowLink, FlowNode, MoneyFlow } from "./moneyFlow.ts";
 import { migrateCategories, mergeCategory, reorderCategories, UNCATEGORIZED } from "./financeCategories.ts";
 import { boundsOf } from "./chartPeriod.ts";
@@ -800,6 +800,51 @@ if (diagramInput.nodes.length) {
   assert.equal(flowDiagramKey(tall), flowDiagramKey(taller));
   assert.equal(tall.width, 412);
   assert.ok(tall.height >= 780);
+}
+
+const phoneFlow = buildMoneyFlow(
+  [
+    { amountMinor: 643950, currency: "CHF", direction: "income", category: "Salary", date: "2026-11-01" },
+    { amountMinor: 3482, currency: "CHF", direction: "income", category: "Other income", date: "2026-11-03" },
+    { amountMinor: 146650, currency: "CHF", direction: "payment", category: "Debt payments", date: "2026-11-04" },
+    { amountMinor: 35800, currency: "CHF", direction: "expense", category: "vacuum cleaner", date: "2026-11-05" },
+    { amountMinor: 18640, currency: "CHF", direction: "expense", category: "Groceries", date: "2026-11-06" },
+    { amountMinor: 14220, currency: "CHF", direction: "expense", category: "Transport", date: "2026-11-07" },
+  ],
+  {
+    display: "CHF",
+    book,
+    nowMs: now,
+    start: "2026-11-01",
+    end: "2026-11-30",
+    threshold: 0,
+    categories: [{ name: "vacuum cleaner", kind: "expense", color: "" }],
+  },
+);
+assert.equal(phoneFlow.state, "ready");
+if (phoneFlow.state === "ready") {
+  const debtNames = phoneFlow.nodes.filter((node) => node.label === "Debt payments");
+  assert.ok(debtNames.length >= 1);
+  const legend = uniqueFlowLabels(phoneFlow.nodes.filter((node) => node.amountMinor > 0 && node.role !== "child"));
+  assert.equal(legend.filter((node) => node.label === "Debt payments").length, 1);
+  const laid = layoutFlowDiagram({ nodes: phoneFlow.nodes, links: phoneFlow.links, orient: "horizontal", labels: true, values: true, currency: "CHF", width: 880, height: 360 });
+  assert.equal(laid.nodes.filter((node) => node.label === "Debt payments").length, 1);
+  const hub = laid.nodes.find((node) => node.id === "pool");
+  const salary = laid.nodes.find((node) => node.label === "Salary");
+  const transport = laid.nodes.find((node) => node.label === "Transport");
+  assert.ok(hub && salary && transport);
+  if (hub && salary && transport) {
+    assert.ok(Math.abs(hub.labelX + hub.labelW - hub.x) < 20, `hub label ${hub.labelX} bar ${hub.x}`);
+    assert.ok(Math.abs(salary.labelY + salary.labelH / 2 - (salary.y + salary.h / 2)) < 24);
+    assert.ok(Math.abs(transport.labelY + transport.labelH / 2 - (transport.y + transport.h / 2)) < 40);
+    assert.ok(hub.labelX > salary.labelX, "total income sits nearer the middle bar than salary");
+  }
+  const upright = layoutFlowDiagram({ nodes: phoneFlow.nodes, links: phoneFlow.links, orient: "vertical", labels: true, values: true, currency: "CHF", width: 412, height: 780 });
+  const rightEdge = Math.max(...upright.nodes.map((node) => node.x + node.w));
+  assert.ok(rightEdge > upright.width * 0.85, `portrait width ${rightEdge} of ${upright.width}`);
+  const boxes = upright.nodes.filter((node) => node.lines.length).map((node) => ({ id: node.id, x: node.labelX, y: node.labelY, w: node.labelW, h: node.labelH, text: node.label }));
+  assert.equal(labelsOverlap(boxes), false, JSON.stringify(boxes));
+  assert.equal(labelsInside(boxes, upright), true);
 }
 
 console.log("money flow ok");

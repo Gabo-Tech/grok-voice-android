@@ -8,7 +8,7 @@ import { ChartPeriodBar, useChartPeriod } from "@/components/ChartPeriodBar";
 import { InfoTip } from "@/components/ds/InfoTip";
 import { bookFromStatus } from "@/lib/financeMath";
 import { boundsOf, type ChartPeriod } from "@/lib/chartPeriod";
-import { buildMoneyFlow, flowDiagramKey, layoutFlowDiagram, type FlowNode, type MoneyFlow } from "@/lib/moneyFlow";
+import { buildMoneyFlow, flowDiagramKey, layoutFlowDiagram, uniqueFlowLabels, type FlowNode, type MoneyFlow } from "@/lib/moneyFlow";
 import { budgetAsFlow, resolveBudget, shiftMonth, type BudgetRecord } from "@/lib/budget";
 import { resolveColor } from "@/lib/entityColor";
 import { formatMoney } from "@/lib/money";
@@ -338,7 +338,7 @@ export function MoneyFlowPanel({
       </div>
       {colorsOpen && ready ? (
         <ColorSheet
-          series={ready.nodes.filter((node) => node.role !== "child" && node.amountMinor > 0).map((node) => ({
+          series={uniqueFlowLabels(ready.nodes.filter((node) => node.role !== "child" && node.amountMinor > 0)).map((node) => ({
             id: node.id,
             label: node.label,
             color: colors[node.id] || colors[node.label] || node.color,
@@ -540,7 +540,7 @@ function FlowChart({
   }, [flow, orient, labelsOn, valuesOn, currency, spendingLabel, mono, box.width, box.height, tall]);
 
   if (!flow || flow.state !== "ready" || !diagram) return null;
-  const legendNodes = flow.nodes.filter((node) => node.amountMinor > 0 && node.role !== "child");
+  const legendNodes = uniqueFlowLabels(flow.nodes.filter((node) => node.amountMinor > 0 && node.role !== "child"));
   const plotHeight = tall ? Math.max(box.height, diagram.height) : diagram.height;
   return (
     <div className="flow-stage" data-flow-orient={diagram.orient} data-flow-key={flowDiagramKey(diagram)}>
@@ -553,6 +553,9 @@ function FlowChart({
         preserveAspectRatio="xMidYMid meet"
         style={{ display: "block", width: "100%", height: "100%" }}
       >
+        {(diagram.leaders || []).map((leader, index) => (
+          <path key={`leader-${index}`} d={leader.d} fill="none" stroke="var(--text-tertiary)" strokeWidth={1} />
+        ))}
         {diagram.ribbons.map((ribbon, index) => (
           <path key={`ribbon-${index}`} d={ribbon.d} fill={ribbon.color} fillOpacity={0.48} />
         ))}
@@ -565,6 +568,9 @@ function FlowChart({
           return (
           <g key={node.id} onClick={() => onDrill(node.id)} style={{ cursor: "pointer" }}>
             <rect x={node.x} y={node.y} width={node.w} height={node.h} fill={node.color} />
+            {node.labelBackdrop && node.lines.length ? (
+              <rect x={node.labelX - 3} y={node.labelY - 1} width={node.labelW + 6} height={node.labelH + 2} fill="var(--surface-0)" />
+            ) : null}
             {node.lines.length ? (
               <text
                 x={anchorX}
@@ -613,7 +619,7 @@ function FlowChart({
         })}
       </svg>
       </div>
-      {showLegend && legendNodes.length ? (
+      {showLegend && !tall && legendNodes.length ? (
         <ul className="flow-legend">
           {legendNodes.map((node) => (
             <li key={node.id} className="flow-key flex min-h-11 items-baseline justify-between gap-2 leading-5">

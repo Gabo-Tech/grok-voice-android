@@ -1288,6 +1288,8 @@ export interface FlowDiagramNode {
   labelAnchor: "start" | "end";
   /** stack is a name line plus a value line. inline is one line when height is short. */
   labelMode: "stack" | "inline";
+  /** A surface behind the words when they sit on a ribbon. */
+  labelBackdrop: boolean;
   italic: boolean;
 }
 
@@ -1297,7 +1299,24 @@ export interface FlowDiagram {
   orient: "vertical" | "horizontal";
   nodes: FlowDiagramNode[];
   ribbons: { d: string; color: string }[];
+  /** A hairline from a nudged label back to its bar. */
+  leaders: { d: string }[];
   order: string[];
+}
+
+/** One row per visible name. An aggregate hub loses to the category that already uses that name. */
+export function uniqueFlowLabels(nodes: FlowNode[]): FlowNode[] {
+  const rank = (node: FlowNode) => (node.role === "hub" ? 2 : node.role === "pool" ? 1 : 0);
+  const ranked = [...nodes].sort((a, b) => rank(a) - rank(b) || b.amountMinor - a.amountMinor || a.label.localeCompare(b.label));
+  const seen = new Set<string>();
+  const kept = new Set<string>();
+  for (const node of ranked) {
+    const key = node.label.trim().toLowerCase();
+    if (!key || seen.has(key)) continue;
+    seen.add(key);
+    kept.add(node.id);
+  }
+  return nodes.filter((node) => kept.has(node.id));
 }
 
 const CHAR_PX = 8;
@@ -1416,58 +1435,6 @@ function linkAmount(links: FlowLink[], source?: string, target?: string): number
   return links.find((link) => link.source === source && link.target === target)?.amountMinor || 0;
 }
 
-function packVertical(items: { id: string; y: number; h: number }[], minY: number, maxY: number): Map<string, number> {
-  const gap = 2;
-  const sorted = [...items].sort((a, b) => a.y - b.y || a.id.localeCompare(b.id));
-  if (!sorted.length) return new Map();
-  const total = sorted.reduce((sum, item) => sum + item.h, 0) + gap * (sorted.length - 1);
-  const room = Math.max(0, maxY - minY);
-  if (total >= room - 0.5) {
-    let y = minY;
-    const tight = new Map<string, number>();
-    for (const item of sorted) {
-      tight.set(item.id, y);
-      y += item.h + gap;
-    }
-    return tight;
-  }
-  let cursor = minY;
-  const placed = sorted.map((item) => {
-    const y = Math.max(cursor, Math.min(item.y, maxY - item.h));
-    cursor = y + item.h + gap;
-    return { id: item.id, y, h: item.h };
-  });
-  const overflow = placed[placed.length - 1].y + placed[placed.length - 1].h - maxY;
-  if (overflow > 0) {
-    for (const item of placed) item.y -= overflow;
-    if (placed[0].y < minY) {
-      let y = minY;
-      for (const item of placed) {
-        item.y = y;
-        y += item.h + gap;
-      }
-    }
-  }
-  return new Map(placed.map((item) => [item.id, item.y]));
-}
-
-function packRows(boxes: { id: string; x: number; w: number }[]): Map<string, number> {
-  const rows: { id: string; x: number; w: number; row: number }[] = [];
-  const sorted = [...boxes].sort((a, b) => a.x - b.x || a.id.localeCompare(b.id));
-  for (const box of sorted) {
-    let row = 0;
-    while (rows.some((other) => other.row === row && other.x < box.x + box.w + 8 && box.x < other.x + other.w + 8)) row += 1;
-    rows.push({ ...box, row });
-  }
-  return new Map(rows.map((box) => [box.id, box.row]));
-}
-
-function rowCount(rows: Map<string, number>): number {
-  let max = -1;
-  for (const row of rows.values()) max = Math.max(max, row);
-  return max + 1;
-}
-
 function clampLabelX(x: number, labelW: number, width: number): number {
   const limit = Math.max(EDGE_PX, width - EDGE_PX - labelW);
   return Math.min(Math.max(EDGE_PX, x), limit);
@@ -1483,6 +1450,7 @@ function toDiagramNode(
   labelY: number,
   anchor: "start" | "end",
   mono?: boolean,
+  backdrop = false,
 ): FlowDiagramNode {
   return {
     id: measured.node.id,
@@ -1499,6 +1467,7 @@ function toDiagramNode(
     labelH: round2(measured.lines.length ? measured.labelH : 0),
     labelAnchor: anchor,
     labelMode: measured.mode,
+    labelBackdrop: backdrop,
     italic: Boolean(measured.node.italic),
   };
 }
@@ -1539,19 +1508,65 @@ function measureColumn(input: FlowLayoutInput, rows: number): { mode: "stack" | 
   return { mode, measured };
 }
 
+/** Keep each label on its bar, and only slide it when it would touch the next one. */
+function relaxVertical(items: { id: string; ideal: number; h: number }[], minY: number, maxY: number): Map<string, number> {
+  const gap = 2;
+  const sorted = [...items].sort((a, b) => a.ideal - b.ideal || a.id.localeCompare(b.id));
+  if (!sorted.length) return new Map();
+  const ys = sorted.map((item) => item.ideal);
+  const clamp = () => {
+    for (let index = 0; index < ys.length; index += 1) {
+      const limit = Math.max(minY, maxY - sorted[index].h);
+      ys[index] = Math.min(Math.max(ys[index], minY), limit);
+    }
+  };
+  for (let pass = 0; pass < 8; pass += 1) {
+    clamp();
+    for (let index = 1; index < ys.length; index += 1) {
+      const min = ys[index - 1] + sorted[index - 1].h + gap;
+      if (ys[index] < min) ys[index] = min;
+    }
+    const last = ys.length - 1;
+    if (ys[last] + sorted[last].h > maxY) {
+      ys[last] = Math.max(minY, maxY - sorted[last].h);
+      for (let index = last - 1; index >= 0; index -= 1) {
+        const max = ys[index + 1] - gap - sorted[index].h;
+        if (ys[index] > max) ys[index] = max;
+      }
+    }
+    if (ys[0] < minY) {
+      ys[0] = minY;
+      for (let index = 1; index < ys.length; index += 1) {
+        const min = ys[index - 1] + sorted[index - 1].h + gap;
+        if (ys[index] < min) ys[index] = min;
+      }
+    }
+  }
+  clamp();
+  return new Map(sorted.map((item, index) => [item.id, ys[index]]));
+}
+
+function besideY(placed: PlacedBar[], measured: Map<string, MeasuredNode>, minY: number, maxY: number): Map<string, number> {
+  const items = placed.flatMap((bar) => {
+    const item = measured.get(bar.node.id);
+    if (!item?.lines.length) return [];
+    return [{ id: bar.node.id, ideal: bar.y + bar.h / 2 - item.labelH / 2, h: item.labelH }];
+  });
+  return relaxVertical(items, minY, maxY);
+}
+
+function addLeader(leaders: { d: string }[], x1: number, y1: number, x2: number, y2: number, minGap: number) {
+  if (Math.hypot(x1 - x2, y1 - y2) < minGap) return;
+  leaders.push({ d: `M ${round2(x1)} ${round2(y1)} L ${round2(x2)} ${round2(y2)}` });
+}
+
 function layoutAcross(input: FlowLayoutInput): FlowDiagram {
-  const { sources, hub, leaves, links, width, requested, labels, values, mono } = input;
-  const rows = Math.max(sources.length + (hub ? 1 : 0), leaves.length, 1);
-  const { mode, measured } = measureColumn(input, rows);
-  const block = labels ? (mode === "inline" ? INLINE_PX : values ? LINE_PX * 2 : LINE_PX) : LINE_PX;
-  const leftCount = labels ? sources.length + (hub ? 1 : 0) : 0;
-  const rightCount = labels ? leaves.length : 0;
-  const needed = Math.max(neededStack(Math.max(leftCount, rightCount), block), 220);
-  const preferred = requested || Math.round(Math.min(640, Math.max(needed, width * 0.62)));
-  const height = Math.max(requested, needed, preferred);
-  const leftNeed = labels
-    ? Math.max(0, ...sources.map((node) => measured.get(node.id)?.labelW || 0), hub ? measured.get(hub.id)?.labelW || 0 : 0)
-    : 0;
+  const { sources, hub, leaves, links, width, requested, labels, mono } = input;
+  const rows = Math.max(sources.length, leaves.length, 1);
+  const { measured } = measureColumn(input, rows);
+  const preferred = requested || Math.round(Math.min(640, Math.max(220, width * 0.62)));
+  const height = Math.max(requested, preferred, 220);
+  const leftNeed = labels ? Math.max(0, ...sources.map((node) => measured.get(node.id)?.labelW || 0)) : 0;
   const rightNeed = labels ? Math.max(0, ...leaves.map((node) => measured.get(node.id)?.labelW || 0)) : 0;
   let left = labels ? leftNeed + 18 : EDGE_PX;
   let right = labels ? rightNeed + 18 : EDGE_PX;
@@ -1607,37 +1622,44 @@ function layoutAcross(input: FlowLayoutInput): FlowDiagram {
       });
     });
   }
-  const leftLabels = [...sourcePlaced, ...(hubPlaced ? [hubPlaced] : [])].flatMap((placed) => {
-    const item = measured.get(placed.node.id);
-    if (!item?.lines.length) return [];
-    return [{ id: placed.node.id, y: placed.y + placed.h / 2 - item.labelH / 2, h: item.labelH }];
-  });
-  const rightLabels = leafPlaced.flatMap((placed) => {
-    const item = measured.get(placed.node.id);
-    if (!item?.lines.length) return [];
-    return [{ id: placed.node.id, y: placed.y + placed.h / 2 - item.labelH / 2, h: item.labelH }];
-  });
-  const leftY = packVertical(leftLabels, EDGE_PX, height - EDGE_PX);
-  const rightY = packVertical(rightLabels, EDGE_PX, height - EDGE_PX);
+  const leftY = besideY(sourcePlaced, measured, EDGE_PX, height - EDGE_PX);
+  const rightY = besideY(leafPlaced, measured, EDGE_PX, height - EDGE_PX);
   const nodes: FlowDiagramNode[] = [];
-  const pushLeft = (placed: PlacedBar) => {
+  const leaders: { d: string }[] = [];
+  const pushSource = (placed: PlacedBar) => {
     const item = measured.get(placed.node.id);
     if (!item) return;
-    const labelY = leftY.get(placed.node.id) ?? EDGE_PX;
-    const labelX = clampLabelX(plotX - 10 - item.labelW, item.labelW, width);
+    const labelY = leftY.get(placed.node.id) ?? placed.y + (placed.h - item.labelH) / 2;
+    const labelX = clampLabelX(placed.x - 10 - item.labelW, item.labelW, width);
+    if (item.lines.length) addLeader(leaders, placed.x, placed.y + placed.h / 2, labelX + item.labelW, labelY + item.labelH / 2, 10);
     nodes.push(toDiagramNode(item, placed.x, placed.y, placed.w, placed.h, labelX, labelY, "end", mono));
   };
-  const pushRight = (placed: PlacedBar) => {
+  const pushHub = (placed: PlacedBar) => {
+    const item = measureNode(placed.node, input.labels, input.values, input.currency, "stack");
+    if (!item.lines.length) {
+      nodes.push(toDiagramNode(item, placed.x, placed.y, placed.w, placed.h, EDGE_PX, EDGE_PX, "end", mono));
+      return;
+    }
+    const minX = plotX + BAR_PX + 8;
+    let labelX = placed.x - 12 - item.labelW;
+    if (labelX < minX) labelX = minX;
+    if (labelX + item.labelW > placed.x - 6) labelX = Math.max(minX, placed.x - 6 - item.labelW);
+    labelX = clampLabelX(labelX, item.labelW, width);
+    const labelY = Math.max(EDGE_PX, Math.min(placed.y + (placed.h - item.labelH) / 2, height - EDGE_PX - item.labelH));
+    nodes.push(toDiagramNode(item, placed.x, placed.y, placed.w, placed.h, labelX, labelY, "end", mono, true));
+  };
+  const pushLeaf = (placed: PlacedBar) => {
     const item = measured.get(placed.node.id);
     if (!item) return;
-    const labelY = rightY.get(placed.node.id) ?? EDGE_PX;
+    const labelY = rightY.get(placed.node.id) ?? placed.y + (placed.h - item.labelH) / 2;
     const labelX = clampLabelX(placed.x + placed.w + 10, item.labelW, width);
+    if (item.lines.length) addLeader(leaders, placed.x + placed.w, placed.y + placed.h / 2, labelX, labelY + item.labelH / 2, 10);
     nodes.push(toDiagramNode(item, placed.x, placed.y, placed.w, placed.h, labelX, labelY, "start", mono));
   };
-  for (const placed of sourcePlaced) pushLeft(placed);
-  if (hubPlaced) pushLeft(hubPlaced);
-  for (const placed of leafPlaced) pushRight(placed);
-  return { width, height, orient: "horizontal", nodes, ribbons, order: nodes.map((node) => node.id) };
+  for (const placed of sourcePlaced) pushSource(placed);
+  if (hubPlaced) pushHub(hubPlaced);
+  for (const placed of leafPlaced) pushLeaf(placed);
+  return { width, height, orient: "horizontal", nodes, ribbons, leaders, order: nodes.map((node) => node.id) };
 }
 
 function layoutDown(input: FlowLayoutInput): FlowDiagram {
@@ -1646,11 +1668,8 @@ function layoutDown(input: FlowLayoutInput): FlowDiagram {
   const { mode, measured } = measureColumn(input, rows);
   const block = labels ? (mode === "inline" ? INLINE_PX : values ? LINE_PX * 2 : LINE_PX) : 0;
   const hubItem = hub ? measured.get(hub.id) : undefined;
-  let side = labels && hubItem && hubItem.labelW > 0 ? Math.min(width * 0.42, hubItem.labelW + 18) : EDGE_PX;
-  const minPlotW = 96;
-  if (side + minPlotW + EDGE_PX > width) side = Math.max(EDGE_PX, width - minPlotW - EDGE_PX);
-  const plotX = side;
-  const plotW = Math.max(48, width - side - EDGE_PX);
+  const plotX = EDGE_PX;
+  const plotW = Math.max(48, width - EDGE_PX * 2);
   const busiest = Math.max(sources.length, leaves.length, 1);
   const { room, gap } = columnGeometry(plotW, busiest);
   const sourceAmounts = sources.map((node) => linkAmount(links, node.id, hub?.id) || node.amountMinor);
@@ -1672,10 +1691,8 @@ function layoutDown(input: FlowLayoutInput): FlowDiagram {
     const x = item?.lines.length ? clampLabelX(plotX + box.start + box.size / 2 - labelW / 2, labelW, width) : EDGE_PX;
     return { node, box, x, labelW };
   });
-  const sourceRowMap = packRows(sourceMarks.filter((mark) => (measured.get(mark.node.id)?.lines.length || 0) > 0).map((mark) => ({ id: mark.node.id, x: mark.x, w: mark.labelW })));
-  const leafRowMap = packRows(leafMarks.filter((mark) => (measured.get(mark.node.id)?.lines.length || 0) > 0).map((mark) => ({ id: mark.node.id, x: mark.x, w: mark.labelW })));
-  const sourceBand = labels ? rowCount(sourceRowMap) * (block + 4) + 4 : 0;
-  const leafBand = labels ? rowCount(leafRowMap) * (block + 4) + 4 : 0;
+  const sourceBand = labels ? (sources.length > 1 ? block * 2 + 8 : block + 8) : 0;
+  const leafBand = labels ? block + 8 + Math.max(0, leaves.length - 2) * (block + 4) : 0;
   const top = EDGE_PX + sourceBand;
   const bottom = EDGE_PX + leafBand;
   const minPlotH = BAR_PX * 3 + 88;
@@ -1723,31 +1740,85 @@ function layoutDown(input: FlowLayoutInput): FlowDiagram {
       });
     });
   }
+  const sourceAt = arrangeEdge(sourcePlaced, measured, ySource - 8, width, "above");
+  const leafAt = arrangeEdge(leafPlaced, measured, yLeaf + BAR_PX + 8, width, "below");
   const nodes: FlowDiagramNode[] = [];
-  const pushSource = (placed: PlacedBar) => {
+  const leaders: { d: string }[] = [];
+  const pushEnd = (placed: PlacedBar, at: Map<string, { x: number; y: number }>, edge: "above" | "below") => {
     const item = measured.get(placed.node.id);
     if (!item) return;
-    const row = sourceRowMap.get(placed.node.id) ?? 0;
-    const labelY = item.lines.length ? ySource - 8 - block - row * (block + 4) : EDGE_PX;
-    const labelX = item.lines.length ? clampLabelX(placed.x + placed.w / 2 - item.labelW / 2, item.labelW, width) : EDGE_PX;
+    const spot = at.get(placed.node.id);
+    const labelX = spot?.x ?? EDGE_PX;
+    const labelY = spot?.y ?? EDGE_PX;
+    if (item.lines.length && spot) {
+      const nodeX = placed.x + placed.w / 2;
+      const fromY = edge === "below" ? placed.y + placed.h : placed.y;
+      const toY = edge === "below" ? labelY : labelY + item.labelH;
+      const toX = labelX + Math.min(item.labelW / 2, 8);
+      if (Math.abs(nodeX - (labelX + item.labelW / 2)) > 18) {
+        addLeader(leaders, nodeX, fromY, nodeX, toY, 8);
+        addLeader(leaders, nodeX, toY, toX, toY, 6);
+      } else {
+        addLeader(leaders, nodeX, fromY, labelX + item.labelW / 2, toY, 14);
+      }
+    }
     nodes.push(toDiagramNode(item, placed.x, placed.y, placed.w, placed.h, labelX, labelY, "start", mono));
   };
-  const pushLeaf = (placed: PlacedBar) => {
-    const item = measured.get(placed.node.id);
-    if (!item) return;
-    const row = leafRowMap.get(placed.node.id) ?? 0;
-    const labelY = item.lines.length ? yLeaf + BAR_PX + 8 + row * (block + 4) : EDGE_PX;
-    const labelX = item.lines.length ? clampLabelX(placed.x + placed.w / 2 - item.labelW / 2, item.labelW, width) : EDGE_PX;
-    nodes.push(toDiagramNode(item, placed.x, placed.y, placed.w, placed.h, labelX, labelY, "start", mono));
-  };
-  for (const placed of sourcePlaced) pushSource(placed);
+  for (const placed of sourcePlaced) pushEnd(placed, sourceAt, "above");
   if (hubPlaced && hubItem) {
-    const labelX = EDGE_PX;
-    const labelY = hubItem.lines.length ? Math.min(Math.max(EDGE_PX, hubPlaced.y + hubPlaced.h / 2 - hubItem.labelH / 2), height - EDGE_PX - hubItem.labelH) : EDGE_PX;
-    nodes.push(toDiagramNode(hubItem, hubPlaced.x, hubPlaced.y, hubPlaced.w, hubPlaced.h, labelX, labelY, "start", mono));
+    const labelX = hubItem.lines.length ? clampLabelX(hubPlaced.x + hubPlaced.w / 2 - hubItem.labelW / 2, hubItem.labelW, width) : EDGE_PX;
+    const labelY = hubItem.lines.length ? Math.max(EDGE_PX, hubPlaced.y - hubItem.labelH - 6) : EDGE_PX;
+    nodes.push(toDiagramNode(hubItem, hubPlaced.x, hubPlaced.y, hubPlaced.w, hubPlaced.h, labelX, labelY, "start", mono, hubItem.lines.length > 0));
   }
-  for (const placed of leafPlaced) pushLeaf(placed);
-  return { width, height, orient: "vertical", nodes, ribbons, order: nodes.map((node) => node.id) };
+  for (const placed of leafPlaced) pushEnd(placed, leafAt, "below");
+  return { width, height, orient: "vertical", nodes, ribbons, leaders, order: nodes.map((node) => node.id) };
+}
+
+function arrangeEdge(
+  placed: PlacedBar[],
+  measured: Map<string, MeasuredNode>,
+  baseY: number,
+  width: number,
+  direction: "above" | "below",
+): Map<string, { x: number; y: number }> {
+  const gap = 4;
+  const marks = placed
+    .flatMap((bar) => {
+      const item = measured.get(bar.node.id);
+      if (!item?.lines.length) return [];
+      return [{ id: bar.node.id, nodeX: bar.x, nodeW: bar.w, w: item.labelW, h: item.labelH }];
+    })
+    .sort((a, b) => a.nodeX - b.nodeX || a.id.localeCompare(b.id));
+  const rows: { id: string; x: number; y: number; w: number; h: number; nodeX: number; nodeW: number; row: number }[] = [];
+  for (const mark of marks) {
+    const x = clampLabelX(mark.nodeX + mark.nodeW / 2 - mark.w / 2, mark.w, width);
+    let row = 0;
+    while (rows.some((other) => other.row === row && other.x < x + mark.w + 6 && x < other.x + other.w + 6)) row += 1;
+    const y = direction === "below" ? baseY + row * (mark.h + gap) : baseY - mark.h - row * (mark.h + gap);
+    rows.push({ id: mark.id, x, y, w: mark.w, h: mark.h, nodeX: mark.nodeX, nodeW: mark.nodeW, row });
+  }
+  const narrow = rows.filter((item) => item.nodeW < item.w * 0.75);
+  if (narrow.length >= 2) {
+    const maxW = Math.max(...narrow.map((item) => item.w));
+    const clusterRight = Math.max(...narrow.map((item) => item.nodeX + item.nodeW));
+    const columnX = clampLabelX(clusterRight - maxW, maxW, width);
+    narrow.sort((a, b) => a.nodeX - b.nodeX || a.id.localeCompare(b.id));
+    const row0 = rows.filter((item) => !narrow.includes(item));
+    narrow.forEach((item, index) => {
+      item.x = columnX;
+      item.row = index + 1;
+      item.y = direction === "below" ? baseY + index * (item.h + gap) : baseY - item.h - index * (item.h + gap);
+    });
+    let guard = 0;
+    while (
+      guard < 6 &&
+      narrow.some((item) => row0.some((other) => other.x < item.x + item.w + 4 && item.x < other.x + other.w + 4 && other.y < item.y + item.h + 2 && item.y < other.y + other.h + 2))
+    ) {
+      for (const item of narrow) item.y += direction === "below" ? item.h + gap : -(item.h + gap);
+      guard += 1;
+    }
+  }
+  return new Map(rows.map((item) => [item.id, { x: item.x, y: item.y }]));
 }
 
 /**
