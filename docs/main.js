@@ -97,12 +97,22 @@ document.querySelectorAll("video.demo").forEach((video) => {
   watch.observe(video);
 });
 
-const phPromo = document.querySelector("#ph-promo");
-const phCopy = phPromo?.querySelector(".ph-promo-copy");
-const phClose = phPromo?.querySelector(".ph-promo-close");
+const phModal = document.querySelector("#ph-modal");
+const phCard = phModal?.querySelector(".ph-card");
+const phTitle = phModal?.querySelector("#ph-title");
+const phCount = phModal?.querySelector(".ph-count");
+const phCta = phModal?.querySelector(".ph-cta");
+const phClose = phModal?.querySelector(".ph-close");
+const phLater = phModal?.querySelector(".ph-later");
 const phDismissKey = "grokvoice-ph-dismissed";
+const phLaunchAt = Date.parse("2026-12-13T09:01:00+01:00");
 const phLaunchStart = "2026-12-13T09:01";
 const phLaunchEnd = "2026-12-14T09:01";
+const phFocusable = 'a[href], button:not([disabled]), [tabindex]:not([tabindex="-1"])';
+let phOpen = false;
+let phTimer = 0;
+let phTick = 0;
+let phReturn = null;
 
 function viennaStamp(date) {
   const parts = new Intl.DateTimeFormat("en-GB", {
@@ -133,24 +143,133 @@ function phDismissed() {
   }
 }
 
-if (phPromo && phCopy) {
-  const phase = phPhase(new Date());
-  const message = phase === "live"
-    ? "We're live on Product Hunt, come check it out"
-    : "Grok Voice launches on Product Hunt Dec 13, get notified";
-  if (phase !== "hidden" && !phDismissed()) {
-    phCopy.textContent = message;
-    phPromo.hidden = false;
-    document.body.classList.add("has-ph-promo");
-    if (!reduceMotion) phPromo.classList.add("is-in");
+function phRemember() {
+  try {
+    localStorage.setItem(phDismissKey, "1");
+  } catch {
+    /* the modal still closes for this visit */
   }
-  phClose?.addEventListener("click", () => {
-    try {
-      localStorage.setItem(phDismissKey, "1");
-    } catch {
-      /* the notice still closes for this visit */
+}
+
+function phPaint() {
+  const phase = phPhase(new Date());
+  const live = phase === "live";
+  if (phTitle) {
+    phTitle.textContent = live
+      ? "We're live, upvote us"
+      : "Grok Voice launches on Product\u00A0Hunt";
+  }
+  if (phCta) {
+    phCta.textContent = live ? "Upvote on Product Hunt" : "Get notified on Product Hunt";
+  }
+  if (phCount) phCount.hidden = live;
+  if (!live && phCount) {
+    const left = Math.max(0, phLaunchAt - Date.now());
+    const minutes = Math.floor(left / 60000);
+    const days = Math.floor(minutes / 1440);
+    const hours = Math.floor((minutes % 1440) / 60);
+    const mins = minutes % 60;
+    const next = {
+      days: String(days),
+      hours: String(hours).padStart(2, "0"),
+      minutes: String(mins).padStart(2, "0"),
+    };
+    phCount.querySelectorAll("[data-ph]").forEach((node) => {
+      const value = next[node.dataset.ph];
+      if (value != null && node.textContent !== value) node.textContent = value;
+    });
+  }
+  return phase;
+}
+
+function phTabbables() {
+  return [...phCard.querySelectorAll(phFocusable)];
+}
+
+function phOnKey(event) {
+  if (event.key === "Escape") {
+    event.preventDefault();
+    phCloseModal();
+    return;
+  }
+  if (event.key !== "Tab" || !phCard) return;
+  const nodes = phTabbables();
+  if (!nodes.length) {
+    event.preventDefault();
+    return;
+  }
+  const first = nodes[0];
+  const last = nodes[nodes.length - 1];
+  const active = document.activeElement;
+  if (event.shiftKey) {
+    if (active === first || active === phCard || !phCard.contains(active)) {
+      event.preventDefault();
+      last.focus();
     }
-    phPromo.hidden = true;
-    document.body.classList.remove("has-ph-promo");
+    return;
+  }
+  if (active === last) {
+    event.preventDefault();
+    first.focus();
+  }
+}
+
+function phLockPage(locked) {
+  document.documentElement.classList.toggle("ph-lock", locked);
+  document.body.classList.toggle("ph-lock", locked);
+  document.querySelectorAll("header, main, footer").forEach((node) => {
+    node.inert = locked;
   });
+}
+
+function phOpenModal() {
+  if (!phModal || !phCard || phOpen || phDismissed()) return;
+  if (phPaint() === "hidden") return;
+  phOpen = true;
+  window.clearTimeout(phTimer);
+  window.removeEventListener("scroll", phOnScroll);
+  phReturn = document.activeElement;
+  phModal.hidden = false;
+  phLockPage(true);
+  if (!reduceMotion) phModal.classList.add("is-in");
+  phCard.focus();
+  document.addEventListener("keydown", phOnKey);
+  phTick = window.setInterval(() => {
+    if (phPaint() === "hidden") phCloseModal();
+  }, 1000);
+}
+
+function phCloseModal() {
+  if (!phModal || !phOpen) return;
+  phRemember();
+  phOpen = false;
+  window.clearInterval(phTick);
+  phModal.hidden = true;
+  phModal.classList.remove("is-in");
+  phLockPage(false);
+  document.removeEventListener("keydown", phOnKey);
+  if (phReturn instanceof HTMLElement) phReturn.focus();
+}
+
+function phScrollRatio() {
+  const max = document.documentElement.scrollHeight - window.innerHeight;
+  if (max <= 0) return 0;
+  return window.scrollY / max;
+}
+
+function phOnScroll() {
+  if (phScrollRatio() >= 0.4) phOpenModal();
+}
+
+if (phModal && phCard) {
+  phClose?.addEventListener("click", phCloseModal);
+  phLater?.addEventListener("click", phCloseModal);
+  phCta?.addEventListener("click", phCloseModal);
+  phModal.addEventListener("click", (event) => {
+    if (event.target === phModal) phCloseModal();
+  });
+  if (!phDismissed() && phPhase(new Date()) !== "hidden") {
+    phTimer = window.setTimeout(phOpenModal, 2500);
+    window.addEventListener("scroll", phOnScroll, { passive: true });
+  }
 }

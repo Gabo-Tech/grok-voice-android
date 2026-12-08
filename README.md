@@ -12,21 +12,13 @@
 </p>
 
 <p>
-  <a href="https://github.com/Gabo-Tech/grok-voice-android/releases/latest"><strong>Get it on GitHub</strong></a>
-</p>
-
-<p>
-  <a href="https://fazier.com/launches/grok-voice"><img src="docs/assets/badges/fazier.svg" alt="Featured on Fazier" width="203" height="48" /></a>
-  <a href="https://launch.cab/product/grok-voice"><img src="docs/assets/badges/launch-cab.svg" alt="Featured on launch.cab" width="147" height="48" /></a>
-  <a href="https://www.indiehackers.com/product/grok-voice">Indie Hackers</a>
-  ·
-  <a href="https://peerlist.io/_gabrielc_r_/project/grok-voice">Peerlist</a>
-  ·
-  <a href="https://tinylaunch.com/launch/30066-grok-voice">TinyLaunch</a>
-  ·
-  <a href="https://www.producthunt.com/posts/grok-voice">Product Hunt</a>
-  ·
-  <a href="https://devhunt.org/tool/grok-voice"><img src="docs/assets/badges/devhunt.svg" alt="Featured on DevHunt" width="196" height="48" /></a>
+  <a href="https://fazier.com/launches/grok-voice"><img src="docs/assets/badges/fazier.svg" alt="Featured on Fazier" width="186" height="44" /></a>
+  <a href="https://launch.cab/product/grok-voice"><img src="docs/assets/badges/launch-cab.svg" alt="Featured on launch.cab" width="134" height="44" /></a>
+  <a href="https://www.indiehackers.com/product/grok-voice"><img src="docs/assets/badges/indie-hackers.svg" alt="Featured on Indie Hackers" width="168" height="44" /></a>
+  <a href="https://peerlist.io/_gabrielc_r_/project/grok-voice"><img src="docs/assets/badges/peerlist.png" alt="Live on Peerlist Launchpad" width="150" height="44" /></a>
+  <a href="https://tinylaunch.com/launch/30066-grok-voice"><img src="docs/assets/badges/tinylaunch.svg" alt="Featured on TinyLaunch" width="168" height="44" /></a>
+  <a href="https://www.producthunt.com/products/grok-voice"><img src="docs/assets/badges/product-hunt.svg" alt="Follow on Product Hunt" width="204" height="44" /></a>
+  <a href="https://devhunt.org/tool/grok-voice"><img src="docs/assets/badges/devhunt.svg" alt="Featured on DevHunt" width="179" height="44" /></a>
 </p>
 
 **Website:** [grokvoice.gabo.rocks](https://grokvoice.gabo.rocks/)
