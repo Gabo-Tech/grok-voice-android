@@ -17,7 +17,7 @@
   <a href="https://www.indiehackers.com/product/grok-voice"><img src="docs/assets/badges/indie-hackers.svg" alt="Featured on Indie Hackers" width="168" height="44" /></a>
   <a href="https://peerlist.io/_gabrielc_r_/project/grok-voice"><img src="docs/assets/badges/peerlist.png" alt="Live on Peerlist Launchpad" width="150" height="44" /></a>
   <a href="https://tinylaunch.com/launch/30066-grok-voice"><img src="docs/assets/badges/tinylaunch.svg" alt="Featured on TinyLaunch" width="168" height="44" /></a>
-  <a href="https://www.producthunt.com/posts/grok-voice"><img src="docs/assets/badges/product-hunt.svg" alt="Follow on Product Hunt" width="204" height="44" /></a>
+  <a href="https://www.producthunt.com/products/grok-voice"><img src="docs/assets/badges/product-hunt.svg" alt="Follow on Product Hunt" width="204" height="44" /></a>
   <a href="https://devhunt.org/tool/grok-voice"><img src="docs/assets/badges/devhunt.svg" alt="Featured on DevHunt" width="179" height="44" /></a>
 </p>
 
