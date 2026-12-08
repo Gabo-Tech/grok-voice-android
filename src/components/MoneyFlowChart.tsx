@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import { useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { createPortal } from "react-dom";
 import { SlidersHorizontal } from "lucide-react";
 import type { FinanceAccount, FinanceCategory, FinanceFx, FinanceTransaction } from "@/lib/api";
@@ -96,7 +96,7 @@ export function MoneyFlowPanel({
   };
   const bounds = useMemo(() => boundsOf(period), [period]);
   const [colors, setColors] = useState<Record<string, string>>(() => Object.fromEntries((flowColors || []).filter((row) => row.id && row.color).map((row) => [row.id, row.color])));
-  const [openOther, setOpenOther] = useState(false);
+  const [openOther, setOpenOther] = useState(() => typeof window !== "undefined" && new URLSearchParams(window.location.search).get("small") === "1");
   const [colorsOpen, setColorsOpen] = useState(() => typeof window !== "undefined" && new URLSearchParams(window.location.search).get("colors") === "open");
   const [optionsOpen, setOptionsOpen] = useState(() => typeof window !== "undefined" && new URLSearchParams(window.location.search).get("options") === "open");
   const [full, setFull] = useState(() => typeof window !== "undefined" && (new URLSearchParams(window.location.search).get("flow") === "full" || new URLSearchParams(window.location.search).get("full") === "1"));
@@ -488,6 +488,8 @@ function FlowChart({
   showLegend: boolean;
   onDrill: (id: string) => void;
 }) {
+  const host = useRef<HTMLDivElement>(null);
+  const [box, setBox] = useState({ width: 0, height: 0 });
   const [orient, setOrient] = useState<"vertical" | "horizontal">(portraitLayout);
   useEffect(() => {
     const read = () => {
@@ -503,8 +505,26 @@ function FlowChart({
     };
   }, [portraitLayout, tall]);
 
+  useLayoutEffect(() => {
+    const node = host.current;
+    if (!node) return;
+    const read = () => {
+      const stage = node.closest(".flow-full-stage") as HTMLElement | null;
+      const width = Math.round(node.clientWidth);
+      const height = stage ? Math.round(stage.clientHeight) : 0;
+      setBox((current) => (Math.abs(current.width - width) <= 1 && Math.abs(current.height - height) <= 1 ? current : { width, height }));
+    };
+    read();
+    const observer = new ResizeObserver(read);
+    observer.observe(node);
+    const stage = node.closest(".flow-full-stage");
+    if (stage) observer.observe(stage);
+    return () => observer.disconnect();
+  }, [tall, orient]);
+
   const diagram = useMemo(() => {
     if (!flow || flow.state !== "ready") return null;
+    const width = box.width >= 280 ? box.width : orient === "horizontal" ? 880 : 400;
     return layoutFlowDiagram({
       nodes: flow.nodes,
       links: flow.links,
@@ -514,60 +534,72 @@ function FlowChart({
       currency,
       spendingLabel,
       mono,
+      width,
+      height: tall && box.height >= 160 ? box.height : 0,
     });
-  }, [flow, orient, labelsOn, valuesOn, currency, spendingLabel, mono]);
+  }, [flow, orient, labelsOn, valuesOn, currency, spendingLabel, mono, box.width, box.height, tall]);
 
   if (!flow || flow.state !== "ready" || !diagram) return null;
   const legendNodes = flow.nodes.filter((node) => node.amountMinor > 0 && node.role !== "child");
+  const plotHeight = tall ? Math.max(box.height, diagram.height) : diagram.height;
   return (
     <div className="flow-stage" data-flow-orient={diagram.orient} data-flow-key={flowDiagramKey(diagram)}>
+      <div ref={host} className="flow-plot" style={{ height: plotHeight }}>
       <svg
         data-shot="money-flow"
         viewBox={`0 0 ${diagram.width} ${diagram.height}`}
         role="img"
         aria-label={spendingLabel}
-        style={{ display: "block", width: "100%", minWidth: diagram.width, height: "auto", aspectRatio: `${diagram.width} / ${diagram.height}` }}
+        preserveAspectRatio="xMidYMid meet"
+        style={{ display: "block", width: "100%", height: "100%" }}
       >
         {diagram.ribbons.map((ribbon, index) => (
-          <path key={`ribbon-${index}`} d={ribbon.d} fill={ribbon.color} fillOpacity={0.45} />
+          <path key={`ribbon-${index}`} d={ribbon.d} fill={ribbon.color} fillOpacity={0.48} />
         ))}
-        {diagram.nodes.map((node) => (
+        {diagram.nodes.map((node) => {
+          const anchorX = node.labelAnchor === "end" ? node.labelX + node.labelW : node.labelX;
+          const hitX = Math.min(node.x, node.lines.length ? node.labelX : node.x);
+          const hitY = Math.min(node.y, node.lines.length ? node.labelY : node.y);
+          const hitR = Math.max(node.x + node.w, node.lines.length ? node.labelX + node.labelW : node.x + node.w);
+          const hitB = Math.max(node.y + node.h, node.lines.length ? node.labelY + node.labelH : node.y + node.h);
+          return (
           <g key={node.id} onClick={() => onDrill(node.id)} style={{ cursor: "pointer" }}>
-            <rect
-              x={Math.max(0, node.x - 6)}
-              y={Math.max(0, node.y - 18)}
-              width={Math.max(48, node.w + 12)}
-              height={Math.max(48, node.h + 28)}
-              fill="transparent"
-            />
             <rect x={node.x} y={node.y} width={node.w} height={node.h} fill={node.color} />
             {node.lines.length ? (
-              <g>
-                <rect x={node.labelX - 2} y={node.labelY - 1} width={node.labelW + 4} height={Math.max(16, node.labelH + 2)} fill="var(--surface-0)" />
-                {node.lines.map((line, index) => (
-                  <text
-                    key={`${node.id}-${index}`}
-                    x={node.labelX}
-                    y={node.labelY + 12 + index * 16}
-                    fill={line.includes("·") ? "var(--text-tertiary)" : "var(--text-primary)"}
-                    fontSize={13}
-                    fontFamily="system-ui, sans-serif"
-                    fontStyle={node.italic ? "italic" : "normal"}
-                  >
-                    {line}
-                  </text>
-                ))}
-              </g>
+              <text
+                x={anchorX}
+                y={node.labelY + 13}
+                textAnchor={node.labelAnchor === "end" ? "end" : "start"}
+                fontSize={13}
+                fontFamily="system-ui, sans-serif"
+                fontStyle={node.italic ? "italic" : "normal"}
+                style={{ pointerEvents: "none" }}
+              >
+                {node.labelMode === "inline" ? (
+                  <>
+                    <tspan fill="var(--text-primary)">{node.lines[0]}</tspan>
+                    {node.lines.slice(1).map((line) => (
+                      <tspan key={line} fill="var(--text-tertiary)"> {line}</tspan>
+                    ))}
+                  </>
+                ) : (
+                  node.lines.map((line, index) => (
+                    <tspan key={`${node.id}-${index}`} x={anchorX} dy={index === 0 ? 0 : 17} fill={index === 0 ? "var(--text-primary)" : "var(--text-tertiary)"}>
+                      {line}
+                    </tspan>
+                  ))
+                )}
+              </text>
             ) : null}
             <rect
-              x={node.labelX}
-              y={node.labelY}
-              width={Math.max(48, node.labelW)}
-              height={Math.max(48, node.labelH)}
+              x={hitX}
+              y={hitY}
+              width={Math.max(node.w, hitR - hitX)}
+              height={Math.max(node.h, hitB - hitY)}
               fill="transparent"
               role="button"
               tabIndex={0}
-              aria-label={node.label}
+              aria-label={node.lines.length ? node.lines.join(", ") : node.label}
               onClick={() => onDrill(node.id)}
               onKeyDown={(event) => {
                 if (event.key === "Enter" || event.key === " ") {
@@ -577,8 +609,10 @@ function FlowChart({
               }}
             />
           </g>
-        ))}
+          );
+        })}
       </svg>
+      </div>
       {showLegend && legendNodes.length ? (
         <ul className="flow-legend">
           {legendNodes.map((node) => (
@@ -814,7 +848,7 @@ function FullFlow({
   return (
     <div className="flow-full" data-swipe-ignore="" role="dialog" aria-modal="true" aria-label={title}>
       <div ref={stage} className="flow-full-stage">
-        <div className="w-full" style={{ transform: `translate(${pan.x}px, ${pan.y}px) scale(${scale})`, transformOrigin: "center center" }}>
+        <div className="flow-full-scale" style={{ transform: `translate(${pan.x}px, ${pan.y}px) scale(${scale})`, transformOrigin: "center center" }}>
           {children}
         </div>
         {moreBelow ? <span className="flow-more" aria-hidden="true" /> : null}

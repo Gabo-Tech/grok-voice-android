@@ -395,6 +395,7 @@ assert.equal(flowAmountLabel(600000, "CHF", 1, true), "CHF 6k · 100%");
 assert.equal(flowAmountLabel(140000, "CHF", 0.562, true), "CHF 1.4k · 56%");
 assert.equal(flowAmountLabel(600000, "CHF", 1, false), "CHF 6,000.00 · 100%");
 assert.equal(flowAmountLabel(140000, "eur", 0.56, false), "EUR 1,400.00 · 56%");
+assert.match(flowAmountLabel(480, "CHF", 0.004, true), /<1%/);
 assert.ok(!flowAmountLabel(52370, "CHF", 1, false).includes("…"));
 
 if (describedEmpty.state === "ready") {
@@ -777,6 +778,28 @@ if (diagramInput.nodes.length) {
   assert.notEqual(flowDiagramKey(side), flowDiagramKey(portrait));
   const ratios = (diagram: typeof portrait) => diagram.nodes.filter((node) => node.h > 12 || node.w > 12).map((node) => node.id);
   assert.deepEqual(ratios(portrait), ratios(again));
+  const thickness = (node: (typeof portrait.nodes)[number], orient: "vertical" | "horizontal") => (orient === "horizontal" ? node.w : node.h);
+  assert.ok(portrait.nodes.every((node) => thickness(node, "vertical") <= 12), "portrait bars stay thin");
+  assert.ok(side.nodes.every((node) => thickness(node, "horizontal") <= 12), "landscape bars stay thin");
+  const bend = (d: string, vertical: boolean) => {
+    const nums = (d.match(/-?\d+(?:\.\d+)?/g) || []).map(Number);
+    if (nums.length < 8) return 0;
+    return vertical ? Math.abs(nums[0] - nums[6]) : Math.abs(nums[1] - nums[7]);
+  };
+  assert.ok(portrait.ribbons.some((ribbon) => bend(ribbon.d, true) >= 4), "portrait ribbons curve");
+  assert.ok(side.ribbons.some((ribbon) => bend(ribbon.d, false) >= 4), "landscape ribbons curve");
+  const boxesOf = (diagram: typeof portrait) => diagram.nodes.filter((node) => node.lines.length).map((node) => ({ id: node.id, x: node.labelX, y: node.labelY, w: node.labelW, h: node.labelH, text: node.lines.join("\n") }));
+  assert.equal(labelsOverlap(boxesOf(portrait)), false);
+  assert.equal(labelsOverlap(boxesOf(side)), false);
+  const wideSide = layoutFlowDiagram({ ...diagramInput, orient: "horizontal", width: 880, height: 400 });
+  const narrowSide = layoutFlowDiagram({ ...diagramInput, orient: "horizontal", width: 640, height: 280 });
+  assert.equal(flowDiagramKey(wideSide), flowDiagramKey(narrowSide));
+  assert.deepEqual(wideSide.order, narrowSide.order);
+  const tall = layoutFlowDiagram({ ...diagramInput, orient: "vertical", width: 412, height: 780 });
+  const taller = layoutFlowDiagram({ ...diagramInput, orient: "vertical", width: 390, height: 900 });
+  assert.equal(flowDiagramKey(tall), flowDiagramKey(taller));
+  assert.equal(tall.width, 412);
+  assert.ok(tall.height >= 780);
 }
 
 console.log("money flow ok");
