@@ -20,7 +20,7 @@
   <a href="https://launch.cab/product/grok-voice"><img src="docs/assets/badges/launch-cab.svg" alt="Featured on launch.cab" width="147" height="48" /></a>
   <a href="https://www.indiehackers.com/product/grok-voice">Indie Hackers</a>
   ·
-  <a href="https://peerlist.io/_gabrielc_r_/project/grok-voice">Peerlist</a>
+  <a href="https://peerlist.io/_gabrielc_r_/project/grok-voice"><img src="docs/assets/badges/peerlist.png" alt="Live on Peerlist Launchpad" width="163" height="48" /></a>
   ·
   <a href="https://tinylaunch.com/launch/30066-grok-voice">TinyLaunch</a>
   ·
