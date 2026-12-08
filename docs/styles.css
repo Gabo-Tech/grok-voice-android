@@ -439,7 +439,7 @@ button.quiet {
   font-weight: 500;
 }
 
-.ghost svg { width: 18px; height: 18px; display: block; }
+.ghost img { width: 18px; height: 18px; display: block; }
 
 .ghost:hover,
 .ghost:focus-visible {
