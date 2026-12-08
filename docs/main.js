@@ -96,3 +96,61 @@ document.querySelectorAll("video.demo").forEach((video) => {
   }, { rootMargin: "160px 0px" });
   watch.observe(video);
 });
+
+const phPromo = document.querySelector("#ph-promo");
+const phCopy = phPromo?.querySelector(".ph-promo-copy");
+const phClose = phPromo?.querySelector(".ph-promo-close");
+const phDismissKey = "grokvoice-ph-dismissed";
+const phLaunchStart = "2026-12-13T09:01";
+const phLaunchEnd = "2026-12-14T09:01";
+
+function viennaStamp(date) {
+  const parts = new Intl.DateTimeFormat("en-GB", {
+    timeZone: "Europe/Vienna",
+    year: "numeric",
+    month: "2-digit",
+    day: "2-digit",
+    hour: "2-digit",
+    minute: "2-digit",
+    hourCycle: "h23",
+  }).formatToParts(date);
+  const value = (type) => parts.find((part) => part.type === type)?.value ?? "";
+  return `${value("year")}-${value("month")}-${value("day")}T${value("hour")}:${value("minute")}`;
+}
+
+function phPhase(date) {
+  const stamp = viennaStamp(date);
+  if (stamp < phLaunchStart) return "upcoming";
+  if (stamp < phLaunchEnd) return "live";
+  return "hidden";
+}
+
+function phDismissed() {
+  try {
+    return localStorage.getItem(phDismissKey) === "1";
+  } catch {
+    return false;
+  }
+}
+
+if (phPromo && phCopy) {
+  const phase = phPhase(new Date());
+  const message = phase === "live"
+    ? "We're live on Product Hunt, come check it out"
+    : "Grok Voice launches on Product Hunt Dec 13, get notified";
+  if (phase !== "hidden" && !phDismissed()) {
+    phCopy.textContent = message;
+    phPromo.hidden = false;
+    document.body.classList.add("has-ph-promo");
+    if (!reduceMotion) phPromo.classList.add("is-in");
+  }
+  phClose?.addEventListener("click", () => {
+    try {
+      localStorage.setItem(phDismissKey, "1");
+    } catch {
+      /* the notice still closes for this visit */
+    }
+    phPromo.hidden = true;
+    document.body.classList.remove("has-ph-promo");
+  });
+}
