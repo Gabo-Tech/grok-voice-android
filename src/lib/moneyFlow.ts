@@ -1692,7 +1692,7 @@ function layoutDown(input: FlowLayoutInput): FlowDiagram {
     return { node, box, x, labelW };
   });
   const sourceBand = labels ? (sources.length > 1 ? block * 2 + 8 : block + 8) : 0;
-  const leafBand = labels ? block + 8 + Math.max(0, leaves.length - 2) * (block + 4) : 0;
+  const leafBand = labels ? 12 + Math.max(1, leaves.length) * (block + 6) : 0;
   const top = EDGE_PX + sourceBand;
   const bottom = EDGE_PX + leafBand;
   const minPlotH = BAR_PX * 3 + 88;
@@ -1741,37 +1741,131 @@ function layoutDown(input: FlowLayoutInput): FlowDiagram {
     });
   }
   const sourceAt = arrangeEdge(sourcePlaced, measured, ySource - 8, width, "above");
-  const leafAt = arrangeEdge(leafPlaced, measured, yLeaf + BAR_PX + 8, width, "below");
+  const spend = portraitSpendColumn(leafPlaced, measured, yLeaf + BAR_PX + 10, width, height - EDGE_PX);
   const nodes: FlowDiagramNode[] = [];
-  const leaders: { d: string }[] = [];
-  const pushEnd = (placed: PlacedBar, at: Map<string, { x: number; y: number }>, edge: "above" | "below") => {
+  const leaders: { d: string }[] = [...spend.leaders];
+  const pushSource = (placed: PlacedBar) => {
     const item = measured.get(placed.node.id);
     if (!item) return;
-    const spot = at.get(placed.node.id);
+    const spot = sourceAt.get(placed.node.id);
     const labelX = spot?.x ?? EDGE_PX;
     const labelY = spot?.y ?? EDGE_PX;
-    if (item.lines.length && spot) {
-      const nodeX = placed.x + placed.w / 2;
-      const fromY = edge === "below" ? placed.y + placed.h : placed.y;
-      const toY = edge === "below" ? labelY : labelY + item.labelH;
-      const toX = labelX + Math.min(item.labelW / 2, 8);
-      if (Math.abs(nodeX - (labelX + item.labelW / 2)) > 18) {
-        addLeader(leaders, nodeX, fromY, nodeX, toY, 8);
-        addLeader(leaders, nodeX, toY, toX, toY, 6);
-      } else {
-        addLeader(leaders, nodeX, fromY, labelX + item.labelW / 2, toY, 14);
-      }
-    }
     nodes.push(toDiagramNode(item, placed.x, placed.y, placed.w, placed.h, labelX, labelY, "start", mono));
   };
-  for (const placed of sourcePlaced) pushEnd(placed, sourceAt, "above");
+  for (const placed of sourcePlaced) pushSource(placed);
   if (hubPlaced && hubItem) {
     const labelX = hubItem.lines.length ? clampLabelX(hubPlaced.x + hubPlaced.w / 2 - hubItem.labelW / 2, hubItem.labelW, width) : EDGE_PX;
     const labelY = hubItem.lines.length ? Math.max(EDGE_PX, hubPlaced.y - hubItem.labelH - 6) : EDGE_PX;
     nodes.push(toDiagramNode(hubItem, hubPlaced.x, hubPlaced.y, hubPlaced.w, hubPlaced.h, labelX, labelY, "start", mono, hubItem.lines.length > 0));
   }
-  for (const placed of leafPlaced) pushEnd(placed, leafAt, "below");
+  for (const placed of leafPlaced) {
+    const item = measured.get(placed.node.id);
+    if (!item) continue;
+    const spot = spend.spots.get(placed.node.id);
+    nodes.push(toDiagramNode(item, placed.x, placed.y, placed.w, placed.h, spot?.x ?? EDGE_PX, spot?.y ?? EDGE_PX, "start", mono));
+  }
   return { width, height, orient: "vertical", nodes, ribbons, leaders, order: nodes.map((node) => node.id) };
+}
+
+/** Portrait spend labels: wide bars keep a label underneath. The rest form one right-aligned column, top to bottom in bar order. */
+function portraitSpendColumn(
+  placed: PlacedBar[],
+  measured: Map<string, MeasuredNode>,
+  baseY: number,
+  width: number,
+  maxY: number,
+): { spots: Map<string, { x: number; y: number }>; leaders: { d: string }[] } {
+  const gap = 6;
+  const marks = placed
+    .flatMap((bar) => {
+      const item = measured.get(bar.node.id);
+      if (!item?.lines.length) return [];
+      return [{ id: bar.node.id, nodeX: bar.x, nodeW: bar.w, barBottom: bar.y + bar.h, w: item.labelW, h: item.labelH }];
+    })
+    .sort((a, b) => a.nodeX - b.nodeX || a.id.localeCompare(b.id));
+  const spots = new Map<string, { x: number; y: number }>();
+  const leaders: { d: string }[] = [];
+  const anchored: typeof marks = [];
+  const column: typeof marks = [];
+  let columnOn = false;
+  for (const mark of marks) {
+    if (!columnOn && mark.nodeW >= mark.w + 8) anchored.push(mark);
+    else {
+      columnOn = true;
+      column.push(mark);
+    }
+  }
+  let cursor = EDGE_PX;
+  for (const mark of anchored) {
+    const x = clampLabelX(Math.max(cursor, mark.nodeX + mark.nodeW / 2 - mark.w / 2), mark.w, width);
+    spots.set(mark.id, { x, y: baseY });
+    cursor = x + mark.w + gap;
+  }
+  if (column.length) {
+    const right = width - EDGE_PX;
+    const columnLeft = right - Math.max(...column.map((mark) => mark.w));
+    const anchoredBottom = anchored.length ? baseY + Math.max(...anchored.map((mark) => mark.h)) : baseY;
+    const anchoredHitsColumn = anchored.some((mark) => {
+      const spot = spots.get(mark.id);
+      if (!spot) return false;
+      return spot.x < right && columnLeft < spot.x + mark.w + gap;
+    });
+    let y = anchoredHitsColumn ? anchoredBottom + gap : baseY;
+    for (const mark of column) {
+      const x = clampLabelX(right - mark.w, mark.w, width);
+      spots.set(mark.id, { x, y });
+      y += mark.h + gap;
+    }
+    if (y - gap > maxY) {
+      const shift = y - gap - maxY;
+      for (const mark of column) {
+        const spot = spots.get(mark.id);
+        if (spot) spot.y = Math.max(baseY, spot.y - shift);
+      }
+    }
+    const boxes = [...spots.entries()].map(([id, spot]) => {
+      const mark = marks.find((row) => row.id === id);
+      return { id, x: spot.x, y: spot.y, w: mark?.w || 0, h: mark?.h || 0 };
+    });
+    const gutter = Math.min(...column.map((mark) => spots.get(mark.id)?.x ?? right)) - 6;
+    for (const mark of column) {
+      const spot = spots.get(mark.id);
+      if (!spot) continue;
+      const cx = mark.nodeX + mark.nodeW / 2;
+      const midY = spot.y + mark.h / 2;
+      const others = boxes.filter((box) => box.id !== mark.id);
+      const railY = mark.barBottom + 2;
+      const straightClear = cx < gutter && !segmentHitsAny(cx, mark.barBottom, gutter, midY, others);
+      if (straightClear) {
+        leaders.push({ d: `M ${round2(cx)} ${round2(mark.barBottom)} L ${round2(gutter)} ${round2(midY)}` });
+        continue;
+      }
+      leaders.push({ d: `M ${round2(cx)} ${round2(mark.barBottom)} L ${round2(gutter)} ${round2(railY)} L ${round2(gutter)} ${round2(midY)}` });
+    }
+  }
+  return { spots, leaders };
+}
+
+function segmentHitsAny(x1: number, y1: number, x2: number, y2: number, boxes: { x: number; y: number; w: number; h: number }[]): boolean {
+  return boxes.some((box) => segmentHitsRect(x1, y1, x2, y2, box.x - 1, box.y - 1, box.x + box.w + 1, box.y + box.h + 1));
+}
+
+function segmentHitsRect(x1: number, y1: number, x2: number, y2: number, left: number, top: number, right: number, bottom: number): boolean {
+  if (x1 >= left && x1 <= right && y1 >= top && y1 <= bottom) return true;
+  if (x2 >= left && x2 <= right && y2 >= top && y2 <= bottom) return true;
+  return (
+    segmentsCross(x1, y1, x2, y2, left, top, right, top) ||
+    segmentsCross(x1, y1, x2, y2, right, top, right, bottom) ||
+    segmentsCross(x1, y1, x2, y2, right, bottom, left, bottom) ||
+    segmentsCross(x1, y1, x2, y2, left, bottom, left, top)
+  );
+}
+
+function segmentsCross(ax: number, ay: number, bx: number, by: number, cx: number, cy: number, dx: number, dy: number): boolean {
+  const cross = (px: number, py: number, qx: number, qy: number, rx: number, ry: number) => (qx - px) * (ry - py) - (qy - py) * (rx - px);
+  const ab = cross(ax, ay, bx, by, cx, cy) * cross(ax, ay, bx, by, dx, dy);
+  const cd = cross(cx, cy, dx, dy, ax, ay) * cross(cx, cy, dx, dy, bx, by);
+  return ab < 0 && cd < 0;
 }
 
 function arrangeEdge(

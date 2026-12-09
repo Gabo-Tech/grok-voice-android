@@ -845,6 +845,42 @@ if (phoneFlow.state === "ready") {
   const boxes = upright.nodes.filter((node) => node.lines.length).map((node) => ({ id: node.id, x: node.labelX, y: node.labelY, w: node.labelW, h: node.labelH, text: node.label }));
   assert.equal(labelsOverlap(boxes), false, JSON.stringify(boxes));
   assert.equal(labelsInside(boxes, upright), true);
+  const spend = upright.nodes.filter((node) => node.lines.length && node.label !== "Salary" && node.label !== "Other income" && node.id !== "pool");
+  const columnRight = Math.max(...spend.map((node) => node.labelX + node.labelW));
+  const column = spend.filter((node) => Math.abs(node.labelX + node.labelW - columnRight) < 1.5).sort((a, b) => a.x - b.x);
+  assert.ok(column.length >= 2, "spend labels share a right edge");
+  for (let index = 1; index < column.length; index += 1) {
+    assert.ok(column[index].labelY >= column[index - 1].labelY + column[index - 1].labelH - 1, `${column[index].label} stays below ${column[index - 1].label}`);
+  }
+  const cross = (px: number, py: number, qx: number, qy: number, rx: number, ry: number) => (qx - px) * (ry - py) - (qy - py) * (rx - px);
+  for (const leader of upright.leaders) {
+    const nums = (leader.d.match(/-?\d+(?:\.\d+)?/g) || []).map(Number);
+    for (let index = 2; index + 1 < nums.length; index += 2) {
+      const x1 = nums[index - 2];
+      const y1 = nums[index - 1];
+      const x2 = nums[index];
+      const y2 = nums[index + 1];
+      for (const box of boxes) {
+        const left = box.x + 1;
+        const right = box.x + box.w - 1;
+        const top = box.y + 1;
+        const bottom = box.y + box.h - 1;
+        const inside = (x: number, y: number) => x > left && x < right && y > top && y < bottom;
+        assert.equal(inside(x1, y1) || inside(x2, y2), false, `${leader.d} enters ${box.text}`);
+        const edges = [
+          [left, top, right, top],
+          [right, top, right, bottom],
+          [right, bottom, left, bottom],
+          [left, bottom, left, top],
+        ];
+        for (const [cx, cy, dx, dy] of edges) {
+          const ab = cross(x1, y1, x2, y2, cx, cy) * cross(x1, y1, x2, y2, dx, dy);
+          const cd = cross(cx, cy, dx, dy, x1, y1) * cross(cx, cy, dx, dy, x2, y2);
+          assert.equal(ab < 0 && cd < 0, false, `${leader.d} crosses ${box.text}`);
+        }
+      }
+    }
+  }
 }
 
 console.log("money flow ok");
