@@ -846,11 +846,14 @@ if (phoneFlow.state === "ready") {
   assert.equal(labelsOverlap(boxes), false, JSON.stringify(boxes));
   assert.equal(labelsInside(boxes, upright), true);
   const spend = upright.nodes.filter((node) => node.lines.length && node.label !== "Salary" && node.label !== "Other income" && node.id !== "pool");
-  const columnRight = Math.max(...spend.map((node) => node.labelX + node.labelW));
-  const column = spend.filter((node) => Math.abs(node.labelX + node.labelW - columnRight) < 1.5).sort((a, b) => a.x - b.x);
-  assert.ok(column.length >= 2, "spend labels share a right edge");
-  for (let index = 1; index < column.length; index += 1) {
-    assert.ok(column[index].labelY >= column[index - 1].labelY + column[index - 1].labelH - 1, `${column[index].label} stays below ${column[index - 1].label}`);
+  const column = [...spend].sort((a, b) => a.x - b.x);
+  const flush = column.filter((node) => node.labelDot);
+  assert.ok(flush.length >= 2, "spend labels share a column");
+  const left = flush[0]?.labelX ?? 0;
+  assert.ok(flush.every((node) => Math.abs(node.labelX - left) < 1), "spend labels share one x");
+  const stacked = [...flush].sort((a, b) => a.x - b.x);
+  for (let index = 1; index < stacked.length; index += 1) {
+    assert.ok(stacked[index].labelY >= stacked[index - 1].labelY + stacked[index - 1].labelH - 1, `${stacked[index].label} stays below ${stacked[index - 1].label}`);
   }
   const cross = (px: number, py: number, qx: number, qy: number, rx: number, ry: number) => (qx - px) * (ry - py) - (qy - py) * (rx - px);
   for (const leader of upright.leaders) {

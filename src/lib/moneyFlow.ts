@@ -1290,6 +1290,8 @@ export interface FlowDiagramNode {
   labelMode: "stack" | "inline";
   /** A surface behind the words when they sit on a ribbon. */
   labelBackdrop: boolean;
+  /** A small swatch before the name. */
+  labelDot: boolean;
   italic: boolean;
 }
 
@@ -1451,6 +1453,7 @@ function toDiagramNode(
   anchor: "start" | "end",
   mono?: boolean,
   backdrop = false,
+  dot = false,
 ): FlowDiagramNode {
   return {
     id: measured.node.id,
@@ -1468,6 +1471,7 @@ function toDiagramNode(
     labelAnchor: anchor,
     labelMode: measured.mode,
     labelBackdrop: backdrop,
+    labelDot: dot && measured.lines.length > 0,
     italic: Boolean(measured.node.italic),
   };
 }
@@ -1653,8 +1657,8 @@ function layoutAcross(input: FlowLayoutInput): FlowDiagram {
     if (!item) return;
     const labelY = rightY.get(placed.node.id) ?? placed.y + (placed.h - item.labelH) / 2;
     const labelX = clampLabelX(placed.x + placed.w + 10, item.labelW, width);
-    if (item.lines.length) addLeader(leaders, placed.x + placed.w, placed.y + placed.h / 2, labelX, labelY + item.labelH / 2, 10);
-    nodes.push(toDiagramNode(item, placed.x, placed.y, placed.w, placed.h, labelX, labelY, "start", mono));
+    if (item.lines.length) addLeader(leaders, placed.x + placed.w, placed.y + placed.h / 2, labelX - 10, labelY + item.labelH / 2, 8);
+    nodes.push(toDiagramNode(item, placed.x, placed.y, placed.w, placed.h, labelX, labelY, "start", mono, false, true));
   };
   for (const placed of sourcePlaced) pushSource(placed);
   if (hubPlaced) pushHub(hubPlaced);
@@ -1762,7 +1766,7 @@ function layoutDown(input: FlowLayoutInput): FlowDiagram {
     const item = measured.get(placed.node.id);
     if (!item) continue;
     const spot = spend.spots.get(placed.node.id);
-    nodes.push(toDiagramNode(item, placed.x, placed.y, placed.w, placed.h, spot?.x ?? EDGE_PX, spot?.y ?? EDGE_PX, "start", mono));
+    nodes.push(toDiagramNode(item, placed.x, placed.y, placed.w, placed.h, spot?.x ?? EDGE_PX, spot?.y ?? EDGE_PX, "start", mono, false, spend.dotted.has(placed.node.id)));
   }
   return { width, height, orient: "vertical", nodes, ribbons, leaders, order: nodes.map((node) => node.id) };
 }
@@ -1774,7 +1778,7 @@ function portraitSpendColumn(
   baseY: number,
   width: number,
   maxY: number,
-): { spots: Map<string, { x: number; y: number }>; leaders: { d: string }[] } {
+): { spots: Map<string, { x: number; y: number }>; leaders: { d: string }[]; dotted: Set<string> } {
   const gap = 6;
   const marks = placed
     .flatMap((bar) => {
@@ -1811,9 +1815,10 @@ function portraitSpendColumn(
       return spot.x < right && columnLeft < spot.x + mark.w + gap;
     });
     let y = anchoredHitsColumn ? anchoredBottom + gap : baseY;
+    const maxW = Math.max(...column.map((mark) => mark.w));
+    const textX = Math.max(EDGE_PX + 16, right - maxW);
     for (const mark of column) {
-      const x = clampLabelX(right - mark.w, mark.w, width);
-      spots.set(mark.id, { x, y });
+      spots.set(mark.id, { x: textX, y });
       y += mark.h + gap;
     }
     if (y - gap > maxY) {
@@ -1827,7 +1832,7 @@ function portraitSpendColumn(
       const mark = marks.find((row) => row.id === id);
       return { id, x: spot.x, y: spot.y, w: mark?.w || 0, h: mark?.h || 0 };
     });
-    const gutter = Math.min(...column.map((mark) => spots.get(mark.id)?.x ?? right)) - 6;
+    const gutter = Math.min(...column.map((mark) => spots.get(mark.id)?.x ?? right)) - 16;
     for (const mark of column) {
       const spot = spots.get(mark.id);
       if (!spot) continue;
@@ -1843,7 +1848,7 @@ function portraitSpendColumn(
       leaders.push({ d: `M ${round2(cx)} ${round2(mark.barBottom)} L ${round2(gutter)} ${round2(railY)} L ${round2(gutter)} ${round2(midY)}` });
     }
   }
-  return { spots, leaders };
+  return { spots, leaders, dotted: new Set(column.map((mark) => mark.id)) };
 }
 
 function segmentHitsAny(x1: number, y1: number, x2: number, y2: number, boxes: { x: number; y: number; w: number; h: number }[]): boolean {

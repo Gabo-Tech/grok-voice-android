@@ -944,6 +944,7 @@ h1,
   z-index: 80;
   display: flex;
   flex-direction: column;
+  overflow: hidden;
   background: var(--surface-0);
   padding-top: max(48px, env(safe-area-inset-top));
   padding-right: max(12px, env(safe-area-inset-right));

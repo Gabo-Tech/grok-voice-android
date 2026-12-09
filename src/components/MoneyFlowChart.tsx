@@ -571,6 +571,7 @@ function FlowChart({
             {node.labelBackdrop && node.lines.length ? (
               <rect x={node.labelX - 3} y={node.labelY - 1} width={node.labelW + 6} height={node.labelH + 2} fill="var(--surface-0)" />
             ) : null}
+            {node.labelDot ? <circle cx={node.labelX - 9} cy={node.labelY + 6} r={3} fill={node.color} /> : null}
             {node.lines.length ? (
               <text
                 x={anchorX}
@@ -619,7 +620,7 @@ function FlowChart({
         })}
       </svg>
       </div>
-      {showLegend && !tall && legendNodes.length ? (
+      {showLegend && !tall ? (
         <ul className="flow-legend">
           {legendNodes.map((node) => (
             <li key={node.id} className="flow-key flex min-h-11 items-baseline justify-between gap-2 leading-5">
@@ -710,6 +711,14 @@ function FullFlow({
   closeRef.current = onClose;
 
   useEffect(() => pushOverlay(() => closeRef.current()), []);
+
+  useEffect(() => {
+    const previous = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+    return () => {
+      document.body.style.overflow = previous;
+    };
+  }, []);
 
   useEffect(() => {
     const node = stage.current;
