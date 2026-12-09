@@ -37,14 +37,14 @@ The unsigned APK is:
 src-tauri/gen/android/app/build/outputs/apk/universal/release/app-universal-release-unsigned.apk
 ```
 
-`versionName` is the `version` in `src-tauri/tauri.conf.json`. `versionCode` is `major * 1000000 + minor * 1000 + patch`, and the same integer is `bundle.android.versionCode`. Version 0.1.74 is versionCode 1074. Those two literals are also in `src-tauri/gen/android/app/build.gradle.kts`, which is the file F-Droid Tags mode reads:
+`versionName` is the `version` in `src-tauri/tauri.conf.json`. `versionCode` is `major * 1000000 + minor * 1000 + patch`, and the same integer is `bundle.android.versionCode`. Version 0.1.75 is versionCode 1075. Those two literals are also in `src-tauri/gen/android/app/build.gradle.kts`, which is the file F-Droid Tags mode reads:
 
 ```kotlin
-versionCode = 1074
-versionName = "0.1.74"
+versionCode = 1075
+versionName = "0.1.75"
 ```
 
-The Fastlane changelog for that code is `fastlane/metadata/android/en-US/changelogs/1074.txt`.
+The Fastlane changelog for that code is `fastlane/metadata/android/en-US/changelogs/1075.txt`.
 
 ## What the flavor changes
 
@@ -122,9 +122,9 @@ RepoType: git
 Repo: https://github.com/Gabo-Tech/grok-voice-android.git
 
 Builds:
-  - versionName: 0.1.74
-    versionCode: 1074
-    commit: v0.1.74
+  - versionName: 0.1.75
+    versionCode: 1075
+    commit: v0.1.75
     timeout: 21600
     sudo:
       - apt-get update
@@ -157,8 +157,8 @@ Builds:
 AutoUpdateMode: Version
 UpdateCheckMode: Tags
 UpdateCheckData: src-tauri/gen/android/app/build.gradle.kts|versionCode = (\d+)|.|versionName = "([0-9.]+)"
-CurrentVersion: 0.1.74
-CurrentVersionCode: 1074
+CurrentVersion: 0.1.75
+CurrentVersionCode: 1075
 
 AntiFeatures:
   NonFreeNet:
@@ -179,7 +179,7 @@ Prepare:
   - git submodule update --init --recursive
 ```
 
-`UpdateCheckMode: Tags` checks tags such as `v0.1.74`. `UpdateCheckData` reads the literal `versionCode = 1074` and `versionName = "0.1.74"` in `src-tauri/gen/android/app/build.gradle.kts`. `AutoUpdateMode: Version` keeps that pair. The tag `v0.1.74` is created when the release is published. This pull request does not push it.
+`UpdateCheckMode: Tags` checks tags such as `v0.1.75`. `UpdateCheckData` reads the literal `versionCode = 1075` and `versionName = "0.1.75"` in `src-tauri/gen/android/app/build.gradle.kts`. `AutoUpdateMode: Version` keeps that pair. The tag `v0.1.75` is created when the release is published. This pull request does not push it.
 
 ## Open blockers
 

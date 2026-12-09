@@ -1,0 +1,1 @@
+0.1.75 redraws Finance money flow as a real Sankey. Ribbons are curved and sized by the amount. Full screen is only the chart and its labels. Labels sit with their bars, and a colour dot matches the ribbon.
