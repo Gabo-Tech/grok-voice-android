@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { buildMoneyFlow, buildSankeyOption, describeFlow, fitValueScale, flowAmountLabel, flowConserved, flowDiagramKey, flowSlices, labelsInside, labelsOverlap, layoutFlowDiagram, layoutSankey, leafOffsets, placeFlowLabels, portraitLevels, sankeyFrame, sankeyLabelPlan, sankeyValue, spreadColumn, spreadLevel } from "./moneyFlow.ts";
+import { buildMoneyFlow, buildSankeyOption, describeFlow, fitValueScale, flowAmountLabel, flowConserved, flowDiagramKey, flowSlices, labelsInside, labelsOverlap, layoutFlowDiagram, layoutSankey, leafOffsets, placeFlowLabels, portraitLevels, sankeyFrame, sankeyLabelPlan, sankeyValue, spreadColumn, spreadLevel, uniqueFlowLabels } from "./moneyFlow.ts";
 import type { FlowLink, FlowNode, MoneyFlow } from "./moneyFlow.ts";
 import { migrateCategories, mergeCategory, reorderCategories, UNCATEGORIZED } from "./financeCategories.ts";
 import { boundsOf } from "./chartPeriod.ts";
@@ -395,6 +395,7 @@ assert.equal(flowAmountLabel(600000, "CHF", 1, true), "CHF 6k · 100%");
 assert.equal(flowAmountLabel(140000, "CHF", 0.562, true), "CHF 1.4k · 56%");
 assert.equal(flowAmountLabel(600000, "CHF", 1, false), "CHF 6,000.00 · 100%");
 assert.equal(flowAmountLabel(140000, "eur", 0.56, false), "EUR 1,400.00 · 56%");
+assert.match(flowAmountLabel(480, "CHF", 0.004, true), /<1%/);
 assert.ok(!flowAmountLabel(52370, "CHF", 1, false).includes("…"));
 
 if (describedEmpty.state === "ready") {
@@ -777,6 +778,112 @@ if (diagramInput.nodes.length) {
   assert.notEqual(flowDiagramKey(side), flowDiagramKey(portrait));
   const ratios = (diagram: typeof portrait) => diagram.nodes.filter((node) => node.h > 12 || node.w > 12).map((node) => node.id);
   assert.deepEqual(ratios(portrait), ratios(again));
+  const thickness = (node: (typeof portrait.nodes)[number], orient: "vertical" | "horizontal") => (orient === "horizontal" ? node.w : node.h);
+  assert.ok(portrait.nodes.every((node) => thickness(node, "vertical") <= 12), "portrait bars stay thin");
+  assert.ok(side.nodes.every((node) => thickness(node, "horizontal") <= 12), "landscape bars stay thin");
+  const bend = (d: string, vertical: boolean) => {
+    const nums = (d.match(/-?\d+(?:\.\d+)?/g) || []).map(Number);
+    if (nums.length < 8) return 0;
+    return vertical ? Math.abs(nums[0] - nums[6]) : Math.abs(nums[1] - nums[7]);
+  };
+  assert.ok(portrait.ribbons.some((ribbon) => bend(ribbon.d, true) >= 4), "portrait ribbons curve");
+  assert.ok(side.ribbons.some((ribbon) => bend(ribbon.d, false) >= 4), "landscape ribbons curve");
+  const boxesOf = (diagram: typeof portrait) => diagram.nodes.filter((node) => node.lines.length).map((node) => ({ id: node.id, x: node.labelX, y: node.labelY, w: node.labelW, h: node.labelH, text: node.lines.join("\n") }));
+  assert.equal(labelsOverlap(boxesOf(portrait)), false);
+  assert.equal(labelsOverlap(boxesOf(side)), false);
+  const wideSide = layoutFlowDiagram({ ...diagramInput, orient: "horizontal", width: 880, height: 400 });
+  const narrowSide = layoutFlowDiagram({ ...diagramInput, orient: "horizontal", width: 640, height: 280 });
+  assert.equal(flowDiagramKey(wideSide), flowDiagramKey(narrowSide));
+  assert.deepEqual(wideSide.order, narrowSide.order);
+  const tall = layoutFlowDiagram({ ...diagramInput, orient: "vertical", width: 412, height: 780 });
+  const taller = layoutFlowDiagram({ ...diagramInput, orient: "vertical", width: 390, height: 900 });
+  assert.equal(flowDiagramKey(tall), flowDiagramKey(taller));
+  assert.equal(tall.width, 412);
+  assert.ok(tall.height >= 780);
+}
+
+const phoneFlow = buildMoneyFlow(
+  [
+    { amountMinor: 643950, currency: "CHF", direction: "income", category: "Salary", date: "2026-11-01" },
+    { amountMinor: 3482, currency: "CHF", direction: "income", category: "Other income", date: "2026-11-03" },
+    { amountMinor: 146650, currency: "CHF", direction: "payment", category: "Debt payments", date: "2026-11-04" },
+    { amountMinor: 35800, currency: "CHF", direction: "expense", category: "vacuum cleaner", date: "2026-11-05" },
+    { amountMinor: 18640, currency: "CHF", direction: "expense", category: "Groceries", date: "2026-11-06" },
+    { amountMinor: 14220, currency: "CHF", direction: "expense", category: "Transport", date: "2026-11-07" },
+  ],
+  {
+    display: "CHF",
+    book,
+    nowMs: now,
+    start: "2026-11-01",
+    end: "2026-11-30",
+    threshold: 0,
+    categories: [{ name: "vacuum cleaner", kind: "expense", color: "" }],
+  },
+);
+assert.equal(phoneFlow.state, "ready");
+if (phoneFlow.state === "ready") {
+  const debtNames = phoneFlow.nodes.filter((node) => node.label === "Debt payments");
+  assert.ok(debtNames.length >= 1);
+  const legend = uniqueFlowLabels(phoneFlow.nodes.filter((node) => node.amountMinor > 0 && node.role !== "child"));
+  assert.equal(legend.filter((node) => node.label === "Debt payments").length, 1);
+  const laid = layoutFlowDiagram({ nodes: phoneFlow.nodes, links: phoneFlow.links, orient: "horizontal", labels: true, values: true, currency: "CHF", width: 880, height: 360 });
+  assert.equal(laid.nodes.filter((node) => node.label === "Debt payments").length, 1);
+  const hub = laid.nodes.find((node) => node.id === "pool");
+  const salary = laid.nodes.find((node) => node.label === "Salary");
+  const transport = laid.nodes.find((node) => node.label === "Transport");
+  assert.ok(hub && salary && transport);
+  if (hub && salary && transport) {
+    assert.ok(Math.abs(hub.labelX + hub.labelW - hub.x) < 20, `hub label ${hub.labelX} bar ${hub.x}`);
+    assert.ok(Math.abs(salary.labelY + salary.labelH / 2 - (salary.y + salary.h / 2)) < 24);
+    assert.ok(Math.abs(transport.labelY + transport.labelH / 2 - (transport.y + transport.h / 2)) < 40);
+    assert.ok(hub.labelX > salary.labelX, "total income sits nearer the middle bar than salary");
+  }
+  const upright = layoutFlowDiagram({ nodes: phoneFlow.nodes, links: phoneFlow.links, orient: "vertical", labels: true, values: true, currency: "CHF", width: 412, height: 780 });
+  const rightEdge = Math.max(...upright.nodes.map((node) => node.x + node.w));
+  assert.ok(rightEdge > upright.width * 0.85, `portrait width ${rightEdge} of ${upright.width}`);
+  const boxes = upright.nodes.filter((node) => node.lines.length).map((node) => ({ id: node.id, x: node.labelX, y: node.labelY, w: node.labelW, h: node.labelH, text: node.label }));
+  assert.equal(labelsOverlap(boxes), false, JSON.stringify(boxes));
+  assert.equal(labelsInside(boxes, upright), true);
+  const spend = upright.nodes.filter((node) => node.lines.length && node.label !== "Salary" && node.label !== "Other income" && node.id !== "pool");
+  const column = [...spend].sort((a, b) => a.x - b.x);
+  const flush = column.filter((node) => node.labelDot);
+  assert.ok(flush.length >= 2, "spend labels share a column");
+  const left = flush[0]?.labelX ?? 0;
+  assert.ok(flush.every((node) => Math.abs(node.labelX - left) < 1), "spend labels share one x");
+  const stacked = [...flush].sort((a, b) => a.x - b.x);
+  for (let index = 1; index < stacked.length; index += 1) {
+    assert.ok(stacked[index].labelY >= stacked[index - 1].labelY + stacked[index - 1].labelH - 1, `${stacked[index].label} stays below ${stacked[index - 1].label}`);
+  }
+  const cross = (px: number, py: number, qx: number, qy: number, rx: number, ry: number) => (qx - px) * (ry - py) - (qy - py) * (rx - px);
+  for (const leader of upright.leaders) {
+    const nums = (leader.d.match(/-?\d+(?:\.\d+)?/g) || []).map(Number);
+    for (let index = 2; index + 1 < nums.length; index += 2) {
+      const x1 = nums[index - 2];
+      const y1 = nums[index - 1];
+      const x2 = nums[index];
+      const y2 = nums[index + 1];
+      for (const box of boxes) {
+        const left = box.x + 1;
+        const right = box.x + box.w - 1;
+        const top = box.y + 1;
+        const bottom = box.y + box.h - 1;
+        const inside = (x: number, y: number) => x > left && x < right && y > top && y < bottom;
+        assert.equal(inside(x1, y1) || inside(x2, y2), false, `${leader.d} enters ${box.text}`);
+        const edges = [
+          [left, top, right, top],
+          [right, top, right, bottom],
+          [right, bottom, left, bottom],
+          [left, bottom, left, top],
+        ];
+        for (const [cx, cy, dx, dy] of edges) {
+          const ab = cross(x1, y1, x2, y2, cx, cy) * cross(x1, y1, x2, y2, dx, dy);
+          const cd = cross(cx, cy, dx, dy, x1, y1) * cross(cx, cy, dx, dy, x2, y2);
+          assert.equal(ab < 0 && cd < 0, false, `${leader.d} crosses ${box.text}`);
+        }
+      }
+    }
+  }
 }
 
 console.log("money flow ok");

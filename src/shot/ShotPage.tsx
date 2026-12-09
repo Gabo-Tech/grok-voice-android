@@ -70,6 +70,10 @@ const categories: FinanceCategory[] = [
   { name: "Coffee", color: "#c4a484", kind: "expense" },
   { name: "Tips", color: "#d7a3c4", kind: "expense" },
   { name: "Funds", color: "#6a420c", kind: "investment" },
+  { name: "Other income", color: "", kind: "income" },
+  { name: "Groceries", color: "", kind: "expense" },
+  { name: "Dining", color: "", kind: "expense" },
+  { name: "vacuum cleaner", color: "", kind: "expense" },
 ];
 
 function flowTransactions(empty: boolean): FinanceTransaction[] {
@@ -79,6 +83,7 @@ function flowTransactions(empty: boolean): FinanceTransaction[] {
   if (asked === "d2") return deficitMonth(month);
   if (asked === "d3") return simpleMonth(month);
   if (asked === "d4") return emptyIncome(month);
+  if (asked === "owner") return ownerMonth(month);
   const expenses = [
     tx({ id: "housing", amountMinor: 140000, direction: "expense", category: "Housing", date: `${month}-02` }),
     tx({ id: "food", amountMinor: 62000, direction: "expense", category: "Food", date: `${month}-04` }),
@@ -135,6 +140,22 @@ function simpleMonth(month: string): FinanceTransaction[] {
     tx({ id: "housing", amountMinor: 140000, direction: "expense", category: "Housing", date: `${month}-02` }),
     tx({ id: "food", amountMinor: 62000, direction: "expense", category: "Food", date: `${month}-04` }),
     tx({ id: "transport", amountMinor: 28000, direction: "expense", category: "Transport", date: `${month}-06` }),
+  ];
+}
+
+/** Phone-sized month: a large salary, a tiny other income, savings, debt, and a few small spends. */
+function ownerMonth(month: string): FinanceTransaction[] {
+  return [
+    tx({ id: "salary", amountMinor: 643950, direction: "income", category: "Salary", date: `${month}-01` }),
+    tx({ id: "other", amountMinor: 3482, direction: "income", category: "Other income", date: `${month}-03` }),
+    tx({ id: "debt", amountMinor: 146650, direction: "payment", category: "Debt payments", date: `${month}-04` }),
+    tx({ id: "vacuum", amountMinor: 35800, direction: "expense", category: "vacuum cleaner", date: `${month}-05` }),
+    tx({ id: "groceries", amountMinor: 18640, direction: "expense", category: "Groceries", date: `${month}-06` }),
+    tx({ id: "transport", amountMinor: 14220, direction: "expense", category: "Transport", date: `${month}-07` }),
+    tx({ id: "dining", amountMinor: 7815, direction: "expense", category: "Dining", date: `${month}-08` }),
+    tx({ id: "health", amountMinor: 2240, direction: "expense", category: "Health", date: `${month}-09` }),
+    tx({ id: "coffee", amountMinor: 1240, direction: "expense", category: "Coffee", date: `${month}-10` }),
+    tx({ id: "tips", amountMinor: 480, direction: "expense", category: "Tips", date: `${month}-11` }),
   ];
 }
 

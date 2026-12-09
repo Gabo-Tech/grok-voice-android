@@ -944,6 +944,7 @@ h1,
   z-index: 80;
   display: flex;
   flex-direction: column;
+  overflow: hidden;
   background: var(--surface-0);
   padding-top: max(48px, env(safe-area-inset-top));
   padding-right: max(12px, env(safe-area-inset-right));
@@ -954,8 +955,10 @@ h1,
 .flow-full-stage {
   min-height: 0;
   flex: 1;
+  display: flex;
+  flex-direction: column;
   overflow-x: hidden;
-  overflow-y: scroll;
+  overflow-y: auto;
   touch-action: pan-y;
   scrollbar-width: thin;
   scrollbar-color: var(--text-tertiary) transparent;
@@ -985,21 +988,41 @@ h1,
   pointer-events: none;
 }
 
-.flow-full-stage > div {
-  height: auto;
-  min-height: 0;
+.flow-full-scale {
+  display: flex;
+  flex: 1 0 auto;
+  flex-direction: column;
   width: 100%;
-  padding-bottom: 24px;
+  min-height: 100%;
+}
+
+.flow-plot {
+  width: 100%;
+  min-width: 0;
+}
+
+.flow-full .flow-stage {
+  display: flex;
+  flex: 1 0 auto;
+  flex-direction: column;
+  width: 100%;
+  min-height: 100%;
+}
+
+.flow-full .flow-plot {
+  flex: 1 0 auto;
+  width: 100%;
+  min-height: 0;
 }
 
 .flow-full [data-shot="money-flow"] {
   width: 100%;
-  height: auto;
+  height: 100%;
   min-height: 0;
 }
 
 .flow-full .flow-legend {
-  display: none;
+  display: none !important;
 }
 
 .flow-key {
@@ -1994,14 +2017,16 @@ button.stamp {
   }
 
   .flow-full .flow-stage {
-    display: block;
+    display: flex;
+    flex-direction: column;
     grid-template-columns: none;
     width: 100%;
+    min-height: 100%;
   }
 
   .flow-full [data-shot="money-flow"] {
     width: 100%;
-    height: auto;
+    height: 100%;
     min-height: 0;
     flex: none;
   }

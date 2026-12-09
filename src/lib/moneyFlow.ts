@@ -804,9 +804,11 @@ export function flowAmountLabel(amountMinor: number, currency: string, share: nu
   const code = currency.trim().toUpperCase();
   const exp = minorExponent(code);
   const value = amountMinor / 10 ** (exp < 0 ? 0 : exp);
-  const pct = Math.round((Number.isFinite(share) ? share : 0) * 100);
+  const raw = (Number.isFinite(share) ? share : 0) * 100;
+  const pct = Math.round(raw);
+  const pctText = pct === 0 && raw > 0 ? "<1" : String(Math.max(0, pct));
   const body = compact ? compactAmount(value) : groupedAmount(value, exp <= 0 ? 0 : Math.min(exp, 2));
-  return code ? `${code} ${body} · ${pct}%` : `${body} · ${pct}%`;
+  return code ? `${code} ${body} · ${pctText}%` : `${body} · ${pctText}%`;
 }
 
 function groupedAmount(value: number, digits: number): string {
@@ -1282,6 +1284,14 @@ export interface FlowDiagramNode {
   labelY: number;
   labelW: number;
   labelH: number;
+  /** start draws from the left of the box. end draws toward the bar. */
+  labelAnchor: "start" | "end";
+  /** stack is a name line plus a value line. inline is one line when height is short. */
+  labelMode: "stack" | "inline";
+  /** A surface behind the words when they sit on a ribbon. */
+  labelBackdrop: boolean;
+  /** A small swatch before the name. */
+  labelDot: boolean;
   italic: boolean;
 }
 
@@ -1291,60 +1301,629 @@ export interface FlowDiagram {
   orient: "vertical" | "horizontal";
   nodes: FlowDiagramNode[];
   ribbons: { d: string; color: string }[];
+  /** A hairline from a nudged label back to its bar. */
+  leaders: { d: string }[];
   order: string[];
 }
 
-const DIAGRAM_W = 360;
-const DIAGRAM_LABEL = 124;
-const DIAGRAM_LINE = 16;
+/** One row per visible name. An aggregate hub loses to the category that already uses that name. */
+export function uniqueFlowLabels(nodes: FlowNode[]): FlowNode[] {
+  const rank = (node: FlowNode) => (node.role === "hub" ? 2 : node.role === "pool" ? 1 : 0);
+  const ranked = [...nodes].sort((a, b) => rank(a) - rank(b) || b.amountMinor - a.amountMinor || a.label.localeCompare(b.label));
+  const seen = new Set<string>();
+  const kept = new Set<string>();
+  for (const node of ranked) {
+    const key = node.label.trim().toLowerCase();
+    if (!key || seen.has(key)) continue;
+    seen.add(key);
+    kept.add(node.id);
+  }
+  return nodes.filter((node) => kept.has(node.id));
+}
+
+const CHAR_PX = 8;
+const LINE_PX = 17;
+const INLINE_PX = 20;
+const BAR_PX = 10;
+const EDGE_PX = 8;
+/** A tiny flow stays at least this share of its column, so the ribbon never disappears. */
+const MIN_SHARE = 0.02;
+/** Gap between nodes, as a share of the value axis. The same share at every canvas size. */
+const GAP_SHARE = 0.034;
 
 function diagramRank(a: FlowNode, b: FlowNode): number {
   const rank = (node: FlowNode) => (node.italic ? 1 : 0);
   return rank(a) - rank(b) || b.amountMinor - a.amountMinor || a.label.localeCompare(b.label) || a.id.localeCompare(b.id);
 }
 
-function wrapDiagram(text: string, maxChars: number): string[] {
-  const clean = text.replace(/\s+/g, " ").trim();
-  if (!clean) return [];
-  const max = Math.max(8, maxChars);
-  const lines: string[] = [];
-  let line = "";
-  for (const word of clean.split(" ")) {
-    if (word.length > max) {
-      if (line) lines.push(line);
-      for (let index = 0; index < word.length; index += max) lines.push(word.slice(index, index + max));
-      line = "";
-      continue;
+function round2(value: number): number {
+  return Math.round(value * 100) / 100;
+}
+
+function liftedWeights(amounts: number[]): number[] {
+  const total = amounts.reduce((sum, value) => sum + Math.max(0, value), 0);
+  if (total <= 0) return amounts.map(() => 0);
+  const floor = total * MIN_SHARE;
+  return amounts.map((amount) => (amount <= 0 ? 0 : Math.max(amount, floor)));
+}
+
+function textWidth(text: string): number {
+  return Math.ceil(Math.max(1, text.length) * CHAR_PX);
+}
+
+function neededStack(count: number, block: number): number {
+  if (count <= 0) return EDGE_PX * 2;
+  return EDGE_PX * 2 + count * block + Math.max(0, count - 1) * 2;
+}
+
+interface MeasuredNode {
+  node: FlowNode;
+  lines: string[];
+  labelW: number;
+  labelH: number;
+  mode: "stack" | "inline";
+}
+
+function measureNode(node: FlowNode, labels: boolean, values: boolean, currency: string, mode: "stack" | "inline"): MeasuredNode {
+  if (!labels) return { node, lines: [], labelW: 0, labelH: 0, mode };
+  const name = node.label.trim() || node.id;
+  const amount = values ? flowAmountLabel(node.amountMinor, currency, node.share, true) : "";
+  const lines = amount ? [name, amount] : [name];
+  if (mode === "inline") {
+    return { node, lines, labelW: textWidth(lines.join(" ")) + 4, labelH: INLINE_PX, mode };
+  }
+  const labelW = Math.max(...lines.map((line) => textWidth(line))) + 4;
+  return { node, lines, labelW, labelH: lines.length * LINE_PX, mode };
+}
+
+function pickLabelMode(width: number, requested: number, rows: number, widestInline: number, values: boolean): "stack" | "inline" {
+  const stacked = neededStack(rows, values ? LINE_PX * 2 : LINE_PX);
+  const inlineFits = width - (widestInline + 24) * 2 >= 140;
+  if (requested > 0 && stacked > requested && inlineFits) return "inline";
+  return "stack";
+}
+
+function columnGeometry(span: number, busiest: number): { room: number; gap: number } {
+  const gap = busiest > 1 ? span * GAP_SHARE : 0;
+  const gaps = gap * Math.max(0, busiest - 1);
+  return { room: Math.max(24, span - gaps), gap };
+}
+
+function placeColumn(amounts: number[], span: number, room: number, gap: number): { start: number; size: number }[] {
+  const count = amounts.length;
+  if (!count || span <= 0) return [];
+  const weights = liftedWeights(amounts);
+  const total = weights.reduce((sum, value) => sum + value, 0) || 1;
+  const sizes = weights.map((weight) => (weight / total) * room);
+  const used = sizes.reduce((sum, value) => sum + value, 0) + gap * Math.max(0, count - 1);
+  let cursor = Math.max(0, (span - used) / 2);
+  return sizes.map((size) => {
+    const start = cursor;
+    cursor += size + gap;
+    return { start, size: Math.max(0, size) };
+  });
+}
+
+function packSlices(origin: number, size: number, amounts: number[]): { start: number; size: number }[] {
+  const weights = liftedWeights(amounts);
+  const total = weights.reduce((sum, value) => sum + value, 0) || 1;
+  let cursor = origin;
+  return weights.map((weight) => {
+    const slice = size * (weight / total);
+    const start = cursor;
+    cursor += slice;
+    return { start, size: slice };
+  });
+}
+
+function bandHorizontal(x0: number, y0: number, w0: number, x1: number, y1: number, w1: number): string {
+  const bend = round2((x0 + x1) / 2);
+  return `M ${round2(x0)} ${round2(y0)} C ${bend} ${round2(y0)}, ${bend} ${round2(y1)}, ${round2(x1)} ${round2(y1)} L ${round2(x1)} ${round2(y1 + w1)} C ${bend} ${round2(y1 + w1)}, ${bend} ${round2(y0 + w0)}, ${round2(x0)} ${round2(y0 + w0)} Z`;
+}
+
+function bandVertical(x0: number, y0: number, w0: number, x1: number, y1: number, w1: number): string {
+  const bend = round2((y0 + y1) / 2);
+  return `M ${round2(x0)} ${round2(y0)} C ${round2(x0)} ${bend}, ${round2(x1)} ${bend}, ${round2(x1)} ${round2(y1)} L ${round2(x1 + w1)} ${round2(y1)} C ${round2(x1 + w1)} ${bend}, ${round2(x0 + w0)} ${bend}, ${round2(x0 + w0)} ${round2(y0)} Z`;
+}
+
+function ribbonColor(source: FlowNode, target: FlowNode, mono?: boolean): string {
+  if (mono) return "var(--brand)";
+  const end = target.role === "pool" || target.role === "hub" ? source : target;
+  return end.color || source.color || "var(--brand)";
+}
+
+function linkAmount(links: FlowLink[], source?: string, target?: string): number {
+  if (!source || !target) return 0;
+  return links.find((link) => link.source === source && link.target === target)?.amountMinor || 0;
+}
+
+function clampLabelX(x: number, labelW: number, width: number): number {
+  const limit = Math.max(EDGE_PX, width - EDGE_PX - labelW);
+  return Math.min(Math.max(EDGE_PX, x), limit);
+}
+
+function toDiagramNode(
+  measured: MeasuredNode,
+  x: number,
+  y: number,
+  w: number,
+  h: number,
+  labelX: number,
+  labelY: number,
+  anchor: "start" | "end",
+  mono?: boolean,
+  backdrop = false,
+  dot = false,
+): FlowDiagramNode {
+  return {
+    id: measured.node.id,
+    x: round2(x),
+    y: round2(y),
+    w: round2(w),
+    h: round2(h),
+    color: mono ? "var(--brand)" : measured.node.color || "var(--brand)",
+    label: measured.node.label,
+    lines: measured.lines,
+    labelX: round2(labelX),
+    labelY: round2(labelY),
+    labelW: round2(measured.lines.length ? measured.labelW : 0),
+    labelH: round2(measured.lines.length ? measured.labelH : 0),
+    labelAnchor: anchor,
+    labelMode: measured.mode,
+    labelBackdrop: backdrop,
+    labelDot: dot && measured.lines.length > 0,
+    italic: Boolean(measured.node.italic),
+  };
+}
+
+interface PlacedBar {
+  node: FlowNode;
+  x: number;
+  y: number;
+  w: number;
+  h: number;
+}
+
+interface FlowLayoutInput {
+  sources: FlowNode[];
+  hub: FlowNode | null;
+  leaves: FlowNode[];
+  links: FlowLink[];
+  width: number;
+  requested: number;
+  labels: boolean;
+  values: boolean;
+  currency: string;
+  mono?: boolean;
+}
+
+function measureColumn(input: FlowLayoutInput, rows: number): { mode: "stack" | "inline"; measured: Map<string, MeasuredNode> } {
+  const everyone = [...input.sources, ...(input.hub ? [input.hub] : []), ...input.leaves];
+  const widestInline = Math.max(
+    1,
+    ...everyone.map((node) => {
+      const amount = input.values ? flowAmountLabel(node.amountMinor, input.currency, node.share, true) : "";
+      return textWidth(amount ? `${node.label} ${amount}` : node.label);
+    }),
+  );
+  const mode = input.labels ? pickLabelMode(input.width, input.requested, rows, widestInline, input.values) : "stack";
+  const measured = new Map<string, MeasuredNode>();
+  for (const node of everyone) measured.set(node.id, measureNode(node, input.labels, input.values, input.currency, mode));
+  return { mode, measured };
+}
+
+/** Keep each label on its bar, and only slide it when it would touch the next one. */
+function relaxVertical(items: { id: string; ideal: number; h: number }[], minY: number, maxY: number): Map<string, number> {
+  const gap = 2;
+  const sorted = [...items].sort((a, b) => a.ideal - b.ideal || a.id.localeCompare(b.id));
+  if (!sorted.length) return new Map();
+  const ys = sorted.map((item) => item.ideal);
+  const clamp = () => {
+    for (let index = 0; index < ys.length; index += 1) {
+      const limit = Math.max(minY, maxY - sorted[index].h);
+      ys[index] = Math.min(Math.max(ys[index], minY), limit);
     }
-    const next = line ? `${line} ${word}` : word;
-    if (next.length > max && line) {
-      lines.push(line);
-      line = word;
-    } else line = next;
+  };
+  for (let pass = 0; pass < 8; pass += 1) {
+    clamp();
+    for (let index = 1; index < ys.length; index += 1) {
+      const min = ys[index - 1] + sorted[index - 1].h + gap;
+      if (ys[index] < min) ys[index] = min;
+    }
+    const last = ys.length - 1;
+    if (ys[last] + sorted[last].h > maxY) {
+      ys[last] = Math.max(minY, maxY - sorted[last].h);
+      for (let index = last - 1; index >= 0; index -= 1) {
+        const max = ys[index + 1] - gap - sorted[index].h;
+        if (ys[index] > max) ys[index] = max;
+      }
+    }
+    if (ys[0] < minY) {
+      ys[0] = minY;
+      for (let index = 1; index < ys.length; index += 1) {
+        const min = ys[index - 1] + sorted[index - 1].h + gap;
+        if (ys[index] < min) ys[index] = min;
+      }
+    }
   }
-  if (line) lines.push(line);
-  return lines.slice(0, 3);
+  clamp();
+  return new Map(sorted.map((item, index) => [item.id, ys[index]]));
 }
 
-function diagramLines(node: FlowNode, currency: string, values: boolean): string[] {
-  const name = wrapDiagram(node.label, 16);
-  if (!values) return name.length ? name : [node.label];
-  const amount = flowAmountLabel(node.amountMinor, currency, node.share, true);
-  return [...name, ...wrapDiagram(amount, 16)];
+function besideY(placed: PlacedBar[], measured: Map<string, MeasuredNode>, minY: number, maxY: number): Map<string, number> {
+  const items = placed.flatMap((bar) => {
+    const item = measured.get(bar.node.id);
+    if (!item?.lines.length) return [];
+    return [{ id: bar.node.id, ideal: bar.y + bar.h / 2 - item.labelH / 2, h: item.labelH }];
+  });
+  return relaxVertical(items, minY, maxY);
 }
 
-function diagramBand(x1: number, y1: number, w1: number, x2: number, y2: number, w2: number, vertical: boolean): string {
-  const span = vertical ? y2 - y1 : x2 - x1;
-  const bend = span * 0.45;
-  if (vertical) {
-    return `M ${x1} ${y1} C ${x1} ${y1 + bend}, ${x2} ${y2 - bend}, ${x2} ${y2} L ${x2 + w2} ${y2} C ${x2 + w2} ${y2 - bend}, ${x1 + w1} ${y1 + bend}, ${x1 + w1} ${y1} Z`;
+function addLeader(leaders: { d: string }[], x1: number, y1: number, x2: number, y2: number, minGap: number) {
+  if (Math.hypot(x1 - x2, y1 - y2) < minGap) return;
+  leaders.push({ d: `M ${round2(x1)} ${round2(y1)} L ${round2(x2)} ${round2(y2)}` });
+}
+
+function layoutAcross(input: FlowLayoutInput): FlowDiagram {
+  const { sources, hub, leaves, links, width, requested, labels, mono } = input;
+  const rows = Math.max(sources.length, leaves.length, 1);
+  const { measured } = measureColumn(input, rows);
+  const preferred = requested || Math.round(Math.min(640, Math.max(220, width * 0.62)));
+  const height = Math.max(requested, preferred, 220);
+  const leftNeed = labels ? Math.max(0, ...sources.map((node) => measured.get(node.id)?.labelW || 0)) : 0;
+  const rightNeed = labels ? Math.max(0, ...leaves.map((node) => measured.get(node.id)?.labelW || 0)) : 0;
+  let left = labels ? leftNeed + 18 : EDGE_PX;
+  let right = labels ? rightNeed + 18 : EDGE_PX;
+  const minPlot = BAR_PX * 3 + 64;
+  if (left + right + minPlot > width) {
+    const gutters = Math.max(EDGE_PX, width - minPlot);
+    const sum = left + right || 1;
+    left = (gutters * left) / sum;
+    right = gutters - left;
   }
-  return `M ${x1} ${y1} C ${x1 + bend} ${y1}, ${x2 - bend} ${y2}, ${x2} ${y2} L ${x2} ${y2 + w2} C ${x2 - bend} ${y2 + w2}, ${x1 + bend} ${y1 + w1}, ${x1} ${y1 + w1} Z`;
+  const plotX = left;
+  const plotW = Math.max(48, width - left - right);
+  const plotY = EDGE_PX;
+  const plotH = Math.max(48, height - EDGE_PX * 2);
+  const busiest = Math.max(sources.length, leaves.length, 1);
+  const { room, gap } = columnGeometry(plotH, busiest);
+  const sourceAmounts = sources.map((node) => linkAmount(links, node.id, hub?.id) || node.amountMinor);
+  const leafAmounts = leaves.map((node) => linkAmount(links, hub?.id, node.id) || node.amountMinor);
+  const sourceBoxes = placeColumn(sourceAmounts, plotH, room, gap);
+  const leafBoxes = placeColumn(leafAmounts, plotH, room, gap);
+  const hubBox = hub ? placeColumn([Math.max(hub.amountMinor, 1)], plotH, room, gap)[0] : undefined;
+  const gapX = (plotW - BAR_PX * 3) / 2;
+  const xSource = plotX;
+  const xHub = plotX + BAR_PX + gapX;
+  const xLeaf = plotX + (BAR_PX + gapX) * 2;
+  const sourcePlaced: PlacedBar[] = sources.map((node, index) => {
+    const box = sourceBoxes[index] || { start: 0, size: Math.min(plotH, room) };
+    return { node, x: xSource, y: plotY + box.start, w: BAR_PX, h: box.size };
+  });
+  const hubPlaced: PlacedBar | null = hub && hubBox ? { node: hub, x: xHub, y: plotY + hubBox.start, w: BAR_PX, h: hubBox.size } : null;
+  const leafPlaced: PlacedBar[] = leaves.map((node, index) => {
+    const box = leafBoxes[index] || { start: 0, size: Math.min(plotH, room) };
+    return { node, x: xLeaf, y: plotY + box.start, w: BAR_PX, h: box.size };
+  });
+  const ribbons: FlowDiagram["ribbons"] = [];
+  if (hubPlaced) {
+    const incoming = packSlices(hubPlaced.y, hubPlaced.h, sourceAmounts);
+    sourcePlaced.forEach((placed, index) => {
+      const slice = incoming[index];
+      if (!slice || placed.h <= 0 || slice.size <= 0) return;
+      ribbons.push({
+        d: bandHorizontal(placed.x + placed.w, placed.y, placed.h, hubPlaced.x, slice.start, slice.size),
+        color: ribbonColor(placed.node, hubPlaced.node, mono),
+      });
+    });
+    const outgoing = packSlices(hubPlaced.y, hubPlaced.h, leafAmounts);
+    leafPlaced.forEach((placed, index) => {
+      const slice = outgoing[index];
+      if (!slice || placed.h <= 0 || slice.size <= 0) return;
+      ribbons.push({
+        d: bandHorizontal(hubPlaced.x + hubPlaced.w, slice.start, slice.size, placed.x, placed.y, placed.h),
+        color: ribbonColor(hubPlaced.node, placed.node, mono),
+      });
+    });
+  }
+  const leftY = besideY(sourcePlaced, measured, EDGE_PX, height - EDGE_PX);
+  const rightY = besideY(leafPlaced, measured, EDGE_PX, height - EDGE_PX);
+  const nodes: FlowDiagramNode[] = [];
+  const leaders: { d: string }[] = [];
+  const pushSource = (placed: PlacedBar) => {
+    const item = measured.get(placed.node.id);
+    if (!item) return;
+    const labelY = leftY.get(placed.node.id) ?? placed.y + (placed.h - item.labelH) / 2;
+    const labelX = clampLabelX(placed.x - 10 - item.labelW, item.labelW, width);
+    if (item.lines.length) addLeader(leaders, placed.x, placed.y + placed.h / 2, labelX + item.labelW, labelY + item.labelH / 2, 10);
+    nodes.push(toDiagramNode(item, placed.x, placed.y, placed.w, placed.h, labelX, labelY, "end", mono));
+  };
+  const pushHub = (placed: PlacedBar) => {
+    const item = measureNode(placed.node, input.labels, input.values, input.currency, "stack");
+    if (!item.lines.length) {
+      nodes.push(toDiagramNode(item, placed.x, placed.y, placed.w, placed.h, EDGE_PX, EDGE_PX, "end", mono));
+      return;
+    }
+    const minX = plotX + BAR_PX + 8;
+    let labelX = placed.x - 12 - item.labelW;
+    if (labelX < minX) labelX = minX;
+    if (labelX + item.labelW > placed.x - 6) labelX = Math.max(minX, placed.x - 6 - item.labelW);
+    labelX = clampLabelX(labelX, item.labelW, width);
+    const labelY = Math.max(EDGE_PX, Math.min(placed.y + (placed.h - item.labelH) / 2, height - EDGE_PX - item.labelH));
+    nodes.push(toDiagramNode(item, placed.x, placed.y, placed.w, placed.h, labelX, labelY, "end", mono, true));
+  };
+  const pushLeaf = (placed: PlacedBar) => {
+    const item = measured.get(placed.node.id);
+    if (!item) return;
+    const labelY = rightY.get(placed.node.id) ?? placed.y + (placed.h - item.labelH) / 2;
+    const labelX = clampLabelX(placed.x + placed.w + 10, item.labelW, width);
+    if (item.lines.length) addLeader(leaders, placed.x + placed.w, placed.y + placed.h / 2, labelX - 10, labelY + item.labelH / 2, 8);
+    nodes.push(toDiagramNode(item, placed.x, placed.y, placed.w, placed.h, labelX, labelY, "start", mono, false, true));
+  };
+  for (const placed of sourcePlaced) pushSource(placed);
+  if (hubPlaced) pushHub(hubPlaced);
+  for (const placed of leafPlaced) pushLeaf(placed);
+  return { width, height, orient: "horizontal", nodes, ribbons, leaders, order: nodes.map((node) => node.id) };
+}
+
+function layoutDown(input: FlowLayoutInput): FlowDiagram {
+  const { sources, hub, leaves, links, width, requested, labels, values, mono } = input;
+  const rows = Math.max(sources.length, leaves.length, 1);
+  const { mode, measured } = measureColumn(input, rows);
+  const block = labels ? (mode === "inline" ? INLINE_PX : values ? LINE_PX * 2 : LINE_PX) : 0;
+  const hubItem = hub ? measured.get(hub.id) : undefined;
+  const plotX = EDGE_PX;
+  const plotW = Math.max(48, width - EDGE_PX * 2);
+  const busiest = Math.max(sources.length, leaves.length, 1);
+  const { room, gap } = columnGeometry(plotW, busiest);
+  const sourceAmounts = sources.map((node) => linkAmount(links, node.id, hub?.id) || node.amountMinor);
+  const leafAmounts = leaves.map((node) => linkAmount(links, hub?.id, node.id) || node.amountMinor);
+  const sourceBoxes = placeColumn(sourceAmounts, plotW, room, gap);
+  const leafBoxes = placeColumn(leafAmounts, plotW, room, gap);
+  const hubBox = hub ? placeColumn([Math.max(hub.amountMinor, 1)], plotW, room, gap)[0] : undefined;
+  const sourceMarks = sources.map((node, index) => {
+    const item = measured.get(node.id);
+    const box = sourceBoxes[index] || { start: 0, size: Math.min(plotW, room) };
+    const labelW = item?.labelW || 0;
+    const x = item?.lines.length ? clampLabelX(plotX + box.start + box.size / 2 - labelW / 2, labelW, width) : EDGE_PX;
+    return { node, box, x, labelW };
+  });
+  const leafMarks = leaves.map((node, index) => {
+    const item = measured.get(node.id);
+    const box = leafBoxes[index] || { start: 0, size: Math.min(plotW, room) };
+    const labelW = item?.labelW || 0;
+    const x = item?.lines.length ? clampLabelX(plotX + box.start + box.size / 2 - labelW / 2, labelW, width) : EDGE_PX;
+    return { node, box, x, labelW };
+  });
+  const sourceBand = labels ? (sources.length > 1 ? block * 2 + 8 : block + 8) : 0;
+  const leafBand = labels ? 12 + Math.max(1, leaves.length) * (block + 6) : 0;
+  const top = EDGE_PX + sourceBand;
+  const bottom = EDGE_PX + leafBand;
+  const minPlotH = BAR_PX * 3 + 88;
+  const preferred = requested || Math.round(Math.min(780, Math.max(460, width * 1.2)));
+  const height = Math.max(requested, preferred, top + bottom + minPlotH);
+  const plotY = top;
+  const plotH = Math.max(minPlotH, height - top - bottom);
+  const gapY = (plotH - BAR_PX * 3) / 2;
+  const ySource = plotY;
+  const yHub = plotY + BAR_PX + gapY;
+  const yLeaf = plotY + (BAR_PX + gapY) * 2;
+  const sourcePlaced: PlacedBar[] = sourceMarks.map((mark) => ({
+    node: mark.node,
+    x: plotX + mark.box.start,
+    y: ySource,
+    w: mark.box.size,
+    h: BAR_PX,
+  }));
+  const hubPlaced: PlacedBar | null = hub && hubBox ? { node: hub, x: plotX + hubBox.start, y: yHub, w: hubBox.size, h: BAR_PX } : null;
+  const leafPlaced: PlacedBar[] = leafMarks.map((mark) => ({
+    node: mark.node,
+    x: plotX + mark.box.start,
+    y: yLeaf,
+    w: mark.box.size,
+    h: BAR_PX,
+  }));
+  const ribbons: FlowDiagram["ribbons"] = [];
+  if (hubPlaced) {
+    const incoming = packSlices(hubPlaced.x, hubPlaced.w, sourceAmounts);
+    sourcePlaced.forEach((placed, index) => {
+      const slice = incoming[index];
+      if (!slice || placed.w <= 0 || slice.size <= 0) return;
+      ribbons.push({
+        d: bandVertical(placed.x, placed.y + placed.h, placed.w, slice.start, hubPlaced.y, slice.size),
+        color: ribbonColor(placed.node, hubPlaced.node, mono),
+      });
+    });
+    const outgoing = packSlices(hubPlaced.x, hubPlaced.w, leafAmounts);
+    leafPlaced.forEach((placed, index) => {
+      const slice = outgoing[index];
+      if (!slice || placed.w <= 0 || slice.size <= 0) return;
+      ribbons.push({
+        d: bandVertical(slice.start, hubPlaced.y + hubPlaced.h, slice.size, placed.x, placed.y, placed.w),
+        color: ribbonColor(hubPlaced.node, placed.node, mono),
+      });
+    });
+  }
+  const sourceAt = arrangeEdge(sourcePlaced, measured, ySource - 8, width, "above");
+  const spend = portraitSpendColumn(leafPlaced, measured, yLeaf + BAR_PX + 10, width, height - EDGE_PX);
+  const nodes: FlowDiagramNode[] = [];
+  const leaders: { d: string }[] = [...spend.leaders];
+  const pushSource = (placed: PlacedBar) => {
+    const item = measured.get(placed.node.id);
+    if (!item) return;
+    const spot = sourceAt.get(placed.node.id);
+    const labelX = spot?.x ?? EDGE_PX;
+    const labelY = spot?.y ?? EDGE_PX;
+    nodes.push(toDiagramNode(item, placed.x, placed.y, placed.w, placed.h, labelX, labelY, "start", mono));
+  };
+  for (const placed of sourcePlaced) pushSource(placed);
+  if (hubPlaced && hubItem) {
+    const labelX = hubItem.lines.length ? clampLabelX(hubPlaced.x + hubPlaced.w / 2 - hubItem.labelW / 2, hubItem.labelW, width) : EDGE_PX;
+    const labelY = hubItem.lines.length ? Math.max(EDGE_PX, hubPlaced.y - hubItem.labelH - 6) : EDGE_PX;
+    nodes.push(toDiagramNode(hubItem, hubPlaced.x, hubPlaced.y, hubPlaced.w, hubPlaced.h, labelX, labelY, "start", mono, hubItem.lines.length > 0));
+  }
+  for (const placed of leafPlaced) {
+    const item = measured.get(placed.node.id);
+    if (!item) continue;
+    const spot = spend.spots.get(placed.node.id);
+    nodes.push(toDiagramNode(item, placed.x, placed.y, placed.w, placed.h, spot?.x ?? EDGE_PX, spot?.y ?? EDGE_PX, "start", mono, false, spend.dotted.has(placed.node.id)));
+  }
+  return { width, height, orient: "vertical", nodes, ribbons, leaders, order: nodes.map((node) => node.id) };
+}
+
+/** Portrait spend labels: wide bars keep a label underneath. The rest form one right-aligned column, top to bottom in bar order. */
+function portraitSpendColumn(
+  placed: PlacedBar[],
+  measured: Map<string, MeasuredNode>,
+  baseY: number,
+  width: number,
+  maxY: number,
+): { spots: Map<string, { x: number; y: number }>; leaders: { d: string }[]; dotted: Set<string> } {
+  const gap = 6;
+  const marks = placed
+    .flatMap((bar) => {
+      const item = measured.get(bar.node.id);
+      if (!item?.lines.length) return [];
+      return [{ id: bar.node.id, nodeX: bar.x, nodeW: bar.w, barBottom: bar.y + bar.h, w: item.labelW, h: item.labelH }];
+    })
+    .sort((a, b) => a.nodeX - b.nodeX || a.id.localeCompare(b.id));
+  const spots = new Map<string, { x: number; y: number }>();
+  const leaders: { d: string }[] = [];
+  const anchored: typeof marks = [];
+  const column: typeof marks = [];
+  let columnOn = false;
+  for (const mark of marks) {
+    if (!columnOn && mark.nodeW >= mark.w + 8) anchored.push(mark);
+    else {
+      columnOn = true;
+      column.push(mark);
+    }
+  }
+  let cursor = EDGE_PX;
+  for (const mark of anchored) {
+    const x = clampLabelX(Math.max(cursor, mark.nodeX + mark.nodeW / 2 - mark.w / 2), mark.w, width);
+    spots.set(mark.id, { x, y: baseY });
+    cursor = x + mark.w + gap;
+  }
+  if (column.length) {
+    const right = width - EDGE_PX;
+    const columnLeft = right - Math.max(...column.map((mark) => mark.w));
+    const anchoredBottom = anchored.length ? baseY + Math.max(...anchored.map((mark) => mark.h)) : baseY;
+    const anchoredHitsColumn = anchored.some((mark) => {
+      const spot = spots.get(mark.id);
+      if (!spot) return false;
+      return spot.x < right && columnLeft < spot.x + mark.w + gap;
+    });
+    let y = anchoredHitsColumn ? anchoredBottom + gap : baseY;
+    const maxW = Math.max(...column.map((mark) => mark.w));
+    const textX = Math.max(EDGE_PX + 16, right - maxW);
+    for (const mark of column) {
+      spots.set(mark.id, { x: textX, y });
+      y += mark.h + gap;
+    }
+    if (y - gap > maxY) {
+      const shift = y - gap - maxY;
+      for (const mark of column) {
+        const spot = spots.get(mark.id);
+        if (spot) spot.y = Math.max(baseY, spot.y - shift);
+      }
+    }
+    const boxes = [...spots.entries()].map(([id, spot]) => {
+      const mark = marks.find((row) => row.id === id);
+      return { id, x: spot.x, y: spot.y, w: mark?.w || 0, h: mark?.h || 0 };
+    });
+    const gutter = Math.min(...column.map((mark) => spots.get(mark.id)?.x ?? right)) - 16;
+    for (const mark of column) {
+      const spot = spots.get(mark.id);
+      if (!spot) continue;
+      const cx = mark.nodeX + mark.nodeW / 2;
+      const midY = spot.y + mark.h / 2;
+      const others = boxes.filter((box) => box.id !== mark.id);
+      const railY = mark.barBottom + 2;
+      const straightClear = cx < gutter && !segmentHitsAny(cx, mark.barBottom, gutter, midY, others);
+      if (straightClear) {
+        leaders.push({ d: `M ${round2(cx)} ${round2(mark.barBottom)} L ${round2(gutter)} ${round2(midY)}` });
+        continue;
+      }
+      leaders.push({ d: `M ${round2(cx)} ${round2(mark.barBottom)} L ${round2(gutter)} ${round2(railY)} L ${round2(gutter)} ${round2(midY)}` });
+    }
+  }
+  return { spots, leaders, dotted: new Set(column.map((mark) => mark.id)) };
+}
+
+function segmentHitsAny(x1: number, y1: number, x2: number, y2: number, boxes: { x: number; y: number; w: number; h: number }[]): boolean {
+  return boxes.some((box) => segmentHitsRect(x1, y1, x2, y2, box.x - 1, box.y - 1, box.x + box.w + 1, box.y + box.h + 1));
+}
+
+function segmentHitsRect(x1: number, y1: number, x2: number, y2: number, left: number, top: number, right: number, bottom: number): boolean {
+  if (x1 >= left && x1 <= right && y1 >= top && y1 <= bottom) return true;
+  if (x2 >= left && x2 <= right && y2 >= top && y2 <= bottom) return true;
+  return (
+    segmentsCross(x1, y1, x2, y2, left, top, right, top) ||
+    segmentsCross(x1, y1, x2, y2, right, top, right, bottom) ||
+    segmentsCross(x1, y1, x2, y2, right, bottom, left, bottom) ||
+    segmentsCross(x1, y1, x2, y2, left, bottom, left, top)
+  );
+}
+
+function segmentsCross(ax: number, ay: number, bx: number, by: number, cx: number, cy: number, dx: number, dy: number): boolean {
+  const cross = (px: number, py: number, qx: number, qy: number, rx: number, ry: number) => (qx - px) * (ry - py) - (qy - py) * (rx - px);
+  const ab = cross(ax, ay, bx, by, cx, cy) * cross(ax, ay, bx, by, dx, dy);
+  const cd = cross(cx, cy, dx, dy, ax, ay) * cross(cx, cy, dx, dy, bx, by);
+  return ab < 0 && cd < 0;
+}
+
+function arrangeEdge(
+  placed: PlacedBar[],
+  measured: Map<string, MeasuredNode>,
+  baseY: number,
+  width: number,
+  direction: "above" | "below",
+): Map<string, { x: number; y: number }> {
+  const gap = 4;
+  const marks = placed
+    .flatMap((bar) => {
+      const item = measured.get(bar.node.id);
+      if (!item?.lines.length) return [];
+      return [{ id: bar.node.id, nodeX: bar.x, nodeW: bar.w, w: item.labelW, h: item.labelH }];
+    })
+    .sort((a, b) => a.nodeX - b.nodeX || a.id.localeCompare(b.id));
+  const rows: { id: string; x: number; y: number; w: number; h: number; nodeX: number; nodeW: number; row: number }[] = [];
+  for (const mark of marks) {
+    const x = clampLabelX(mark.nodeX + mark.nodeW / 2 - mark.w / 2, mark.w, width);
+    let row = 0;
+    while (rows.some((other) => other.row === row && other.x < x + mark.w + 6 && x < other.x + other.w + 6)) row += 1;
+    const y = direction === "below" ? baseY + row * (mark.h + gap) : baseY - mark.h - row * (mark.h + gap);
+    rows.push({ id: mark.id, x, y, w: mark.w, h: mark.h, nodeX: mark.nodeX, nodeW: mark.nodeW, row });
+  }
+  const narrow = rows.filter((item) => item.nodeW < item.w * 0.75);
+  if (narrow.length >= 2) {
+    const maxW = Math.max(...narrow.map((item) => item.w));
+    const clusterRight = Math.max(...narrow.map((item) => item.nodeX + item.nodeW));
+    const columnX = clampLabelX(clusterRight - maxW, maxW, width);
+    narrow.sort((a, b) => a.nodeX - b.nodeX || a.id.localeCompare(b.id));
+    const row0 = rows.filter((item) => !narrow.includes(item));
+    narrow.forEach((item, index) => {
+      item.x = columnX;
+      item.row = index + 1;
+      item.y = direction === "below" ? baseY + index * (item.h + gap) : baseY - item.h - index * (item.h + gap);
+    });
+    let guard = 0;
+    while (
+      guard < 6 &&
+      narrow.some((item) => row0.some((other) => other.x < item.x + item.w + 4 && item.x < other.x + other.w + 4 && other.y < item.y + item.h + 2 && item.y < other.y + other.h + 2))
+    ) {
+      for (const item of narrow) item.y += direction === "below" ? item.h + gap : -(item.h + gap);
+      guard += 1;
+    }
+  }
+  return new Map(rows.map((item) => [item.id, { x: item.x, y: item.y }]));
 }
 
 /**
- * One geometry for a money-flow chart. The same nodes, order, and proportions
- * come back for every container. The caller only scales the drawing.
+ * One Sankey for every container. Node order and value shares stay put.
+ * Width and height only change the scale. Ribbons are cubic bands whose
+ * thickness follows the amount, with a floor so a tiny flow stays visible.
  */
 export function layoutFlowDiagram(input: {
   nodes: FlowNode[];
@@ -1355,138 +1934,37 @@ export function layoutFlowDiagram(input: {
   currency: string;
   spendingLabel?: string;
   mono?: boolean;
+  width?: number;
+  height?: number;
 }): FlowDiagram {
-  const graph = portraitLevels(
-    input.nodes.filter((node) => node.amountMinor > 0),
-    input.currency,
-    input.spendingLabel || "Spending",
-  );
+  const graph = portraitLevels(input.nodes.filter((node) => node.amountMinor > 0), input.currency, input.spendingLabel || "Spending");
   const live = graph.nodes.filter((node) => node.amountMinor > 0);
   const sources = live.filter((node) => node.role === "source").sort(diagramRank);
-  const hub = live.find((node) => node.role === "pool") || live.find((node) => node.role === "hub");
-  const leaves = live.filter((node) => node.role !== "source" && node !== hub).sort(diagramRank);
-  const colorOf = (node: FlowNode) => (input.mono ? "var(--brand)" : node.color || "var(--brand)");
-  const linesOf = (node: FlowNode) => (input.labels ? diagramLines(node, input.currency, input.values) : []);
-  const stackH = (rows: FlowNode[]) => rows.reduce((sum, node) => sum + Math.max(DIAGRAM_LINE, linesOf(node).length * DIAGRAM_LINE) + 6, 0);
-  const vertical = input.orient !== "horizontal";
-  const pad = 8;
-  const bar = 10;
-  const gap = 64;
-  const plotX = DIAGRAM_LABEL + pad;
-  const plotW = DIAGRAM_W - DIAGRAM_LABEL * 2 - pad * 2;
-  const sourceStack = input.labels ? stackH(sources) : bar;
-  const hubStack = input.labels && hub ? Math.max(bar, linesOf(hub).length * DIAGRAM_LINE) : bar;
-  const leafStack = input.labels ? stackH(leaves) : bar;
-  const flowSpan = Math.max(120, sourceStack, leafStack, hubStack);
-  const nodes: FlowDiagramNode[] = [];
-  const ribbons: FlowDiagram["ribbons"] = [];
-  const place = (node: FlowNode, x: number, y: number, w: number, h: number, labelX: number, labelY: number) => {
-    const lines = linesOf(node);
-    const labelH = lines.length * DIAGRAM_LINE;
-    nodes.push({
-      id: node.id,
-      x,
-      y,
-      w: Math.max(3, w),
-      h: Math.max(3, h),
-      color: colorOf(node),
-      label: node.label,
-      lines,
-      labelX,
-      labelY,
-      labelW: DIAGRAM_LABEL - 12,
-      labelH,
-      italic: Boolean(node.italic),
-    });
+  const hub = live.find((node) => node.role === "pool") || live.find((node) => node.role === "hub") || null;
+  const leaves = live.filter((node) => node !== hub && node.role !== "source").sort(diagramRank);
+  const width = Math.max(280, Math.round(input.width || (input.orient === "horizontal" ? 880 : 400)));
+  const requested = input.height && input.height >= 160 ? Math.round(input.height) : 0;
+  const laid = {
+    sources,
+    hub,
+    leaves,
+    links: graph.links,
+    width,
+    requested,
+    labels: input.labels,
+    values: input.values,
+    currency: input.currency,
+    mono: input.mono,
   };
-  if (vertical) {
-    const sourceY = pad + Math.max(0, sourceStack - bar) / 2;
-    const hubY = pad + Math.max(sourceStack, bar) + gap;
-    const leafY = hubY + bar + gap;
-    const hubX = plotX;
-    const hubW = plotW;
-    const sourceSlices = flowSlices(sources.map((node) => node.amountMinor), hubW);
-    const leafSlices = flowSlices(leaves.map((node) => node.amountMinor), hubW);
-    let leftY = pad;
-    sources.forEach((node, index) => {
-      const slice = sourceSlices[index] || { start: 0, extent: hubW };
-      const inset = sources.length > 1 ? 1 : 0;
-      const x = hubX + slice.start + inset;
-      const w = Math.max(3, slice.extent - inset * 2);
-      const lines = linesOf(node);
-      place(node, x, sourceY, w, bar, 6, leftY);
-      leftY += Math.max(DIAGRAM_LINE, lines.length * DIAGRAM_LINE) + 6;
-      if (hub) {
-        ribbons.push({ d: diagramBand(x, sourceY + bar, w, hubX + slice.start + inset, hubY, w, true), color: colorOf(node) });
-      }
-    });
-    if (hub) {
-      place(hub, hubX, hubY, hubW, bar, 6, leftY);
-      leaves.forEach((node, index) => {
-        const slice = leafSlices[index] || { start: 0, extent: hubW };
-        const inset = leaves.length > 1 ? 1 : 0;
-        const x = hubX + slice.start + inset;
-        const w = Math.max(3, slice.extent - inset * 2);
-        ribbons.push({ d: diagramBand(hubX + slice.start + inset, hubY + bar, w, x, leafY, w, true), color: colorOf(node) });
-      });
-    }
-    let rightY = leafY;
-    leaves.forEach((node, index) => {
-      const slice = leafSlices[index] || { start: 0, extent: hubW };
-      const inset = leaves.length > 1 ? 1 : 0;
-      const x = hubX + slice.start + inset;
-      const w = Math.max(3, slice.extent - inset * 2);
-      const lines = linesOf(node);
-      place(node, x, leafY, w, bar, DIAGRAM_W - DIAGRAM_LABEL + 6, rightY);
-      rightY += Math.max(DIAGRAM_LINE, lines.length * DIAGRAM_LINE) + 6;
-    });
-    const height = Math.ceil(Math.max(leafY + bar, leftY, rightY) + pad);
-    return { width: DIAGRAM_W, height, orient: "vertical", nodes, ribbons, order: nodes.map((node) => node.id) };
-  }
-  const plotY = pad;
-  const sourceX = plotX;
-  const leafX = plotX + plotW - bar;
-  const hubX = plotX + (plotW - bar) / 2;
-  const sourceSlices = flowSlices(sources.map((node) => node.amountMinor), flowSpan);
-  const leafSlices = flowSlices(leaves.map((node) => node.amountMinor), flowSpan);
-  let leftY = plotY;
-  sources.forEach((node, index) => {
-    const slice = sourceSlices[index] || { start: 0, extent: flowSpan };
-    const inset = sources.length > 1 ? 1 : 0;
-    const y = plotY + slice.start + inset;
-    const h = Math.max(3, slice.extent - inset * 2);
-    const lines = linesOf(node);
-    place(node, sourceX, y, bar, h, 6, leftY);
-    leftY += Math.max(DIAGRAM_LINE, lines.length * DIAGRAM_LINE) + 6;
-    if (hub) ribbons.push({ d: diagramBand(sourceX + bar, y, h, hubX, plotY + slice.start + inset, h, false), color: colorOf(node) });
-  });
-  if (hub) {
-    place(hub, hubX, plotY, bar, flowSpan, 6, leftY);
-    leaves.forEach((node, index) => {
-      const slice = leafSlices[index] || { start: 0, extent: flowSpan };
-      const inset = leaves.length > 1 ? 1 : 0;
-      const y = plotY + slice.start + inset;
-      const h = Math.max(3, slice.extent - inset * 2);
-      ribbons.push({ d: diagramBand(hubX + bar, plotY + slice.start + inset, h, leafX, y, h, false), color: colorOf(node) });
-    });
-  }
-  let rightY = plotY;
-  leaves.forEach((node, index) => {
-    const slice = leafSlices[index] || { start: 0, extent: flowSpan };
-    const inset = leaves.length > 1 ? 1 : 0;
-    const y = plotY + slice.start + inset;
-    const h = Math.max(3, slice.extent - inset * 2);
-    const lines = linesOf(node);
-    place(node, leafX, y, bar, h, DIAGRAM_W - DIAGRAM_LABEL + 6, rightY);
-    rightY += Math.max(DIAGRAM_LINE, lines.length * DIAGRAM_LINE) + 6;
-  });
-  const height = Math.ceil(Math.max(plotY + flowSpan, leftY, rightY) + pad);
-  return { width: DIAGRAM_W, height, orient: "horizontal", nodes, ribbons, order: nodes.map((node) => node.id) };
+  return input.orient === "horizontal" ? layoutAcross(laid) : layoutDown(laid);
 }
 
-/** Same nodes in the same order, with the same bar ratios. Display scale is not part of the key. */
+/** Same nodes in the same order, with the same value shares. Display scale is not part of the key. */
 export function flowDiagramKey(diagram: FlowDiagram): string {
-  const bars = diagram.nodes.map((node) => `${node.id}:${Math.round(node.w)}x${Math.round(node.h)}@${Math.round(node.x)},${Math.round(node.y)}`).join("|");
+  const horizontal = diagram.orient === "horizontal";
+  const crosses = diagram.nodes.map((node) => (horizontal ? node.h : node.w));
+  const max = Math.max(...crosses, 1);
+  const bars = diagram.nodes.map((node, index) => `${node.id}:${Math.round((crosses[index] / max) * 1000)}`).join("|");
   return `${diagram.orient}:${bars}`;
 }
 
