@@ -649,7 +649,9 @@ footer a { color: var(--text-secondary); }
 .badge-row a {
   display: inline-flex;
   align-items: center;
-  height: 44px;
+  justify-content: center;
+  min-width: 48px;
+  min-height: 48px;
   line-height: 0;
   text-decoration: none;
   opacity: 0.85;
@@ -666,30 +668,20 @@ footer a { color: var(--text-secondary); }
   width: auto;
   height: 44px;
   max-width: 100%;
+  object-fit: contain;
 }
 
 @media (max-width: 640px) {
   .featured { text-align: center; }
 
   .badge-row {
-    display: grid;
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    justify-items: center;
-  }
-
-  .badge-row a {
-    width: 100%;
     justify-content: center;
   }
 
+  .badge-row a,
   .badge-row a:last-child {
-    grid-column: 1 / -1;
-    width: calc(50% - 5px);
-  }
-
-  .badge-row img {
+    width: auto;
     max-width: 100%;
-    object-fit: contain;
   }
 }
 
@@ -757,11 +749,24 @@ body.ph-lock { overflow: hidden; }
   cursor: pointer;
 }
 
+.ph-mark-link {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: fit-content;
+  max-width: 100%;
+  min-width: 48px;
+  min-height: 48px;
+  margin: 0 auto 20px;
+  text-decoration: none;
+}
+
 .ph-mark {
   display: block;
-  width: min(300px, 100%);
+  width: 250px;
+  max-width: 100%;
   height: auto;
-  margin: 0 auto 20px;
+  aspect-ratio: 250 / 54;
 }
 
 .ph-card h2 {
