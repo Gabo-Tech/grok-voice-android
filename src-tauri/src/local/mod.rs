@@ -1,13 +1,14 @@
-//! On-device Talk: Moonshine or a NeMo transducer for speech, a small GGUF chat model,
-//! and Piper or Phonon for the voice. Utterance mode, not full duplex.
+//! On-device Talk: Moonshine, an optional VoxNexus transducer, or a NeMo transducer
+//! for speech, a small GGUF chat model, and Piper or Phonon for the voice.
+//! Utterance mode, not full duplex.
 //! The phone tools stay on `actions::run`.
 
 mod engine;
 mod fit;
 pub use engine::preview_piper;
-pub use fit::{DownloadGate, Fit, download_gate, gate_message};
 #[cfg(target_os = "android")]
 pub(crate) use engine::{notice_sample_rate, set_notice_rate, synthesize_notice};
+pub use fit::{DownloadGate, Fit, download_gate, gate_message};
 mod gguf;
 mod mode;
 mod packs;
@@ -17,13 +18,15 @@ pub mod speech;
 pub mod stack;
 mod turn;
 mod vad;
+pub mod voxnexus;
 mod web;
 
 pub use mode::public_search_enabled;
 #[allow(unused_imports)]
 pub use packs::{
-    PackInfo, PackProgress, apply_fit, delete_pack, download_custom_model, download_pack,
-    import_custom_file, model_dir, pack_label, pack_status, packs_ready, select_model, CUSTOM_LLM,
+    CUSTOM_LLM, PackInfo, PackProgress, apply_fit, delete_pack, download_custom_model,
+    download_pack, download_pack_with_token, import_custom_file, is_hearing_id, model_dir,
+    pack_label, pack_status, packs_ready, select_hearing, select_model,
 };
 
 pub fn active_model_name(root: &std::path::Path) -> String {

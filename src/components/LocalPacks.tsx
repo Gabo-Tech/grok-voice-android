@@ -161,10 +161,11 @@ export function LocalPacks({
   });
   const models = packs.filter((pack) => pack.kind === "llm" || pack.kind === "custom");
   const bulk = packs.filter((pack) => {
+    if (pack.id === "stt-en-voxnexus") return false;
     if (part === "stt") return pack.id.startsWith("stt");
     return pack.kind === "speech" || pack.id === "llm" || (pack.kind === undefined && pack.id !== "llm-custom");
   });
-  const needed = [...speech, ...models.filter((pack) => pack.selected)];
+  const needed = [...speech.filter((pack) => pack.id !== "stt-en-voxnexus"), ...models.filter((pack) => pack.selected)];
   const readyCount = needed.filter((pack) => pack.ready).length;
   const ready = needed.length > 0 && needed.every((pack) => pack.ready);
   const anyReady = bulk.some((pack) => pack.ready);
@@ -209,10 +210,23 @@ export function LocalPacks({
             "Speech to text is Moonshine Base. Choose a language model below. SmolLM2 135M Instruct stays the default until you switch. Spanish speech, German speech, and the Piper voices stay as they are.",
           )}
         </p>
+        <p className="mt-1 text-sm leading-6 text-muted-foreground">
+          {t(
+            "VoxNexus is an optional English-only speech model. Moonshine Base stays in use until you download it and choose it.",
+          )}
+        </p>
       </div>
       <ul className="divide-y divide-border border-y border-border">
         {speech.map((pack) => (
-          <PackRow key={pack.id} pack={pack} progress={progress} busy={busy} onDownload={download} onRemove={remove} />
+          <PackRow
+            key={pack.id}
+            pack={pack}
+            progress={progress}
+            busy={busy}
+            onDownload={download}
+            onRemove={remove}
+            onUse={pack.id === "stt" || pack.id === "stt-en-voxnexus" ? useModel : undefined}
+          />
         ))}
       </ul>
       <div className="flex flex-col gap-2">
@@ -369,7 +383,8 @@ const PREVIEW_PHONE = 8 * 1024 * 1024 * 1024;
 
 export function previewModelPacks(): LocalPack[] {
   const rows: Array<LocalPack & { strength: number }> = [
-    row("stt", "Speech to text", "Moonshine Base English, int8", "speech", 250_807_309, true, false, "", 0, 0),
+    row("stt", "Speech to text", "Moonshine Base English, int8", "speech", 250_807_309, true, true, "", 0, 0),
+    row("stt-en-voxnexus", "VoxNexus English", "Streaming Zipformer2, int8. English only. Powered by VoxNexus.", "speech", 27_305_773, false, false, "voxnexus-asr-community-1.0", 0, 0),
     row("tts", "Voice", "Piper en_US lessac, low", "speech", 67_097_098, true, false, "", 0, 0),
     row("llm", "SmolLM2 135M Instruct", "Q8_0. Smallest chat model. Talk and tools.", "llm", 144_811_360, true, true, "Apache-2.0", 2, 1),
     row("llm-lfm25-350m", "LFM2.5 350M", "Q8_0. Compact Spanish and English chat model for talk and tools.", "llm", 379_217_632, false, false, "LFM1.0", 2, 2),

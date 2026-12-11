@@ -1297,8 +1297,17 @@ pub async fn download_local_pack(
     }
     let hub = app.state::<Arc<Hub>>().inner().clone();
     let dir = crate::local::model_dir(&app).map_err(msg)?;
+    let token = if id == crate::local::voxnexus::ID {
+        app.state::<crate::vault::Vault>()
+            .hf_token(&app.state::<crate::native::NativeBridge>())
+            .map_err(|err| msg(err.to_string()))?
+            .map(|value| value.to_string())
+            .unwrap_or_default()
+    } else {
+        String::new()
+    };
     tokio::task::spawn_blocking(move || {
-        crate::local::download_pack(&dir, &id, |progress| hub.emit("voice://pack", progress))
+        crate::local::download_pack_with_token(&dir, &id, &token, |progress| hub.emit("voice://pack", progress))
     })
     .await
     .map_err(|e| msg(e.to_string()))?
@@ -1538,7 +1547,11 @@ fn use_local_for_talk(app: &AppHandle) {
 pub async fn select_local_model(app: AppHandle, id: String) -> Result<Vec<crate::local::PackInfo>> {
     blocking(app, move |app| {
         let dir = crate::local::model_dir(&app).map_err(msg)?;
-        crate::local::select_model(&dir, &id).map_err(msg)?;
+        if crate::local::is_hearing_id(&id) {
+            crate::local::select_hearing(&dir, &id).map_err(msg)?;
+        } else {
+            crate::local::select_model(&dir, &id).map_err(msg)?;
+        }
         use_local_for_talk(&app);
         annotated_packs(&app)
     })

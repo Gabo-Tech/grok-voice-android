@@ -43,6 +43,8 @@ const EXCLUDED: &[&str] = &[
     "llm-llama32-1b",
     // LFM Open License v1.0 limits commercial use.
     "llm-lfm25-350m",
+    // VoxNexus ASR Community License 1.0. Custom terms, not a free license.
+    "stt-en-voxnexus",
     // CC BY-NC 4.0.
     "phonon-40m-en",
     "phonon-40m-es",
@@ -106,6 +108,8 @@ mod tests {
         assert!(pack.contains("does not offer"), "{pack}");
         let voice = crate::local::download_pack(&root, "tts", |_| {}).unwrap_err();
         assert!(voice.contains("does not offer"), "{voice}");
+        let hearing = crate::local::download_pack(&root, "stt-en-voxnexus", |_| {}).unwrap_err();
+        assert!(hearing.contains("does not offer"), "{hearing}");
         let _ = std::fs::remove_dir_all(&root);
     }
 }

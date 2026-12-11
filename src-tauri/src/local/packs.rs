@@ -58,6 +58,7 @@ pub const CUSTOM_LLM: &str = "llm-custom";
 const CUSTOM_FILE: &str = "model.gguf";
 const CUSTOM_META: &str = "meta.json";
 const SELECTED_FILE: &str = "selected-llm.txt";
+const SELECTED_STT: &str = "selected-stt.txt";
 const INCOMING_FILE: &str = "incoming.gguf";
 /// A phone chat GGUF. Larger files are refused before they fill storage.
 pub const CUSTOM_MAX_BYTES: u64 = 2 * 1024 * 1024 * 1024;
@@ -382,6 +383,14 @@ pub fn model_paths(root: &Path) -> ModelPaths {
 }
 
 pub fn model_paths_for(root: &Path, lang: &str) -> ModelPaths {
+    let mut paths = base_model_paths(root, lang);
+    if !matches!(lang, "de" | "es") && selected_hearing(root) == crate::local::voxnexus::ID {
+        crate::local::voxnexus::apply_paths(&mut paths, root);
+    }
+    paths
+}
+
+fn base_model_paths(root: &Path, lang: &str) -> ModelPaths {
     let llm = active_model(root).path;
     if lang == "de" {
         let stt = root
@@ -437,6 +446,7 @@ pub fn model_paths_for(root: &Path, lang: &str) -> ModelPaths {
 
 pub fn pack_status(root: &Path) -> Vec<PackInfo> {
     let selected = selected_id(root);
+    let hearing = selected_hearing(root);
     let mut packs: Vec<PackInfo> = PACKS
         .iter()
         .filter(|spec| crate::fdroid::asset_allowed(spec.id))
@@ -449,7 +459,8 @@ pub fn pack_status(root: &Path) -> Vec<PackInfo> {
             ready: pack_ready(root, spec.id),
             note: pack_note(root, spec.id),
             kind: spec.kind.into(),
-            selected: spec.kind == "llm" && spec.id == selected,
+            selected: (spec.kind == "llm" && spec.id == selected)
+                || (spec.id == "stt" && hearing == "stt"),
             license: pack_license(spec.id).into(),
             min_ram_gb: pack_floor(spec.id).0,
             strength: pack_floor(spec.id).1,
@@ -458,6 +469,17 @@ pub fn pack_status(root: &Path) -> Vec<PackInfo> {
             gate: "allow".into(),
         })
         .collect();
+    if crate::fdroid::asset_allowed(crate::local::voxnexus::ID) {
+        let at = packs
+            .iter()
+            .position(|pack| pack.id == "stt")
+            .map(|index| index + 1)
+            .unwrap_or(packs.len());
+        packs.insert(
+            at,
+            crate::local::voxnexus::pack_info(root, hearing == crate::local::voxnexus::ID),
+        );
+    }
     for model in super::phonon::MODELS {
         if !crate::fdroid::asset_allowed(model.id) || !crate::fdroid::license_allowed(model.license)
         {
@@ -543,6 +565,41 @@ pub fn active_model(root: &Path) -> ActiveModel {
     }
 }
 
+pub fn is_hearing_id(id: &str) -> bool {
+    id == "stt" || id == crate::local::voxnexus::ID
+}
+
+/// English speech model. `stt` is Moonshine. VoxNexus is used only after it is
+/// downloaded and chosen. Spanish and German packs are chosen by the hearing language.
+pub fn select_hearing(root: &Path, id: &str) -> Result<(), String> {
+    if !is_hearing_id(id) {
+        return Err(format!("unknown speech model {id}"));
+    }
+    if !crate::fdroid::asset_allowed(id) {
+        return Err(crate::fdroid::REFUSAL.into());
+    }
+    if !pack_ready(root, id) {
+        return Err("Download this model before Talk can use it.".into());
+    }
+    fs::write(root.join(SELECTED_STT), id).map_err(|err| err.to_string())?;
+    Ok(())
+}
+
+fn selected_hearing(root: &Path) -> String {
+    let Ok(raw) = fs::read_to_string(root.join(SELECTED_STT)) else {
+        return "stt".into();
+    };
+    let id = raw.trim();
+    if id == crate::local::voxnexus::ID
+        && crate::fdroid::asset_allowed(id)
+        && crate::local::voxnexus::ready(root)
+    {
+        id.to_string()
+    } else {
+        "stt".into()
+    }
+}
+
 pub fn select_model(root: &Path, id: &str) -> Result<(), String> {
     if !known_llm(id) {
         return Err(format!("unknown language model {id}"));
@@ -593,6 +650,7 @@ fn pack_ready(root: &Path, id: &str) -> bool {
                 && file_ok(&spanish.joiner)
                 && file_ok(&spanish.stt_tokens)
         }
+        crate::local::voxnexus::ID => crate::local::voxnexus::ready(root),
         "tts-es" => {
             file_ok(&spanish.tts_model) && file_ok(&spanish.tts_tokens) && dir_ok(&spanish.tts_data)
         }
@@ -603,7 +661,7 @@ fn pack_ready(root: &Path, id: &str) -> bool {
 /// Speech paths must not follow the selected language model. `pack_ready` calls
 /// this while deciding whether that model exists.
 fn speech_paths(root: &Path, lang: &str) -> ModelPaths {
-    let mut paths = model_paths_for(root, lang);
+    let mut paths = base_model_paths(root, lang);
     paths.llm = root.join(DEFAULT_LLM).join(LLM_FILE);
     paths
 }
@@ -711,8 +769,25 @@ pub fn write_min_talk(root: &Path, _lang: &str) {
 pub fn download_pack(
     root: &Path,
     id: &str,
+    progress: impl FnMut(PackProgress),
+) -> Result<(), String> {
+    download_pack_with_token(root, id, "", progress)
+}
+
+pub fn download_pack_with_token(
+    root: &Path,
+    id: &str,
+    token: &str,
     mut progress: impl FnMut(PackProgress),
 ) -> Result<(), String> {
+    if id == crate::local::voxnexus::ID {
+        if BUSY.swap(true, Ordering::AcqRel) {
+            return Err("A pack download is already running.".into());
+        }
+        let result = crate::local::voxnexus::download(root, token, &mut progress);
+        BUSY.store(false, Ordering::Release);
+        return result;
+    }
     let spec = PACKS
         .iter()
         .find(|spec| spec.id == id)
@@ -814,6 +889,13 @@ fn download_locked(
 }
 
 pub fn delete_pack(root: &Path, id: &str) -> Result<(), String> {
+    if id == crate::local::voxnexus::ID {
+        crate::local::voxnexus::delete(root)?;
+        if selected_hearing(root) == id || read_hearing_choice(root) == id {
+            let _ = fs::write(root.join(SELECTED_STT), "stt");
+        }
+        return Ok(());
+    }
     if id != CUSTOM_LLM && spec_by_id(id).is_none() {
         return Err(format!("unknown pack {id}"));
     }
@@ -824,7 +906,18 @@ pub fn delete_pack(root: &Path, id: &str) -> Result<(), String> {
     if selected_id(root) == id {
         let _ = fs::write(root.join(SELECTED_FILE), DEFAULT_LLM);
     }
+    if id == "stt" && read_hearing_choice(root) == "stt" {
+        let _ = fs::write(root.join(SELECTED_STT), "stt");
+    }
     Ok(())
+}
+
+fn read_hearing_choice(root: &Path) -> String {
+    fs::read_to_string(root.join(SELECTED_STT))
+        .ok()
+        .map(|raw| raw.trim().to_string())
+        .filter(|id| is_hearing_id(id))
+        .unwrap_or_else(|| "stt".into())
 }
 
 pub fn import_custom_file(root: &Path, src: &Path, name: &str, family: &str) -> Result<(), String> {
@@ -1380,7 +1473,10 @@ mod tests {
                 .iter()
                 .filter(|pack| {
                     pack.kind == "speech"
-                        && !matches!(pack.id.as_str(), "stt-de" | "tts-de" | "stt-es" | "tts-es")
+                        && !matches!(
+                            pack.id.as_str(),
+                            "stt-de" | "tts-de" | "stt-es" | "tts-es" | "stt-en-voxnexus"
+                        )
                 })
                 .all(|pack| pack.ready)
         );
@@ -1485,11 +1581,13 @@ mod tests {
                 .download_bytes,
             67_184_952
         );
-        assert_eq!(status[0].download_bytes, 250_807_309);
-        assert_eq!(status[1].download_bytes, 144_811_360);
-        assert!(status[1].label.contains("135M"));
-        assert!(status[1].detail.contains("Q8_0"));
-        assert!(status[0].detail.contains("Base"));
+        let moonshine = status.iter().find(|pack| pack.id == "stt").unwrap();
+        let brain = status.iter().find(|pack| pack.id == "llm").unwrap();
+        assert_eq!(moonshine.download_bytes, 250_807_309);
+        assert_eq!(brain.download_bytes, 144_811_360);
+        assert!(brain.label.contains("135M"));
+        assert!(brain.detail.contains("Q8_0"));
+        assert!(moonshine.detail.contains("Base"));
         assert!(status.iter().all(|pack| pack.note.is_empty()));
         assert!(
             status
@@ -1776,6 +1874,10 @@ mod tests {
             "Speech to text is Moonshine Base. Choose a language model below. SmolLM2 135M Instruct stays the default until you switch. Spanish speech, German speech, and the Piper voices stay as they are.",
             "Spanish on-device speech is not downloaded. English Moonshine Base does not understand Spanish. Download the Spanish packs in Settings.",
             "could not load the speech model",
+            "VoxNexus English",
+            "Streaming Zipformer2, int8. English only. Powered by VoxNexus.",
+            "VoxNexus is an optional English-only speech model. Moonshine Base stays in use until you download it and choose it.",
+            "This model needs a Hugging Face token. Accept its license on the model page, then save the token in Settings.",
         ] {
             assert!(
                 i18n.matches(english).count() >= 4,
@@ -2042,5 +2144,100 @@ mod tests {
             "The checksum must be a SHA-256 hex string."
         );
         let _ = fs::remove_dir_all(&root);
+    }
+
+    #[test]
+    fn voxnexus_is_optional_and_english_only_when_selected() {
+        let root = std::env::temp_dir().join(format!("gv-vox-{}", std::process::id()));
+        let _ = fs::remove_dir_all(&root);
+        fs::create_dir_all(&root).unwrap();
+        assert_eq!(model_paths_for(&root, "en").asr, "moonshine");
+        assert_eq!(model_paths_for(&root, "es").asr, "transducer");
+        let missing = select_hearing(&root, crate::local::voxnexus::ID).unwrap_err();
+        if crate::fdroid::enabled() {
+            assert!(missing.contains("does not offer"), "{missing}");
+            assert!(
+                pack_status(&root)
+                    .iter()
+                    .all(|pack| pack.id != crate::local::voxnexus::ID)
+            );
+            let refused = download_pack(&root, crate::local::voxnexus::ID, |_| {}).unwrap_err();
+            assert!(refused.contains("does not offer"), "{refused}");
+            let _ = fs::remove_dir_all(&root);
+            return;
+        }
+        assert!(missing.contains("Download this model"), "{missing}");
+        let listed = pack_status(&root)
+            .into_iter()
+            .find(|pack| pack.id == crate::local::voxnexus::ID)
+            .unwrap();
+        assert!(!listed.ready);
+        assert!(!listed.selected);
+        assert_eq!(listed.license, crate::local::voxnexus::LICENSE);
+        assert_eq!(
+            listed.download_bytes,
+            crate::local::voxnexus::download_bytes()
+        );
+        assert!(listed.detail.contains("English only"));
+        assert!(
+            pack_status(&root)
+                .iter()
+                .any(|pack| pack.id == "stt" && pack.selected)
+        );
+        let token = download_pack(&root, crate::local::voxnexus::ID, |_| {}).unwrap_err();
+        assert!(token.contains("Hugging Face token"), "{token}");
+        install_voxnexus_placeholder(&root);
+        assert!(pack_ready(&root, crate::local::voxnexus::ID));
+        assert_eq!(model_paths_for(&root, "en").asr, "moonshine");
+        select_hearing(&root, crate::local::voxnexus::ID).unwrap();
+        let paths = model_paths_for(&root, "en");
+        assert_eq!(paths.asr, "online");
+        assert!(paths.encoder.ends_with("stt-en-voxnexus/encoder.onnx"));
+        assert!(paths.uncached.ends_with("decoder.onnx"));
+        assert!(paths.joiner.ends_with("joiner.onnx"));
+        assert!(paths.stt_tokens.ends_with("tokens.txt"));
+        assert_eq!(model_paths_for(&root, "de").asr, "transducer");
+        assert_eq!(model_paths_for(&root, "es").asr, "transducer");
+        assert!(
+            pack_status(&root)
+                .iter()
+                .any(|pack| pack.id == crate::local::voxnexus::ID && pack.selected && pack.ready)
+        );
+        assert!(
+            pack_status(&root)
+                .iter()
+                .any(|pack| pack.id == "stt" && !pack.selected)
+        );
+        delete_pack(&root, crate::local::voxnexus::ID).unwrap();
+        assert_eq!(model_paths_for(&root, "en").asr, "moonshine");
+        assert!(
+            pack_status(&root)
+                .iter()
+                .any(|pack| pack.id == "stt" && pack.selected && !pack.ready)
+        );
+        let _ = fs::remove_dir_all(&root);
+    }
+
+    fn install_voxnexus_placeholder(root: &Path) {
+        let folder = root.join(crate::local::voxnexus::ID);
+        fs::create_dir_all(&folder).unwrap();
+        let files = [
+            ("encoder.onnx", 26_217_513u64),
+            ("decoder.onnx", 671_761),
+            ("joiner.onnx", 391_513),
+            ("tokens.txt", 7_874),
+            ("NOTICE", 1_017),
+        ];
+        for (name, len) in files {
+            fs::File::create(folder.join(name))
+                .unwrap()
+                .set_len(len)
+                .unwrap();
+        }
+        fs::write(
+            folder.join("LICENSE"),
+            include_str!("../../../docs/licenses/voxnexus-asr-community-1.0.txt"),
+        )
+        .unwrap();
     }
 }

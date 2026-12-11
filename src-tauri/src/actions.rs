@@ -1619,7 +1619,12 @@ fn apply_settings(app: &AppHandle, args: &Value) -> Result<Value, String> {
     }
     if let Some(id) = edit.local_model.clone() {
         if let Ok(dir) = crate::local::model_dir(app) {
-            if let Err(err) = crate::local::select_model(&dir, &id) {
+            let selected = if crate::local::is_hearing_id(&id) {
+                crate::local::select_hearing(&dir, &id)
+            } else {
+                crate::local::select_model(&dir, &id)
+            };
+            if let Err(err) = selected {
                 return Err(err);
             }
         }

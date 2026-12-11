@@ -637,6 +637,15 @@ mod tests {
         assert!(text.contains("\"openaiVoice\":\"coral\""));
         let qwen = edit_settings(&store.get(), &json!({"modelChoice": "use Qwen 2B"})).unwrap();
         assert_eq!(qwen.local_model.as_deref(), Some("llm-qwen35-2b"));
+        let moonshine =
+            edit_settings(&store.get(), &json!({"modelChoice": "use Moonshine"})).unwrap();
+        assert_eq!(moonshine.local_model.as_deref(), Some("stt"));
+        let vox = edit_settings(&store.get(), &json!({"modelChoice": "use VoxNexus"}));
+        if crate::fdroid::enabled() {
+            assert!(vox.is_err());
+        } else {
+            assert_eq!(vox.unwrap().local_model.as_deref(), Some("stt-en-voxnexus"));
+        }
         assert_eq!(qwen.focus_provider.as_deref(), Some("local"));
         assert!(qwen.settings.unwrap().prefer_local_on_wake);
         let onemin = edit_settings(
@@ -1246,6 +1255,8 @@ pub fn canonical_local_model(raw: &str) -> Option<String> {
             | "llm-qwen35-2b"
             | "llm-qwen35-4b"
             | "llm-gemma4-e2b"
+            | "stt"
+            | "stt-en-voxnexus"
     ) {
         return crate::fdroid::asset_allowed(trimmed).then(|| trimmed.to_string());
     }
@@ -1285,6 +1296,12 @@ fn published_local(id: &'static str) -> Option<&'static str> {
 }
 
 fn local_phrase(folded: &str) -> Option<&'static str> {
+    if folded.contains("voxnexus") {
+        return published_local("stt-en-voxnexus");
+    }
+    if folded.contains("moonshine") {
+        return Some("stt");
+    }
     if folded.contains("atomic")
         || (folded.contains("qwen") && (folded.contains("4b") || folded.contains("4 b")))
     {

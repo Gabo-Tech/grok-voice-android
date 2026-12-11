@@ -101,8 +101,9 @@ export function VoiceHome({
   const primary = first?.provider ?? "local";
   const speech = settings.localSpeech || "en";
   const engine = pairValue(settings.speechEngines, speech, "auto");
-  const hearingHow = speech === "es" || speech === "de" ? "NeMo" : "Moonshine";
-  const brainName = packs.find((pack) => pack.selected)?.label || "SmolLM2";
+  const voxnexus = speech !== "es" && speech !== "de" && packs.some((pack) => pack.id === "stt-en-voxnexus" && pack.selected && pack.ready);
+  const hearingHow = speech === "es" || speech === "de" ? "NeMo" : voxnexus ? "VoxNexus" : "Moonshine";
+  const brainName = packs.find((pack) => (pack.kind === "llm" || pack.kind === "custom") && pack.selected)?.label || "SmolLM2";
   const voiceName =
     primary === "openai"
       ? voiceLabel(settings.openaiVoice || "marin")
