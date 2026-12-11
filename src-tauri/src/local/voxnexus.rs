@@ -201,7 +201,7 @@ fn download_one(
         .map_err(|err| err.to_string())?;
     let mut response = client
         .get(url)
-        .header("user-agent", "GrokVoice/0.1.75")
+        .header("user-agent", "GrokVoice/0.1.76")
         .header("authorization", format!("Bearer {token}"))
         .send()
         .map_err(|err| format!("download failed: {err}"))?;
