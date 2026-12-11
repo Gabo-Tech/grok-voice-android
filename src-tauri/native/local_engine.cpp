@@ -31,6 +31,7 @@ static char *gv_dup(const char *text) {
 
 struct GvAsr {
     const SherpaOnnxOfflineRecognizer *recognizer;
+    const SherpaOnnxOnlineRecognizer *online;
     char *preprocess;
     char *encoder;
     char *uncached;
@@ -149,9 +150,60 @@ GvAsr *gv_asr_load_transducer(
     return asr;
 }
 
+GvAsr *gv_asr_load_online(
+    const char *encoder,
+    const char *decoder,
+    const char *joiner,
+    const char *tokens,
+    int threads,
+    char *err,
+    int err_len) {
+    GvAsr *asr = (GvAsr *)calloc(1, sizeof(GvAsr));
+    if (!asr) {
+        gv_set_err(err, err_len, "out of memory");
+        return NULL;
+    }
+    asr->encoder = gv_dup(encoder);
+    asr->uncached = gv_dup(decoder);
+    asr->cached = gv_dup(joiner);
+    asr->tokens = gv_dup(tokens);
+    asr->preprocess = gv_dup("");
+    if (!asr->encoder || !asr->uncached || !asr->cached || !asr->tokens || !asr->preprocess) {
+        gv_asr_free(asr);
+        gv_set_err(err, err_len, "out of memory");
+        return NULL;
+    }
+
+    SherpaOnnxOnlineRecognizerConfig config;
+    memset(&config, 0, sizeof(config));
+    config.feat_config.sample_rate = 16000;
+    config.feat_config.feature_dim = 80;
+    config.model_config.transducer.encoder = asr->encoder;
+    config.model_config.transducer.decoder = asr->uncached;
+    config.model_config.transducer.joiner = asr->cached;
+    config.model_config.tokens = asr->tokens;
+    config.model_config.provider = "cpu";
+    config.model_config.model_type = "zipformer2";
+    config.model_config.num_threads = threads > 0 ? threads : 2;
+    config.decoding_method = "modified_beam_search";
+    config.max_active_paths = 4;
+    config.blank_penalty = 0.0f;
+
+    asr->online = SherpaOnnxCreateOnlineRecognizer(&config);
+    if (!asr->online) {
+        gv_asr_free(asr);
+        gv_set_err(err, err_len, "could not load the speech model");
+        return NULL;
+    }
+    return asr;
+}
+
 void gv_asr_free(GvAsr *asr) {
     if (!asr) {
         return;
+    }
+    if (asr->online) {
+        SherpaOnnxDestroyOnlineRecognizer(asr->online);
     }
     if (asr->recognizer) {
         SherpaOnnxDestroyOfflineRecognizer(asr->recognizer);
@@ -164,6 +216,48 @@ void gv_asr_free(GvAsr *asr) {
     free(asr);
 }
 
+static int gv_asr_transcribe_online(
+    GvAsr *asr,
+    const float *samples,
+    int n,
+    int sample_rate,
+    char *out,
+    int out_len,
+    char *err,
+    int err_len) {
+    const SherpaOnnxOnlineStream *stream = SherpaOnnxCreateOnlineStream(asr->online);
+    if (!stream) {
+        gv_set_err(err, err_len, "could not start speech recognition");
+        return -1;
+    }
+    int rate = sample_rate > 0 ? sample_rate : 16000;
+    SherpaOnnxOnlineStreamAcceptWaveform(stream, rate, samples, n);
+    /* The streaming graph holds the last words until 1.5 s of silence arrives. */
+    int silence_n = rate + rate / 2;
+    float *silence = (float *)calloc((size_t)silence_n, sizeof(float));
+    if (!silence) {
+        SherpaOnnxDestroyOnlineStream(stream);
+        gv_set_err(err, err_len, "out of memory");
+        return -1;
+    }
+    SherpaOnnxOnlineStreamAcceptWaveform(stream, rate, silence, silence_n);
+    free(silence);
+    SherpaOnnxOnlineStreamInputFinished(stream);
+    while (SherpaOnnxIsOnlineStreamReady(asr->online, stream)) {
+        SherpaOnnxDecodeOnlineStream(asr->online, stream);
+    }
+    const SherpaOnnxOnlineRecognizerResult *result = SherpaOnnxGetOnlineStreamResult(asr->online, stream);
+    out[0] = '\0';
+    if (result && result->text) {
+        snprintf(out, (size_t)out_len, "%s", result->text);
+    }
+    if (result) {
+        SherpaOnnxDestroyOnlineRecognizerResult(result);
+    }
+    SherpaOnnxDestroyOnlineStream(stream);
+    return 0;
+}
+
 int gv_asr_transcribe(
     GvAsr *asr,
     const float *samples,
@@ -173,9 +267,12 @@ int gv_asr_transcribe(
     int out_len,
     char *err,
     int err_len) {
-    if (!asr || !asr->recognizer || !samples || n <= 0 || !out || out_len <= 1) {
+    if (!asr || (!asr->recognizer && !asr->online) || !samples || n <= 0 || !out || out_len <= 1) {
         gv_set_err(err, err_len, "speech recognizer is not loaded");
         return -1;
+    }
+    if (asr->online) {
+        return gv_asr_transcribe_online(asr, samples, n, sample_rate, out, out_len, err, err_len);
     }
     const SherpaOnnxOfflineStream *stream = SherpaOnnxCreateOfflineStream(asr->recognizer);
     if (!stream) {

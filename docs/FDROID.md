@@ -78,6 +78,7 @@ No model weights are inside the APK, in either flavor. Optional packs are downlo
 | `llm-llama32-1b` | Llama 3.2 Community License | Not a free license. |
 | `llm-lfm25-350m` | LFM Open License v1.0 | Commercial use is limited. |
 | `phonon-40m-en`, `phonon-40m-es`, `phonon-40m-de`, `phonon-40m-pt`, `phonon-40m-fr`, `phonon-40m-multilingual` | CC BY-NC 4.0 | Non-commercial. |
+| `stt-en-voxnexus` (VoxNexus English) | voxnexus-asr-community-1.0 | Custom license. Commercial use needs registration. Not a free license. |
 
 Still offered, and still downloaded only when the person asks:
 
@@ -88,7 +89,7 @@ Still offered, and still downloaded only when the person asks:
 - Piper `es_ES-davefx-medium` and `de_DE-thorsten-low`. The voice datasets are CC0.
 - A `.gguf` the person already has. The catalog does not name a non-free file for that slot.
 
-English offline talk uses Moonshine, SmolLM2, and Phonon 31m. Spanish and German can use the NeMo packs and Piper. Portuguese and Valencian use the Android voice. The 40m Phonon models are not offered.
+English offline talk uses Moonshine, SmolLM2, and Phonon 31m. Spanish and German can use the NeMo packs and Piper. Portuguese and Valencian use the Android voice. The 40m Phonon models are not offered. VoxNexus English is not offered.
 
 ## Anti-features
 

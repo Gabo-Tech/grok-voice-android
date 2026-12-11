@@ -28,6 +28,15 @@ GvAsr *gv_asr_load_transducer(
     int threads,
     char *err,
     int err_len);
+/* Streaming Zipformer2. modified_beam_search, 4 paths, blank penalty 0. */
+GvAsr *gv_asr_load_online(
+    const char *encoder,
+    const char *decoder,
+    const char *joiner,
+    const char *tokens,
+    int threads,
+    char *err,
+    int err_len);
 void gv_asr_free(GvAsr *asr);
 int gv_asr_transcribe(
     GvAsr *asr,

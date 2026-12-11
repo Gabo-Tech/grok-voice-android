@@ -91,6 +91,15 @@ mod ffi {
     use std::os::raw::{c_char, c_int};
 
     unsafe extern "C" {
+        pub fn gv_asr_load_online(
+            encoder: *const c_char,
+            decoder: *const c_char,
+            joiner: *const c_char,
+            tokens: *const c_char,
+            threads: c_int,
+            err: *mut c_char,
+            err_len: c_int,
+        ) -> *mut ();
         pub fn gv_asr_load_transducer(
             encoder: *const c_char,
             decoder: *const c_char,
@@ -170,7 +179,21 @@ impl Native {
         let encoder = c_path(&paths.encoder)?;
         let tokens = c_path(&paths.stt_tokens)?;
         let mut err = err_buf();
-        let asr = if paths.asr == "transducer" {
+        let asr = if paths.asr == "online" {
+            let decoder = c_path(&paths.uncached)?;
+            let joiner = c_path(&paths.joiner)?;
+            unsafe {
+                gv_asr_load_online(
+                    encoder.as_ptr(),
+                    decoder.as_ptr(),
+                    joiner.as_ptr(),
+                    tokens.as_ptr(),
+                    threads,
+                    err.as_mut_ptr(),
+                    err.len() as c_int,
+                )
+            }
+        } else if paths.asr == "transducer" {
             let decoder = c_path(&paths.uncached)?;
             let joiner = c_path(&paths.joiner)?;
             unsafe {
@@ -541,6 +564,9 @@ mod tests {
         assert!(src.contains("llama_n_ctx"));
         assert!(src.contains("modified_beam_search"));
         assert!(src.contains("max_active_paths = 4"));
+        assert!(src.contains("blank_penalty = 0.0f"));
+        assert!(src.contains("model_type = \"zipformer2\""));
+        assert!(src.contains("SherpaOnnxCreateOnlineRecognizer"));
         assert!(src.contains("cp.n_batch = 256"));
         assert!(src.contains("greedy_search"));
         let build = include_str!("../../build.rs");

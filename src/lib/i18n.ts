@@ -169,6 +169,16 @@ const catalogs: Record<Exclude<LocaleId, "en">, Record<string, string>> = {
     "Replaces the previous pack. Download it again.": "Sustituye al paquete anterior. Descárgalo otra vez.",
     "Speech to text is Moonshine Base. Choose a language model below. SmolLM2 135M Instruct stays the default until you switch. Spanish speech, German speech, and the Piper voices stay as they are.":
       "La voz a texto es Moonshine Base. Elige un modelo de lenguaje abajo. SmolLM2 135M Instruct sigue siendo el predeterminado hasta que cambies. El español, el alemán y las voces Piper siguen igual.",
+    "VoxNexus is an optional English-only speech model. Moonshine Base stays in use until you download it and choose it.":
+      "VoxNexus es un modelo de voz opcional solo en inglés. Moonshine Base sigue en uso hasta que lo descargues y lo elijas.",
+    "VoxNexus English": "VoxNexus inglés",
+    "Streaming Zipformer2, int8. English only. Powered by VoxNexus.":
+      "Zipformer2 en streaming, int8. Solo inglés. Powered by VoxNexus.",
+    "This model needs a Hugging Face token. Accept its license on the model page, then save the token in Settings.":
+      "Este modelo necesita un token de Hugging Face. Acepta su licencia en la página del modelo y guarda el token en Ajustes.",
+    "Hugging Face refused this model. Accept the license on its page and check the token.":
+      "Hugging Face ha rechazado este modelo. Acepta la licencia en su página y revisa el token.",
+    VoxNexus: "VoxNexus",
     "Language models": "Modelos de lenguaje",
     "Nothing new downloads until you tap Download. Talk loads the chosen file into memory, so a larger model needs more free storage and about that much free memory besides speech and voice.":
       "No se descarga nada nuevo hasta que tocas Descargar. Talk carga el archivo elegido en memoria, así que un modelo más grande necesita más espacio libre y aproximadamente esa memoria libre además del habla y la voz.",
@@ -1531,6 +1541,16 @@ const catalogs: Record<Exclude<LocaleId, "en">, Record<string, string>> = {
     "Replaces the previous pack. Download it again.": "Ersetzt das bisherige Paket. Lade es erneut herunter.",
     "Speech to text is Moonshine Base. Choose a language model below. SmolLM2 135M Instruct stays the default until you switch. Spanish speech, German speech, and the Piper voices stay as they are.":
       "Sprache zu Text ist Moonshine Base. Wähle unten ein Sprachmodell. SmolLM2 135M Instruct bleibt die Vorgabe, bis du wechselst. Spanisch, Deutsch und die Piper-Stimmen bleiben gleich.",
+    "VoxNexus is an optional English-only speech model. Moonshine Base stays in use until you download it and choose it.":
+      "VoxNexus ist ein optionales Sprachmodell nur für Englisch. Moonshine Base bleibt in Gebrauch, bis du es herunterlädst und auswählst.",
+    "VoxNexus English": "VoxNexus Englisch",
+    "Streaming Zipformer2, int8. English only. Powered by VoxNexus.":
+      "Streaming-Zipformer2, int8. Nur Englisch. Powered by VoxNexus.",
+    "This model needs a Hugging Face token. Accept its license on the model page, then save the token in Settings.":
+      "Dieses Modell braucht ein Hugging-Face-Token. Nimm die Lizenz auf der Modellseite an und speichere das Token in den Einstellungen.",
+    "Hugging Face refused this model. Accept the license on its page and check the token.":
+      "Hugging Face hat dieses Modell abgelehnt. Nimm die Lizenz auf der Seite an und prüfe das Token.",
+    VoxNexus: "VoxNexus",
     "Language models": "Sprachmodelle",
     "Nothing new downloads until you tap Download. Talk loads the chosen file into memory, so a larger model needs more free storage and about that much free memory besides speech and voice.":
       "Es wird nichts Neues geladen, bis du auf Herunterladen tippst. Sprechen lädt die gewählte Datei in den Speicher, ein größeres Modell braucht also mehr freien Speicherplatz und etwa so viel freien Arbeitsspeicher neben Sprache und Stimme.",
@@ -2893,6 +2913,16 @@ const catalogs: Record<Exclude<LocaleId, "en">, Record<string, string>> = {
     "Replaces the previous pack. Download it again.": "Substitui o pacote anterior. Baixe de novo.",
     "Speech to text is Moonshine Base. Choose a language model below. SmolLM2 135M Instruct stays the default until you switch. Spanish speech, German speech, and the Piper voices stay as they are.":
       "A fala para texto é Moonshine Base. Escolha um modelo de linguagem abaixo. SmolLM2 135M Instruct continua o padrão até você trocar. O espanhol, o alemão e as vozes Piper continuam iguais.",
+    "VoxNexus is an optional English-only speech model. Moonshine Base stays in use until you download it and choose it.":
+      "VoxNexus é um modelo de fala opcional só em inglês. Moonshine Base continua em uso até você baixar e escolher.",
+    "VoxNexus English": "VoxNexus inglês",
+    "Streaming Zipformer2, int8. English only. Powered by VoxNexus.":
+      "Zipformer2 em streaming, int8. Só inglês. Powered by VoxNexus.",
+    "This model needs a Hugging Face token. Accept its license on the model page, then save the token in Settings.":
+      "Este modelo precisa de um token do Hugging Face. Aceite a licença na página do modelo e salve o token em Ajustes.",
+    "Hugging Face refused this model. Accept the license on its page and check the token.":
+      "O Hugging Face recusou este modelo. Aceite a licença na página e confira o token.",
+    VoxNexus: "VoxNexus",
     "Language models": "Modelos de linguagem",
     "Nothing new downloads until you tap Download. Talk loads the chosen file into memory, so a larger model needs more free storage and about that much free memory besides speech and voice.":
       "Nada novo é baixado até você tocar em Baixar. Falar carrega o arquivo escolhido na memória, então um modelo maior precisa de mais espaço livre e cerca dessa memória livre além da fala e da voz.",
@@ -4255,6 +4285,16 @@ const catalogs: Record<Exclude<LocaleId, "en">, Record<string, string>> = {
     "Replaces the previous pack. Download it again.": "Substitueix el paquet anterior. Descarrega'l una altra vegada.",
     "Speech to text is Moonshine Base. Choose a language model below. SmolLM2 135M Instruct stays the default until you switch. Spanish speech, German speech, and the Piper voices stay as they are.":
       "La veu a text és Moonshine Base. Tria un model de llengua més avall. SmolLM2 135M Instruct continua sent el predeterminat fins que canvies. L'espanyol, l'alemany i les veus Piper continuen igual.",
+    "VoxNexus is an optional English-only speech model. Moonshine Base stays in use until you download it and choose it.":
+      "VoxNexus és un model de veu opcional només en anglés. Moonshine Base continua en ús fins que el descarregues i el tries.",
+    "VoxNexus English": "VoxNexus anglés",
+    "Streaming Zipformer2, int8. English only. Powered by VoxNexus.":
+      "Zipformer2 en streaming, int8. Només anglés. Powered by VoxNexus.",
+    "This model needs a Hugging Face token. Accept its license on the model page, then save the token in Settings.":
+      "Este model necessita un token de Hugging Face. Accepta la llicència en la pàgina del model i guarda el token a Configuració.",
+    "Hugging Face refused this model. Accept the license on its page and check the token.":
+      "Hugging Face ha rebutjat este model. Accepta la llicència en la seua pàgina i revisa el token.",
+    VoxNexus: "VoxNexus",
     "Language models": "Models de llengua",
     "Nothing new downloads until you tap Download. Talk loads the chosen file into memory, so a larger model needs more free storage and about that much free memory besides speech and voice.":
       "No es descarrega res nou fins que toques Descarrega. Parlar carrega el fitxer triat en memòria, així que un model més gran necessita més espai lliure i aproximadament eixa memòria lliure a més de la parla i la veu.",
