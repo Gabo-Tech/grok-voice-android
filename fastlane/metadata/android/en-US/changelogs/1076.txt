@@ -1,0 +1,1 @@
+0.1.76 adds an optional on-device VoxNexus English speech model. It is streaming, about a 27 MB download, and English only. It needs a Hugging Face token after you accept the model's gate. Powered by VoxNexus. The F-Droid build does not offer it. Moonshine stays the default.
