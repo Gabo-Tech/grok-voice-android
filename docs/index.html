@@ -51,7 +51,7 @@
       }
     </script>
     <link rel="stylesheet" href="./styles.css" />
-    <link rel="preload" as="image" href="assets/video/intro-poster.jpg" fetchpriority="high" />
+    <link rel="preload" as="image" href="assets/video/intro-poster.jpg?v=2" fetchpriority="high" />
     <link rel="apple-touch-icon" href="./apple-touch-icon.png" />
     <script>
       if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
@@ -126,8 +126,8 @@
           </div>
           <figure class="intro">
             <div class="intro-frame">
-              <video id="intro-film" autoplay muted loop playsinline preload="metadata" poster="assets/video/intro-poster.jpg" width="1920" height="1080" aria-label="Introducing Grok Voice.">
-                <source src="assets/video/intro.mp4" type="video/mp4" />
+              <video id="intro-film" autoplay muted loop playsinline preload="metadata" poster="assets/video/intro-poster.jpg?v=2" width="1920" height="1080" aria-label="Introducing Grok Voice.">
+                <source src="assets/video/intro.mp4?v=2" type="video/mp4" />
               </video>
               <button type="button" class="play-toggle" aria-pressed="false" aria-label="Play the introduction">Play</button>
               <button type="button" class="sound-toggle" aria-pressed="false" aria-controls="intro-film" aria-label="Unmute the introduction">Unmute</button>
