@@ -179,7 +179,7 @@ main:not(:has(.hero)) {
   display: flex;
   flex-direction: column;
   align-items: stretch;
-  gap: var(--space-7);
+  gap: var(--space-5);
   min-width: 0;
 }
 
@@ -320,6 +320,8 @@ main:not(:has(.hero)) {
 .intro figcaption {
   display: block;
   max-width: 100%;
+  margin: var(--space-2) 0 0;
+  font-size: 13px;
   text-align: left;
 }
 
@@ -333,20 +335,31 @@ main:not(:has(.hero)) {
 .sound-toggle {
   position: absolute;
   z-index: 2;
-  top: var(--space-4);
-  left: var(--space-4);
+  top: 10px;
+  left: 10px;
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  min-width: 48px;
-  min-height: 48px;
+  height: 32px;
+  min-width: 0;
+  min-height: 32px;
   margin: 0;
-  padding: 0 var(--space-4);
+  padding: 0 10px;
   border-radius: 8px;
   font: inherit;
-  font-size: 14px;
+  font-size: 13px;
   line-height: 1;
   cursor: pointer;
+}
+
+.sound-toggle::before {
+  content: "";
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: max(100%, 44px);
+  height: 44px;
+  transform: translate(-50%, -50%);
 }
 
 .sound-toggle:focus-visible,
@@ -1050,7 +1063,6 @@ img { max-width: 100%; height: auto; }
 
   #site-nav.is-open { display: grid; gap: 0; }
 
-  .hero-stack,
   .hero-grid { gap: var(--space-6); }
 
   table.stack thead { display: none; }
@@ -1082,31 +1094,9 @@ img { max-width: 100%; height: auto; }
 }
 
 @media (max-height: 500px) {
-  .hero-stack,
   .hero-grid { gap: var(--space-5); }
   .band { padding: var(--space-5) 0; }
   h1 { font-size: 32px; }
-}
-
-@media (orientation: landscape), (min-width: 800px) {
-  .intro-frame {
-    --intro-max: min(62vh, calc(100vh - 24rem));
-    width: min(100%, calc(var(--intro-max) * 16 / 9)) !important;
-    max-width: 100% !important;
-    height: auto !important;
-    max-height: var(--intro-max);
-    margin-inline: auto;
-  }
-}
-
-@media (max-height: 700px) {
-  .hero-grid { align-items: start; }
-
-  .intro-frame {
-    --intro-max: min(42vh, calc(100vh - 15.5rem));
-    width: min(100%, calc(var(--intro-max) * 16 / 9)) !important;
-    max-height: var(--intro-max);
-  }
 }
 
 @media (prefers-reduced-motion: reduce) {
