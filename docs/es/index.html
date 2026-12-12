@@ -1,0 +1,464 @@
+<!DOCTYPE html>
+<html lang="es" data-appearance="graphite">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <title>Grok Voice para Android</title>
+    <meta
+      name="description"
+      content="Asistente de voz para Android 8 y posteriores. Habla en el teléfono con Moonshine, un modelo local y Phonon, o usa xAI, OpenAI o 1min.ai. APK arm64 para instalar a mano."
+    />
+    <link rel="canonical" href="https://grokvoice.gabo.rocks/es/" />
+    <link rel="alternate" hreflang="en" href="https://grokvoice.gabo.rocks/" />
+    <link rel="alternate" hreflang="es" href="https://grokvoice.gabo.rocks/es/" />
+    <link rel="alternate" hreflang="x-default" href="https://grokvoice.gabo.rocks/" />
+    <meta name="author" content="Gabriel Clemente" />
+    <meta name="theme-color" content="#0e0f11" />
+    <link rel="icon" href="../favicon.png" type="image/png" />
+    <meta property="og:type" content="website" />
+    <meta property="og:site_name" content="Grok Voice" />
+    <meta property="og:locale" content="es_ES" />
+    <meta property="og:title" content="Grok Voice para Android" />
+    <meta
+      property="og:description"
+      content="Asistente de voz para Android. Talk en el dispositivo, o xAI, OpenAI y 1min.ai. Finanzas, Agenda y Personas se quedan en el teléfono."
+    />
+    <meta property="og:url" content="https://grokvoice.gabo.rocks/es/" />
+    <meta property="og:image" content="https://grokvoice.gabo.rocks/og.png" />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:title" content="Grok Voice para Android" />
+    <meta
+      name="twitter:description"
+      content="Asistente de voz para Android. Talk en el dispositivo, o xAI, OpenAI y 1min.ai."
+    />
+    <meta name="twitter:url" content="https://grokvoice.gabo.rocks/es/" />
+    <meta name="twitter:image" content="https://grokvoice.gabo.rocks/og.png" />
+    <script type="application/ld+json">
+      {
+        "@context": "https://schema.org",
+        "@type": "SoftwareApplication",
+        "name": "Grok Voice",
+        "description": "Asistente de voz para Android. Una instalación nueva puede hablar en el teléfono. xAI, OpenAI y 1min.ai son opcionales. Las notas, el dinero, el calendario y las personas se quedan en el dispositivo.",
+        "url": "https://grokvoice.gabo.rocks/es/",
+        "image": "https://grokvoice.gabo.rocks/og.png",
+        "operatingSystem": "Android",
+        "applicationCategory": "UtilitiesApplication",
+        "softwareVersion": "0.1.76",
+        "offers": { "@type": "Offer", "price": "0", "priceCurrency": "USD" },
+        "license": "https://opensource.org/licenses/MIT",
+        "downloadUrl": "https://github.com/Gabo-Tech/grok-voice-android/releases/download/v0.1.76/GrokVoice-0.1.76.apk",
+        "codeRepository": "https://github.com/Gabo-Tech/grok-voice-android",
+        "author": { "@type": "Person", "name": "Gabriel Clemente", "url": "https://gabo.is-a.dev" }
+      }
+    </script>
+    <link rel="stylesheet" href="../styles.css?v=0.1.76-4" />
+    <link rel="preload" as="image" href="../assets/video/intro-poster-es.jpg?v=3" fetchpriority="high" />
+    <link rel="apple-touch-icon" href="../apple-touch-icon.png" />
+    <script>
+      if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
+        document.documentElement.classList.add("reduce-motion");
+        new MutationObserver(function (records) {
+          records.forEach(function (record) {
+            record.addedNodes.forEach(function (node) {
+              if (node.nodeName === "VIDEO") {
+                node.autoplay = false;
+                node.removeAttribute("autoplay");
+              }
+            });
+          });
+        }).observe(document.documentElement, { childList: true, subtree: true });
+      }
+    </script>
+</head>
+  <body>
+    <a class="skip" href="#content">Saltar al contenido</a>
+    <header class="site-header">
+      <nav class="nav">
+        <a class="brand" href="#top"><img class="brand-mark" src="../assets/mark.webp" alt="" width="28" height="28" decoding="async" />Grok Voice</a>
+        <button type="button" class="nav-toggle" aria-expanded="false" aria-controls="site-nav">Menú</button>
+        <ul id="site-nav">
+          <li><a href="#features">Funciones</a></li>
+          <li><a href="#gallery">Galería</a></li>
+          <li><a href="#privacy">Privacidad</a></li>
+          <li><a href="../guide/index.html">Guía</a></li>
+          <li><a href="../changelog.html">Novedades</a></li>
+          <li><a href="https://github.com/Gabo-Tech/grok-voice-android">GitHub</a></li>
+          <li class="lang">
+            <button type="button" class="lang-toggle" aria-expanded="false" aria-haspopup="menu" aria-controls="lang-menu" aria-label="Idioma: Español">
+              <span class="lang-current">Español</span>
+              <span class="lang-caret" aria-hidden="true"></span>
+            </button>
+            <ul id="lang-menu" class="lang-menu" role="menu" hidden>
+              <li role="none"><a role="menuitem" href="/" lang="en" hreflang="en" data-lang="en">English</a></li>
+              <li role="none"><a role="menuitem" href="/es/" lang="es" hreflang="es" data-lang="es" aria-current="page">Español</a></li>
+            </ul>
+          </li>
+        </ul>
+      </nav>
+    </header>
+
+    <main id="content">
+      <section class="hero" id="top">
+        <div class="wrap hero-stack">
+          <figure class="intro" style="display:block;width:100%;max-width:100%;min-width:0;margin:0">
+            <div class="intro-frame" style="display:block;position:relative;width:100%;max-width:100%;height:auto;aspect-ratio:16/9;min-width:0">
+              <video id="intro-film" autoplay muted loop playsinline preload="metadata" poster="../assets/video/intro-poster-es.jpg?v=3" width="1920" height="1080" aria-label="Te presentamos Grok Voice." style="display:block;width:100%;max-width:100%;height:auto;aspect-ratio:16/9">
+                <source src="../assets/video/intro-es.mp4?v=3" type="video/mp4" />
+                <track kind="captions" src="../assets/video/intro-es.vtt" srclang="es" label="Español" />
+              </video>
+              <button type="button" class="play-toggle" aria-pressed="false" aria-label="Reproducir la introducción">Reproducir</button>
+              <button type="button" class="sound-toggle" aria-pressed="false" aria-controls="intro-film" aria-label="Activar el sonido de la introducción" style="position:absolute;top:10px;left:10px">Activar sonido</button>
+            </div>
+            <figcaption>Te presentamos Grok Voice.</figcaption>
+          </figure>
+          <div class="hero-grid">
+            <div>
+              <p class="chapter">Android 8 y posteriores</p>
+              <h1>Un asistente de voz que se queda en el teléfono.</h1>
+              <p class="lead">Di «Hey Grok», o toca Talk. Las notas, el calendario y tu dinero se quedan en el dispositivo. Trae una clave en la nube solo si la quieres.</p>
+              <ul class="chips">
+                <li>
+                  <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M5 3.5h6M5 8h6M5 12.5h3.5" /><circle cx="3" cy="3.5" r="0.8" fill="currentColor" stroke="none" /><circle cx="3" cy="8" r="0.8" fill="currentColor" stroke="none" /><circle cx="3" cy="12.5" r="0.8" fill="currentColor" stroke="none" /></svg>
+                  Código abierto, MIT
+                </li>
+                <li>
+                  <svg viewBox="0 0 16 16" aria-hidden="true"><circle cx="6" cy="8" r="2.2" /><path d="M8.2 8H14v2.2M12 8v1.6" /></svg>
+                  Trae tu propia clave
+                </li>
+                <li>
+                  <svg viewBox="0 0 16 16" aria-hidden="true"><rect x="4" y="2" width="8" height="12" rx="1.5" /><path d="M7 12.2h2" /></svg>
+                  Voz en el dispositivo
+                </li>
+                <li>
+                  <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M8 2.2 13 4.2v3.4c0 3-2.1 4.8-5 6-2.9-1.2-5-3-5-6V4.2L8 2.2z" /></svg>
+                  Sin anuncios ni rastreo
+                </li>
+                <li>
+                  <svg viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="5" /><path d="M8 3v10a5 5 0 0 0 0-10z" fill="currentColor" stroke="none" /></svg>
+                  Graphite e Ivory
+                </li>
+              </ul>
+              <div class="actions">
+                <a class="download" href="https://github.com/Gabo-Tech/grok-voice-android/releases/download/v0.1.76/GrokVoice-0.1.76.apk">Descargar Grok Voice</a>
+                <a class="ghost" href="https://github.com/Gabo-Tech/grok-voice-android">
+                  <img src="../assets/badges/github-mark.svg" width="18" height="18" alt="" />
+                  Ver en GitHub
+                </a>
+              </div>
+              <p class="fine">GrokVoice-0.1.76.apk · arm64-v8a · versionCode 1076 · free, MIT</p>
+            </div>
+            <figure class="phone">
+              <div class="phone-screen">
+                <img class="still" src="../assets/posters/hero.webp" alt="" width="324" height="718" decoding="async" />
+                <video id="hero-loop" class="demo" autoplay muted loop playsinline preload="metadata" poster="../assets/posters/hero.webp" width="324" height="718" aria-label="Un recorrido breve: Talk, Notas, Agenda, Finanzas y Ajustes." data-webm="../assets/video/hero.webm" data-mp4="../assets/video/hero.mp4">
+                  <track kind="captions" src="../assets/video/hero.es.vtt" srclang="es" label="Español" />
+                </video>
+                <button type="button" class="play-toggle" aria-pressed="false" aria-label="Reproducir el recorrido" data-play-label="Reproducir el recorrido" data-pause-label="Pausar el recorrido">Reproducir</button>
+              </div>
+              <figcaption>Talk, Notas, Agenda, Finanzas y Ajustes.</figcaption>
+            </figure>
+          </div>
+          <div class="featured">
+            <p class="chapter">Destacado en</p>
+            <div class="badge-row">
+            <a href="https://fazier.com/launches/grok-voice" target="_blank" rel="noopener">
+              <img src="../assets/badges/fazier.svg" width="186" height="44" alt="Featured on Fazier" />
+            </a>
+            <a href="https://launch.cab/product/grok-voice" target="_blank" rel="noopener">
+              <img src="../assets/badges/launch-cab.svg" width="134" height="44" alt="Featured on launch.cab" />
+            </a>
+            <a href="https://www.indiehackers.com/product/grok-voice" target="_blank" rel="noopener">
+              <img src="../assets/badges/indie-hackers.svg" width="168" height="44" alt="Featured on Indie Hackers" />
+            </a>
+            <a href="https://peerlist.io/_gabrielc_r_/project/grok-voice" target="_blank" rel="noopener">
+              <img src="../assets/badges/peerlist.png" width="150" height="44" alt="Live on Peerlist Launchpad" />
+            </a>
+            <a href="https://tinylaunch.com/launch/30066-grok-voice" target="_blank" rel="noopener">
+              <img src="../assets/badges/tinylaunch.svg" width="168" height="44" alt="Featured on TinyLaunch" />
+            </a>
+            <a href="https://www.producthunt.com/products/grok-voice?embed=true&utm_source=badge-featured&utm_medium=badge&utm_campaign=badge-grok-voice" target="_blank" rel="noopener noreferrer">
+              <img alt="Grok Voice - Hey Grok on Android, offline or with your own key | Product Hunt" width="250" height="54" src="https://api.producthunt.com/widgets/embed-image/v1/featured.svg?post_id=1343867&theme=dark&t=1796777453368" />
+            </a>
+            <a href="https://devhunt.org/tool/grok-voice" target="_blank" rel="noopener">
+              <img src="../assets/badges/devhunt.svg" width="179" height="44" alt="Featured on DevHunt" />
+            </a>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <section class="band" id="features">
+        <div class="wrap">
+          <p class="chapter">En el teléfono</p>
+          <h2>Cuatro sitios. Un registro en cada uno.</h2>
+          <p class="lead">Talk usa las mismas notas, los mismos eventos y las mismas cuentas que guarda la pantalla. No guarda una segunda copia.</p>
+
+          <div class="feature" id="talk">
+            <div class="copy">
+              <h3>Talk</h3>
+              <p>Toca el control redondo, o di «Hey Grok» si Escuchar está activo. Nada más instalarlo, ya puede responder en el teléfono, con Moonshine, un modelo local y Phonon. VoxNexus es una descarga opcional de voz en inglés. xAI, OpenAI y 1min.ai son opcionales. La palabra de activación se entrena en el teléfono con tres grabaciones. Esas muestras no se suben.</p>
+              <a class="quiet" href="../guide/talk.html">Cómo funciona Talk</a>
+            </div>
+            <figure class="phone">
+              <div class="phone-screen">
+                <video class="demo" autoplay muted loop playsinline preload="metadata" data-poster="../assets/posters/talk.webp" width="324" height="718" aria-label="Talk, con el resumen de la semana y una nota de la compra." data-webm="../assets/video/talk.webm" data-mp4="../assets/video/talk.mp4">
+                  <track kind="captions" src="../assets/video/talk.es.vtt" srclang="es" label="Español" />
+                </video>
+                <button type="button" class="play-toggle" aria-pressed="false" aria-label="Reproducir Talk" data-play-label="Reproducir Talk" data-pause-label="Pausar Talk">Reproducir</button>
+              </div>
+              <figcaption>El control es circular. La marca abre el estado de la voz.</figcaption>
+            </figure>
+          </div>
+
+          <div class="feature flip" id="notes">
+            <div class="copy">
+              <h3>Notas</h3>
+              <p>Las notas se guardan en el teléfono. Pídele a Talk que añada una, que te la lea, que la cambie o que la borre. Borrar pide un sí claro.</p>
+              <a class="quiet" href="../voice/es.html">Comandos de voz</a>
+            </div>
+            <figure class="phone">
+              <div class="phone-screen">
+                <video class="demo" autoplay muted loop playsinline preload="metadata" data-poster="../assets/posters/notes.webp" width="324" height="718" aria-label="Se añade una nota titulada Seguimiento del cliente." data-webm="../assets/video/notes.webm" data-mp4="../assets/video/notes.mp4">
+                  <track kind="captions" src="../assets/video/notes.es.vtt" srclang="es" label="Español" />
+                </video>
+                <button type="button" class="play-toggle" aria-pressed="false" aria-label="Reproducir Notas" data-play-label="Reproducir Notas" data-pause-label="Pausar Notas">Reproducir</button>
+              </div>
+              <figcaption>Una nota nueva se abre desde la lista y se guarda en el teléfono.</figcaption>
+            </figure>
+          </div>
+
+          <div class="feature" id="agenda">
+            <div class="copy">
+              <h3>Agenda</h3>
+              <p>El calendario, los recordatorios, las alarmas y las cuentas atrás viven en un solo sitio. Puedes repetir cada N días, semanas, meses o años. Cancelar pide un sí. Talk guarda los eventos nuevos en el calendario de esta app.</p>
+              <a class="quiet" href="../guide/index.html">Guía de uso</a>
+            </div>
+            <figure class="phone">
+              <div class="phone-screen">
+                <video class="demo" autoplay muted loop playsinline preload="metadata" data-poster="../assets/posters/agenda.webp" width="324" height="718" aria-label="Se añade un evento llamado Merienda del fútbol." data-webm="../assets/video/agenda.webm" data-mp4="../assets/video/agenda.mp4">
+                  <track kind="captions" src="../assets/video/agenda.es.vtt" srclang="es" label="Español" />
+                </video>
+                <button type="button" class="play-toggle" aria-pressed="false" aria-label="Reproducir Agenda" data-play-label="Reproducir Agenda" data-pause-label="Pausar Agenda">Reproducir</button>
+              </div>
+              <figcaption>Un evento nuevo lleva título, inicio y repetición.</figcaption>
+            </figure>
+          </div>
+
+          <div class="feature flip" id="finance">
+            <div class="copy">
+              <h3>Finanzas</h3>
+              <p>Resumen, Actividad, Cuentas, Posiciones y Plan. No hay acceso al banco. Un préstamo puede empezar un día, repetirse y terminar. Ingresos y gastos se ven en un Sankey: cintas curvas según el importe, y a pantalla completa solo queda el gráfico.</p>
+              <a class="quiet" href="../changelog.html">Qué cambió en 0.1.76</a>
+            </div>
+            <figure class="phone">
+              <div class="phone-screen">
+                <video class="demo" autoplay muted loop playsinline preload="metadata" data-poster="../assets/posters/finance.webp" width="324" height="718" aria-label="Resumen de Finanzas con el patrimonio y, después, el gráfico de deudas y bienes." data-webm="../assets/video/finance.webm" data-mp4="../assets/video/finance.mp4">
+                  <track kind="captions" src="../assets/video/finance.es.vtt" srclang="es" label="Español" />
+                </video>
+                <button type="button" class="play-toggle" aria-pressed="false" aria-label="Reproducir Finanzas" data-play-label="Reproducir Finanzas" data-pause-label="Pausar Finanzas">Reproducir</button>
+              </div>
+              <figcaption>El patrimonio del mes y, después, el gráfico de deudas y bienes.</figcaption>
+            </figure>
+          </div>
+
+          <div class="feature" id="expense">
+            <div class="copy">
+              <h3>Añade un gasto o una deuda</h3>
+              <p>Guarda un movimiento desde el resumen y abre un préstamo para fijar el pago y el día en que termina. Talk usa ese mismo registro.</p>
+            </div>
+            <figure class="phone">
+              <div class="phone-screen">
+                <video class="demo" autoplay muted loop playsinline preload="metadata" data-poster="../assets/posters/expense.webp" width="324" height="718" aria-label="Se guarda un gasto y se abre el préstamo del coche." data-webm="../assets/video/expense.webm" data-mp4="../assets/video/expense.mp4">
+                  <track kind="captions" src="../assets/video/expense.es.vtt" srclang="es" label="Español" />
+                </video>
+                <button type="button" class="play-toggle" aria-pressed="false" aria-label="Reproducir cómo se añade un gasto" data-play-label="Reproducir cómo se añade un gasto" data-pause-label="Pausar cómo se añade un gasto">Reproducir</button>
+              </div>
+              <figcaption>Un gasto nuevo entra en Actividad. Un préstamo se abre desde Cuentas.</figcaption>
+            </figure>
+          </div>
+
+          <div class="feature flip" id="settings">
+            <div class="copy">
+              <h3>Ajustes</h3>
+              <p>Graphite es el tema oscuro. Ivory, el claro. Las mismas pantallas se leen bien en los dos.</p>
+              <a class="quiet" href="../guide/setup.html">Configuración</a>
+            </div>
+            <figure class="phone">
+              <div class="phone-screen">
+                <video class="demo" autoplay muted loop playsinline preload="metadata" data-poster="../assets/posters/settings.webp" width="324" height="718" aria-label="Se cambia el tema de Graphite a Ivory." data-webm="../assets/video/settings.webm" data-mp4="../assets/video/settings.mp4">
+                  <track kind="captions" src="../assets/video/settings.es.vtt" srclang="es" label="Español" />
+                </video>
+                <button type="button" class="play-toggle" aria-pressed="false" aria-label="Reproducir Ajustes" data-play-label="Reproducir Ajustes" data-pause-label="Pausar Ajustes">Reproducir</button>
+              </div>
+              <figcaption>El tema cambia sin salir de Ajustes.</figcaption>
+            </figure>
+          </div>
+
+          <div class="feature" id="onboarding">
+            <div class="copy">
+              <h3>El primer arranque</h3>
+              <p>Elige el idioma y, después, cómo quieres que responda Talk. La clave en la nube es opcional y, elijas lo que elijas, las notas se quedan en el teléfono.</p>
+              <a class="quiet" href="../guide/install.html">Instalación</a>
+            </div>
+            <figure class="phone">
+              <div class="phone-screen">
+                <video class="demo" autoplay muted loop playsinline preload="metadata" data-poster="../assets/posters/onboarding.webp" width="324" height="718" aria-label="La puesta en marcha, empezando por el idioma." data-webm="../assets/video/onboarding.webm" data-mp4="../assets/video/onboarding.mp4">
+                  <track kind="captions" src="../assets/video/onboarding.es.vtt" srclang="es" label="Español" />
+                </video>
+                <button type="button" class="play-toggle" aria-pressed="false" aria-label="Reproducir la puesta en marcha" data-play-label="Reproducir la puesta en marcha" data-pause-label="Pausar la puesta en marcha">Reproducir</button>
+              </div>
+              <figcaption>El primer paso es el idioma.</figcaption>
+            </figure>
+          </div>
+        </div>
+      </section>
+
+      <section class="band" id="gallery">
+        <div class="wrap">
+          <p class="chapter">Pantallas</p>
+          <h2>Graphite e Ivory.</h2>
+          <p class="lead">Los mismos registros, en el tema oscuro y en el claro.</p>
+          <ul class="gallery">
+            <li>
+              <figure>
+                <img src="../assets/gallery/graphite-talk-640.webp" srcset="../assets/gallery/graphite-talk-320.webp 320w, ../assets/gallery/graphite-talk-640.webp 640w" sizes="(min-width: 800px) 220px, 46vw" width="640" height="1422" alt="Talk en Graphite, con una pregunta sobre la semana y la respuesta del asistente." loading="lazy" decoding="async" />
+                <figcaption>Talk · Graphite</figcaption>
+              </figure>
+            </li>
+            <li>
+              <figure>
+                <img src="../assets/gallery/graphite-notes-640.webp" srcset="../assets/gallery/graphite-notes-320.webp 320w, ../assets/gallery/graphite-notes-640.webp 640w" sizes="(min-width: 800px) 220px, 46vw" width="640" height="1422" alt="Notas en Graphite: la lista de la compra, una llamada con un cliente y los impuestos estimados." loading="lazy" decoding="async" />
+                <figcaption>Notas · Graphite</figcaption>
+              </figure>
+            </li>
+            <li>
+              <figure>
+                <img src="../assets/gallery/graphite-agenda-640.webp" srcset="../assets/gallery/graphite-agenda-320.webp 320w, ../assets/gallery/graphite-agenda-640.webp 640w" sizes="(min-width: 800px) 220px, 46vw" width="640" height="1422" alt="Agenda en Graphite, diciembre de 2026, con el calendario abierto." loading="lazy" decoding="async" />
+                <figcaption>Agenda · Graphite</figcaption>
+              </figure>
+            </li>
+            <li>
+              <figure>
+                <img src="../assets/gallery/graphite-finance-640.webp" srcset="../assets/gallery/graphite-finance-320.webp 320w, ../assets/gallery/graphite-finance-640.webp 640w" sizes="(min-width: 800px) 220px, 46vw" width="640" height="1422" alt="Resumen de Finanzas en Graphite. El patrimonio es 36.340,91 $, con ingresos y gastos encima de la navegación." loading="lazy" decoding="async" />
+                <figcaption>Finanzas · Graphite</figcaption>
+              </figure>
+            </li>
+            <li>
+              <figure>
+                <img src="../assets/gallery/graphite-chart-640.webp" srcset="../assets/gallery/graphite-chart-320.webp 320w, ../assets/gallery/graphite-chart-640.webp 640w" sizes="(min-width: 800px) 220px, 46vw" width="640" height="1422" alt="Gráfico de Finanzas en Graphite: deudas frente a bienes del mes." loading="lazy" decoding="async" />
+                <figcaption>Gráfico · Graphite</figcaption>
+              </figure>
+            </li>
+            <li>
+              <figure>
+                <img src="../assets/gallery/graphite-settings-640.webp" srcset="../assets/gallery/graphite-settings-320.webp 320w, ../assets/gallery/graphite-settings-640.webp 640w" sizes="(min-width: 800px) 220px, 46vw" width="640" height="1422" alt="Ajustes en Graphite, con el tema puesto en Graphite." loading="lazy" decoding="async" />
+                <figcaption>Ajustes · Graphite</figcaption>
+              </figure>
+            </li>
+            <li>
+              <figure>
+                <img src="../assets/gallery/ivory-talk-640.webp" srcset="../assets/gallery/ivory-talk-320.webp 320w, ../assets/gallery/ivory-talk-640.webp 640w" sizes="(min-width: 800px) 220px, 46vw" width="640" height="1422" alt="Talk en Ivory, el tema claro, con el mismo resumen de la semana." loading="lazy" decoding="async" />
+                <figcaption>Talk · Ivory</figcaption>
+              </figure>
+            </li>
+            <li>
+              <figure>
+                <img src="../assets/gallery/ivory-notes-640.webp" srcset="../assets/gallery/ivory-notes-320.webp 320w, ../assets/gallery/ivory-notes-640.webp 640w" sizes="(min-width: 800px) 220px, 46vw" width="640" height="1422" alt="Notas en Ivory, el tema claro, con la lista de la compra y la llamada con el cliente." loading="lazy" decoding="async" />
+                <figcaption>Notas · Ivory</figcaption>
+              </figure>
+            </li>
+            <li>
+              <figure>
+                <img src="../assets/gallery/ivory-finance-640.webp" srcset="../assets/gallery/ivory-finance-320.webp 320w, ../assets/gallery/ivory-finance-640.webp 640w" sizes="(min-width: 800px) 220px, 46vw" width="640" height="1422" alt="Resumen de Finanzas en Ivory. El patrimonio es 36.340,91 $ y la tasa de ahorro queda encima de la navegación." loading="lazy" decoding="async" />
+                <figcaption>Finanzas · Ivory</figcaption>
+              </figure>
+            </li>
+            <li>
+              <figure>
+                <img src="../assets/gallery/ivory-settings-640.webp" srcset="../assets/gallery/ivory-settings-320.webp 320w, ../assets/gallery/ivory-settings-640.webp 640w" sizes="(min-width: 800px) 220px, 46vw" width="640" height="1422" alt="Ajustes en Ivory, el tema claro." loading="lazy" decoding="async" />
+                <figcaption>Ajustes · Ivory</figcaption>
+              </figure>
+            </li>
+            <li class="span">
+              <figure>
+                <img src="../assets/gallery/graphite-talk-landscape-960.webp" srcset="../assets/gallery/graphite-talk-landscape-640.webp 640w, ../assets/gallery/graphite-talk-landscape-960.webp 960w" sizes="(min-width: 800px) 720px, 100vw" width="960" height="432" alt="Talk en horizontal, en Graphite. El resumen de la semana queda al lado del control de escucha, sin solaparse." loading="lazy" decoding="async" />
+                <figcaption>Talk · Graphite · horizontal</figcaption>
+              </figure>
+            </li>
+          </ul>
+        </div>
+      </section>
+
+      <section class="band" id="privacy">
+        <div class="wrap split two">
+          <div>
+            <p class="chapter">Privacidad</p>
+            <h2>Trae tu propia clave.</h2>
+            <p>La app no recoge analíticas y no tiene un servidor propio. Si añades una clave en la nube, se queda en la caja fuerte del dispositivo. Una clave de xAI se envía a api.x.ai solo para crear un token de voz de corta duración, y solo mientras xAI es el proveedor en uso. OpenAI funciona igual, con su propia clave. 1min.ai ve el texto de la respuesta. La escucha y la voz de ese camino se quedan en el teléfono.</p>
+            <p><a href="../guide/setup.html">Configuración</a> indica de dónde sale cada clave. <a href="../guide/install.html">Instalación</a> explica cómo instalar el APK a mano.</p>
+          </div>
+          <div>
+            <p class="chapter">Código abierto</p>
+            <h2>MIT, en GitHub.</h2>
+            <p>El código está en <a href="https://github.com/Gabo-Tech/grok-voice-android">Gabo-Tech/grok-voice-android</a>. Léelo, compílalo y quédate una copia. La licencia es <a href="https://opensource.org/licenses/MIT">MIT</a>.</p>
+            <p>El texto de las pantallas está en inglés, español, alemán, portugués y valenciano. La primera voz sin conexión sigue en inglés hasta que añadas otro paquete.</p>
+            <p><a class="quiet" href="https://github.com/Gabo-Tech/grok-voice-android">Código en GitHub</a></p>
+          </div>
+        </div>
+      </section>
+
+      <section class="band" id="faq">
+        <div class="wrap narrow">
+          <p class="chapter">Preguntas</p>
+          <h2>Respuestas cortas</h2>
+          <dl class="faq">
+            <div>
+              <dt>¿Qué descargo?</dt>
+              <dd>GrokVoice-0.1.76.apk. El versionCode es 1076. Es una compilación arm64 para Android 8 (API 26) o posterior, firmada para instalarla a mano. No se publica en Play Store. <a href="../changelog.html">Las novedades</a> recogen cada versión.</dd>
+            </div>
+            <div>
+              <dt>¿Cómo lo instalo?</dt>
+              <dd>Descarga el APK y ábrelo en el teléfono, o ejecuta <code>adb install -r GrokVoice-0.1.76.apk</code>. La versión va firmada con el certificado de instalación manual, así que una actualización se instala encima de la copia que ya tienes.</dd>
+            </div>
+            <div>
+              <dt>¿Talk se inventa el dinero?</dt>
+              <dd>No. Los saldos son los que tú guardaste. Si falta un tipo de cambio, se niega. Los totales juntos no tratan un tipo que falta como si fuera uno a uno.</dd>
+            </div>
+            <div>
+              <dt>¿Dónde está el mapa del código?</dt>
+              <dd><a href="../develop.html">Las notas de desarrollo</a> cubren la estructura de Tauri y de Android, la firma, los paquetes y las pruebas. <a href="https://github.com/Gabo-Tech/grok-voice-android/blob/main/CONTRIBUTING.md">CONTRIBUTING.md</a> es el camino corto para hacer un cambio.</dd>
+            </div>
+          </dl>
+        </div>
+      </section>
+    </main>
+
+    <footer>
+      <div class="wrap">
+        <p>Grok Voice 0.1.76 · <a href="../changelog.html">Novedades</a> · <a href="../guide/index.html">Guía</a> · <a href="https://github.com/Gabo-Tech/grok-voice-android">GitHub</a> · <a href="https://opensource.org/licenses/MIT">MIT</a></p>
+        <p>Hecho por <a href="https://gabo.is-a.dev">Gabriel Clemente</a></p>
+      </div>
+    </footer>
+    <div id="ph-modal" class="ph-modal" hidden>
+      <div class="ph-card" role="dialog" aria-modal="true" aria-labelledby="ph-title" tabindex="-1">
+        <button type="button" class="ph-close" aria-label="Cerrar"><span aria-hidden="true">×</span></button>
+        <a class="ph-mark-link" href="https://www.producthunt.com/products/grok-voice?embed=true&utm_source=badge-featured&utm_medium=badge&utm_campaign=badge-grok-voice" target="_blank" rel="noopener noreferrer">
+          <img class="ph-mark" alt="Grok Voice - Hey Grok on Android, offline or with your own key | Product Hunt" width="250" height="54" src="https://api.producthunt.com/widgets/embed-image/v1/featured.svg?post_id=1343867&theme=dark&t=1796777453368" />
+        </a>
+        <h2 id="ph-title">Grok Voice se estrena en Product&nbsp;Hunt</h2>
+        <p class="ph-when">13 dic · 09:01, hora de Viena</p>
+        <div class="ph-count" aria-label="Tiempo hasta el estreno">
+          <p><span class="ph-num" data-ph="days">0</span><span class="ph-unit">Días</span></p>
+          <p><span class="ph-num" data-ph="hours">00</span><span class="ph-unit">Horas</span></p>
+          <p><span class="ph-num" data-ph="minutes">00</span><span class="ph-unit">Minutos</span></p>
+        </div>
+        <p id="ph-pitch" class="ph-pitch">Las notas, el calendario y tu dinero se quedan en el teléfono.</p>
+        <a class="ph-cta" href="https://www.producthunt.com/products/grok-voice" target="_blank" rel="noopener">Avísame en Product Hunt</a>
+        <button type="button" class="ph-later">Ahora no</button>
+      </div>
+    </div>
+    <script src="../main.js?v=0.1.76-4"></script>
+  </body>
+</html>
