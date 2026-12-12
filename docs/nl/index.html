@@ -1,0 +1,481 @@
+<!DOCTYPE html>
+<html lang="nl" data-appearance="graphite">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <title>Grok Voice voor Android</title>
+    <meta
+      name="description"
+      content="Spraakassistent voor Android 8 en nieuwer. Praat op de telefoon met Moonshine, een lokaal model en Phonon, of gebruik xAI, OpenAI of 1min.ai. APK arm64 om zelf te installeren."
+    />
+    <link rel="canonical" href="https://grokvoice.gabo.rocks/nl/" />
+    <link rel="alternate" hreflang="en" href="https://grokvoice.gabo.rocks/" />
+    <link rel="alternate" hreflang="es" href="https://grokvoice.gabo.rocks/es/" />
+    <link rel="alternate" hreflang="de-CH" href="https://grokvoice.gabo.rocks/de/" />
+    <link rel="alternate" hreflang="nl" href="https://grokvoice.gabo.rocks/nl/" />
+    <link rel="alternate" hreflang="ca-ES-valencia" href="https://grokvoice.gabo.rocks/va/" />
+    <link rel="alternate" hreflang="it" href="https://grokvoice.gabo.rocks/it/" />
+    <link rel="alternate" hreflang="pt-BR" href="https://grokvoice.gabo.rocks/pt/" />
+    <link rel="alternate" hreflang="x-default" href="https://grokvoice.gabo.rocks/" />
+    <meta name="author" content="Gabriel Clemente" />
+    <meta name="theme-color" content="#0e0f11" />
+    <link rel="icon" href="../favicon.png" type="image/png" />
+    <meta property="og:type" content="website" />
+    <meta property="og:site_name" content="Grok Voice" />
+    <meta property="og:locale" content="nl_NL" />
+    <meta property="og:title" content="Grok Voice voor Android" />
+    <meta
+      property="og:description"
+      content="Spraakassistent voor Android. Talk op het apparaat, of xAI, OpenAI en 1min.ai. Financiën, Agenda en Personen blijven op de telefoon."
+    />
+    <meta property="og:url" content="https://grokvoice.gabo.rocks/nl/" />
+    <meta property="og:image" content="https://grokvoice.gabo.rocks/og.png" />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:title" content="Grok Voice voor Android" />
+    <meta
+      name="twitter:description"
+      content="Spraakassistent voor Android. Talk op het apparaat, of xAI, OpenAI en 1min.ai."
+    />
+    <meta name="twitter:url" content="https://grokvoice.gabo.rocks/nl/" />
+    <meta name="twitter:image" content="https://grokvoice.gabo.rocks/og.png" />
+    <script type="application/ld+json">
+        {
+          "@context": "https://schema.org",
+          "@type": "SoftwareApplication",
+          "name": "Grok Voice",
+          "description": "Spraakassistent voor Android. Een nieuwe installatie kan op de telefoon praten. xAI, OpenAI en 1min.ai zijn optioneel. Notities, geld, agenda en personen blijven op het apparaat.",
+          "url": "https://grokvoice.gabo.rocks/nl/",
+          "image": "https://grokvoice.gabo.rocks/og.png",
+          "operatingSystem": "Android",
+          "applicationCategory": "UtilitiesApplication",
+          "softwareVersion": "0.1.76",
+          "offers": {
+            "@type": "Offer",
+            "price": "0",
+            "priceCurrency": "USD"
+          },
+          "license": "https://opensource.org/licenses/MIT",
+          "downloadUrl": "https://github.com/Gabo-Tech/grok-voice-android/releases/download/v0.1.76/GrokVoice-0.1.76.apk",
+          "codeRepository": "https://github.com/Gabo-Tech/grok-voice-android",
+          "author": {
+            "@type": "Person",
+            "name": "Gabriel Clemente",
+            "url": "https://gabo.is-a.dev"
+          }
+        }
+    </script>
+    <link rel="stylesheet" href="../styles.css?v=0.1.76-5" />
+    <link rel="preload" as="image" href="../assets/video/intro-poster-nl.jpg?v=1" fetchpriority="high" />
+    <link rel="apple-touch-icon" href="../apple-touch-icon.png" />
+    <script>
+      if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
+        document.documentElement.classList.add("reduce-motion");
+        new MutationObserver(function (records) {
+          records.forEach(function (record) {
+            record.addedNodes.forEach(function (node) {
+              if (node.nodeName === "VIDEO") {
+                node.autoplay = false;
+                node.removeAttribute("autoplay");
+              }
+            });
+          });
+        }).observe(document.documentElement, { childList: true, subtree: true });
+      }
+    </script>
+</head>
+  <body>
+    <a class="skip" href="#content">Naar de inhoud</a>
+    <header class="site-header">
+      <nav class="nav">
+        <a class="brand" href="#top"><img class="brand-mark" src="../assets/mark.webp" alt="" width="28" height="28" decoding="async" />Grok Voice</a>
+        <button type="button" class="nav-toggle" aria-expanded="false" aria-controls="site-nav">Menu</button>
+        <ul id="site-nav">
+          <li><a href="#features">Functies</a></li>
+          <li><a href="#gallery">Galerij</a></li>
+          <li><a href="#privacy">Privacy</a></li>
+          <li><a href="../guide/index.html">Gids</a></li>
+          <li><a href="../changelog.html">Wijzigingen</a></li>
+          <li><a href="https://github.com/Gabo-Tech/grok-voice-android">GitHub</a></li>
+          <li class="lang">
+            <button type="button" class="lang-toggle" aria-expanded="false" aria-haspopup="menu" aria-controls="lang-menu" aria-label="Taal: Nederlands">
+              <span class="lang-current">Nederlands</span>
+              <span class="lang-caret" aria-hidden="true"></span>
+            </button>
+            <ul id="lang-menu" class="lang-menu" role="menu" hidden>
+              <li role="none"><a role="menuitem" href="/" lang="en" hreflang="en" data-lang="en">English</a></li>
+              <li role="none"><a role="menuitem" href="/es/" lang="es" hreflang="es" data-lang="es">Español</a></li>
+              <li role="none"><a role="menuitem" href="/de/" lang="de-CH" hreflang="de-CH" data-lang="de">Deutsch</a></li>
+              <li role="none"><a role="menuitem" href="/nl/" lang="nl" hreflang="nl" data-lang="nl" aria-current="page">Nederlands</a></li>
+              <li role="none"><a role="menuitem" href="/va/" lang="ca-ES-valencia" hreflang="ca-ES-valencia" data-lang="ca">Valencià</a></li>
+              <li role="none"><a role="menuitem" href="/it/" lang="it" hreflang="it" data-lang="it">Italiano</a></li>
+              <li role="none"><a role="menuitem" href="/pt/" lang="pt-BR" hreflang="pt-BR" data-lang="pt">Português</a></li>
+            </ul>
+          </li>
+        </ul>
+      </nav>
+    </header>
+
+    <main id="content">
+      <section class="hero" id="top">
+        <div class="wrap hero-stack">
+          <figure class="intro" style="display:block;width:100%;max-width:100%;min-width:0;margin:0">
+            <div class="intro-frame" style="display:block;position:relative;width:100%;max-width:100%;height:auto;aspect-ratio:16/9;min-width:0">
+              <video id="intro-film" autoplay muted loop playsinline preload="metadata" poster="../assets/video/intro-poster-nl.jpg?v=1" width="1920" height="1080" aria-label="Dit is Grok Voice." style="display:block;width:100%;max-width:100%;height:auto;aspect-ratio:16/9">
+                <source src="../assets/video/intro-nl.mp4?v=1" type="video/mp4" />
+              </video>
+              <button type="button" class="play-toggle" aria-pressed="false" aria-label="Intro afspelen">Afspelen</button>
+              <button type="button" class="sound-toggle" aria-pressed="false" aria-controls="intro-film" aria-label="Geluid van de intro aanzetten" style="position:absolute;top:10px;left:10px">Geluid aan</button>
+            </div>
+            <figcaption>Dit is Grok Voice.</figcaption>
+          </figure>
+          <div class="hero-grid">
+            <div>
+              <p class="chapter">Android 8 en nieuwer</p>
+              <h1>Een spraakassistent die op de telefoon blijft.</h1>
+              <p class="lead">Zeg «Hey Grok», of tik op Talk. Notities, de agenda en je geld blijven op het apparaat. Neem alleen een cloudsleutel mee als je die wilt.</p>
+              <ul class="chips">
+                <li>
+                  <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M5 3.5h6M5 8h6M5 12.5h3.5" /><circle cx="3" cy="3.5" r="0.8" fill="currentColor" stroke="none" /><circle cx="3" cy="8" r="0.8" fill="currentColor" stroke="none" /><circle cx="3" cy="12.5" r="0.8" fill="currentColor" stroke="none" /></svg>
+                  Open source, MIT
+                </li>
+                <li>
+                  <svg viewBox="0 0 16 16" aria-hidden="true"><circle cx="6" cy="8" r="2.2" /><path d="M8.2 8H14v2.2M12 8v1.6" /></svg>
+                  Je eigen sleutel
+                </li>
+                <li>
+                  <svg viewBox="0 0 16 16" aria-hidden="true"><rect x="4" y="2" width="8" height="12" rx="1.5" /><path d="M7 12.2h2" /></svg>
+                  Stem op het apparaat
+                </li>
+                <li>
+                  <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M8 2.2 13 4.2v3.4c0 3-2.1 4.8-5 6-2.9-1.2-5-3-5-6V4.2L8 2.2z" /></svg>
+                  Geen advertenties of tracking
+                </li>
+                <li>
+                  <svg viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="5" /><path d="M8 3v10a5 5 0 0 0 0-10z" fill="currentColor" stroke="none" /></svg>
+                  Graphite en Ivory
+                </li>
+              </ul>
+              <div class="actions">
+                <a class="download" href="https://github.com/Gabo-Tech/grok-voice-android/releases/download/v0.1.76/GrokVoice-0.1.76.apk">Download Grok Voice</a>
+                <a class="ghost" href="https://github.com/Gabo-Tech/grok-voice-android">
+                  <img src="../assets/badges/github-mark.svg" width="18" height="18" alt="" />
+                  Bekijk op GitHub
+                </a>
+              </div>
+              <p class="fine">GrokVoice-0.1.76.apk · arm64-v8a · versionCode 1076 · free, MIT</p>
+            </div>
+            <figure class="phone">
+              <div class="phone-screen">
+                <img class="still" src="../assets/posters/hero.webp" alt="" width="324" height="718" decoding="async" />
+                <video id="hero-loop" class="demo" autoplay muted loop playsinline preload="metadata" poster="../assets/posters/hero.webp" width="324" height="718" aria-label="Een korte rondleiding: Talk, Notities, Agenda, Financiën en Instellingen." data-webm="../assets/video/hero.webm" data-mp4="../assets/video/hero.mp4">
+                  <track kind="captions" src="../assets/video/hero.nl.vtt" srclang="nl" label="Nederlands" />
+                </video>
+                <button type="button" class="play-toggle" aria-pressed="false" aria-label="Rondleiding afspelen" data-play-label="Rondleiding afspelen" data-pause-label="Rondleiding pauzeren">Afspelen</button>
+              </div>
+              <figcaption>Talk, Notities, Agenda, Financiën en Instellingen.</figcaption>
+            </figure>
+          </div>
+          <div class="featured">
+            <p class="chapter">Uitgelicht op</p>
+            <div class="badge-row">
+            <a href="https://fazier.com/launches/grok-voice" target="_blank" rel="noopener">
+              <img src="../assets/badges/fazier.svg" width="186" height="44" alt="Featured on Fazier" />
+            </a>
+            <a href="https://launch.cab/product/grok-voice" target="_blank" rel="noopener">
+              <img src="../assets/badges/launch-cab.svg" width="134" height="44" alt="Featured on launch.cab" />
+            </a>
+            <a href="https://www.indiehackers.com/product/grok-voice" target="_blank" rel="noopener">
+              <img src="../assets/badges/indie-hackers.svg" width="168" height="44" alt="Featured on Indie Hackers" />
+            </a>
+            <a href="https://peerlist.io/_gabrielc_r_/project/grok-voice" target="_blank" rel="noopener">
+              <img src="../assets/badges/peerlist.png" width="150" height="44" alt="Live on Peerlist Launchpad" />
+            </a>
+            <a href="https://tinylaunch.com/launch/30066-grok-voice" target="_blank" rel="noopener">
+              <img src="../assets/badges/tinylaunch.svg" width="168" height="44" alt="Featured on TinyLaunch" />
+            </a>
+            <a href="https://www.producthunt.com/products/grok-voice?embed=true&utm_source=badge-featured&utm_medium=badge&utm_campaign=badge-grok-voice" target="_blank" rel="noopener noreferrer">
+              <img alt="Grok Voice - Hey Grok on Android, offline or with your own key | Product Hunt" width="250" height="54" src="https://api.producthunt.com/widgets/embed-image/v1/featured.svg?post_id=1343867&theme=dark&t=1796777453368" />
+            </a>
+            <a href="https://devhunt.org/tool/grok-voice" target="_blank" rel="noopener">
+              <img src="../assets/badges/devhunt.svg" width="179" height="44" alt="Featured on DevHunt" />
+            </a>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <section class="band" id="features">
+        <div class="wrap">
+          <p class="chapter">Op de telefoon</p>
+          <h2>Vier plekken. Elk één record.</h2>
+          <p class="lead">Talk gebruikt dezelfde notities, afspraken en rekeningen die het scherm bewaart. Het houdt geen tweede kopie bij.</p>
+
+          <div class="feature" id="talk">
+            <div class="copy">
+              <h3>Talk</h3>
+              <p>Tik op het ronde element, of zeg «Hey Grok» als Luisteren aan staat. Net geïnstalleerd kan de app op de telefoon antwoorden, met Moonshine, een lokaal model en Phonon. VoxNexus is een optionele download voor Engelse spraak. xAI, OpenAI en 1min.ai zijn optioneel. Het activeringswoord wordt op de telefoon getraind met drie opnames. Die samples worden niet geüpload.</p>
+              <a class="quiet" href="../guide/talk.html">Hoe Talk werkt</a>
+            </div>
+            <figure class="phone">
+              <div class="phone-screen">
+                <video class="demo" autoplay muted loop playsinline preload="metadata" data-poster="../assets/posters/talk.webp" width="324" height="718" aria-label="Talk, met het weekoverzicht en een boodschappennotitie." data-webm="../assets/video/talk.webm" data-mp4="../assets/video/talk.mp4">
+                  <track kind="captions" src="../assets/video/talk.nl.vtt" srclang="nl" label="Nederlands" />
+                </video>
+                <button type="button" class="play-toggle" aria-pressed="false" aria-label="Talk afspelen" data-play-label="Talk afspelen" data-pause-label="Talk pauzeren">Afspelen</button>
+              </div>
+              <figcaption>Het element is rond. Het merkteken opent de stemstatus.</figcaption>
+            </figure>
+          </div>
+
+          <div class="feature flip" id="notes">
+            <div class="copy">
+              <h3>Notities</h3>
+              <p>Notities blijven op de telefoon. Vraag Talk er een toe te voegen, voor te lezen, te wijzigen of te verwijderen. Verwijderen wacht op een duidelijk ja.</p>
+              <a class="quiet" href="../guide/commands.html">Spraakopdrachten</a>
+            </div>
+            <figure class="phone">
+              <div class="phone-screen">
+                <video class="demo" autoplay muted loop playsinline preload="metadata" data-poster="../assets/posters/notes.webp" width="324" height="718" aria-label="Een notitie met de titel Klantopvolging wordt toegevoegd." data-webm="../assets/video/notes.webm" data-mp4="../assets/video/notes.mp4">
+                  <track kind="captions" src="../assets/video/notes.nl.vtt" srclang="nl" label="Nederlands" />
+                </video>
+                <button type="button" class="play-toggle" aria-pressed="false" aria-label="Notities afspelen" data-play-label="Notities afspelen" data-pause-label="Notities pauzeren">Afspelen</button>
+              </div>
+              <figcaption>Een nieuwe notitie opent vanuit de lijst en blijft op de telefoon.</figcaption>
+            </figure>
+          </div>
+
+          <div class="feature" id="agenda">
+            <div class="copy">
+              <h3>Agenda</h3>
+              <p>Kalender, herinneringen, wekkers en timers zijn één bestemming. Een herhaling kan elke N dagen, weken, maanden of jaren zijn. Annuleren vraagt om een ja. Talk bewaart nieuwe afspraken in de kalender van deze app.</p>
+              <a class="quiet" href="../guide/index.html">Gebruikersgids</a>
+            </div>
+            <figure class="phone">
+              <div class="phone-screen">
+                <video class="demo" autoplay muted loop playsinline preload="metadata" data-poster="../assets/posters/agenda.webp" width="324" height="718" aria-label="Een afspraak genaamd Voetbalsnacks wordt toegevoegd." data-webm="../assets/video/agenda.webm" data-mp4="../assets/video/agenda.mp4">
+                  <track kind="captions" src="../assets/video/agenda.nl.vtt" srclang="nl" label="Nederlands" />
+                </video>
+                <button type="button" class="play-toggle" aria-pressed="false" aria-label="Agenda afspelen" data-play-label="Agenda afspelen" data-pause-label="Agenda pauzeren">Afspelen</button>
+              </div>
+              <figcaption>Een nieuwe afspraak krijgt een titel, een start en een herhaling.</figcaption>
+            </figure>
+          </div>
+
+          <div class="feature flip" id="finance">
+            <div class="copy">
+              <h3>Financiën</h3>
+              <p>Overzicht, activiteit, rekeningen, posities en Plan. Geen banklogin. Een lening kan op een datum starten, zich herhalen en eindigen. Inkomsten en uitgaven zijn een Sankey: gebogen linten naar het bedrag, en op volledig scherm blijft alleen de grafiek.</p>
+              <a class="quiet" href="../changelog.html">Wat er in 0.1.76 veranderde</a>
+            </div>
+            <figure class="phone">
+              <div class="phone-screen">
+                <video class="demo" autoplay muted loop playsinline preload="metadata" data-poster="../assets/posters/finance.webp" width="324" height="718" aria-label="Financieel overzicht met vermogen, daarna de grafiek van schulden en bezit." data-webm="../assets/video/finance.webm" data-mp4="../assets/video/finance.mp4">
+                  <track kind="captions" src="../assets/video/finance.nl.vtt" srclang="nl" label="Nederlands" />
+                </video>
+                <button type="button" class="play-toggle" aria-pressed="false" aria-label="Financiën afspelen" data-play-label="Financiën afspelen" data-pause-label="Financiën pauzeren">Afspelen</button>
+              </div>
+              <figcaption>Vermogen van de maand, daarna de grafiek van schulden en bezit.</figcaption>
+            </figure>
+          </div>
+
+          <div class="feature" id="expense">
+            <div class="copy">
+              <h3>Een uitgave of een schuld toevoegen</h3>
+              <p>Bewaar een beweging vanuit het overzicht en open een lening om de betaling en de einddatum te zetten. Talk gebruikt datzelfde record.</p>
+            </div>
+            <figure class="phone">
+              <div class="phone-screen">
+                <video class="demo" autoplay muted loop playsinline preload="metadata" data-poster="../assets/posters/expense.webp" width="324" height="718" aria-label="Een uitgave wordt bewaard, daarna opent de autolening." data-webm="../assets/video/expense.webm" data-mp4="../assets/video/expense.mp4">
+                  <track kind="captions" src="../assets/video/expense.nl.vtt" srclang="nl" label="Nederlands" />
+                </video>
+                <button type="button" class="play-toggle" aria-pressed="false" aria-label="Uitgave toevoegen afspelen" data-play-label="Uitgave toevoegen afspelen" data-pause-label="Uitgave toevoegen pauzeren">Afspelen</button>
+              </div>
+              <figcaption>Een nieuwe uitgave komt in Activiteit. Een lening opent vanuit Rekeningen.</figcaption>
+            </figure>
+          </div>
+
+          <div class="feature flip" id="settings">
+            <div class="copy">
+              <h3>Instellingen</h3>
+              <p>Graphite is het donkere thema. Ivory het lichte. Dezelfde schermen blijven in beide leesbaar.</p>
+              <a class="quiet" href="../guide/setup.html">Instellen</a>
+            </div>
+            <figure class="phone">
+              <div class="phone-screen">
+                <video class="demo" autoplay muted loop playsinline preload="metadata" data-poster="../assets/posters/settings.webp" width="324" height="718" aria-label="Het thema wisselt van Graphite naar Ivory." data-webm="../assets/video/settings.webm" data-mp4="../assets/video/settings.mp4">
+                  <track kind="captions" src="../assets/video/settings.nl.vtt" srclang="nl" label="Nederlands" />
+                </video>
+                <button type="button" class="play-toggle" aria-pressed="false" aria-label="Instellingen afspelen" data-play-label="Instellingen afspelen" data-pause-label="Instellingen pauzeren">Afspelen</button>
+              </div>
+              <figcaption>Het thema wisselt zonder Instellingen te verlaten.</figcaption>
+            </figure>
+          </div>
+
+          <div class="feature" id="onboarding">
+            <div class="copy">
+              <h3>Eerste start</h3>
+              <p>Kies een taal en daarna hoe Talk moet antwoorden. Een cloudsleutel is optioneel, en de notities blijven hoe dan ook op de telefoon.</p>
+              <a class="quiet" href="../guide/install.html">Installeren</a>
+            </div>
+            <figure class="phone">
+              <div class="phone-screen">
+                <video class="demo" autoplay muted loop playsinline preload="metadata" data-poster="../assets/posters/onboarding.webp" width="324" height="718" aria-label="De start, te beginnen bij de taal." data-webm="../assets/video/onboarding.webm" data-mp4="../assets/video/onboarding.mp4">
+                  <track kind="captions" src="../assets/video/onboarding.nl.vtt" srclang="nl" label="Nederlands" />
+                </video>
+                <button type="button" class="play-toggle" aria-pressed="false" aria-label="Eerste start afspelen" data-play-label="Eerste start afspelen" data-pause-label="Eerste start pauzeren">Afspelen</button>
+              </div>
+              <figcaption>De eerste stap is de taal.</figcaption>
+            </figure>
+          </div>
+        </div>
+      </section>
+
+      <section class="band" id="gallery">
+        <div class="wrap">
+          <p class="chapter">Schermen</p>
+          <h2>Graphite en Ivory.</h2>
+          <p class="lead">Dezelfde records, in het donkere thema en het lichte.</p>
+          <ul class="gallery">
+            <li>
+              <figure>
+                <img src="../assets/gallery/graphite-talk-640.webp" srcset="../assets/gallery/graphite-talk-320.webp 320w, ../assets/gallery/graphite-talk-640.webp 640w" sizes="(min-width: 800px) 220px, 46vw" width="640" height="1422" alt="Talk in Graphite, met een vraag over de week en het antwoord." loading="lazy" decoding="async" />
+                <figcaption>Talk · Graphite</figcaption>
+              </figure>
+            </li>
+            <li>
+              <figure>
+                <img src="../assets/gallery/graphite-notes-640.webp" srcset="../assets/gallery/graphite-notes-320.webp 320w, ../assets/gallery/graphite-notes-640.webp 640w" sizes="(min-width: 800px) 220px, 46vw" width="640" height="1422" alt="Notities in Graphite: een boodschappenlijst, een klantgesprek en geschatte belastingen." loading="lazy" decoding="async" />
+                <figcaption>Notities · Graphite</figcaption>
+              </figure>
+            </li>
+            <li>
+              <figure>
+                <img src="../assets/gallery/graphite-agenda-640.webp" srcset="../assets/gallery/graphite-agenda-320.webp 320w, ../assets/gallery/graphite-agenda-640.webp 640w" sizes="(min-width: 800px) 220px, 46vw" width="640" height="1422" alt="Agenda in Graphite, december 2026, met de kalender open." loading="lazy" decoding="async" />
+                <figcaption>Agenda · Graphite</figcaption>
+              </figure>
+            </li>
+            <li>
+              <figure>
+                <img src="../assets/gallery/graphite-finance-640.webp" srcset="../assets/gallery/graphite-finance-320.webp 320w, ../assets/gallery/graphite-finance-640.webp 640w" sizes="(min-width: 800px) 220px, 46vw" width="640" height="1422" alt="Financieel overzicht in Graphite. Het vermogen is $ 36.340,91, met inkomsten en uitgaven boven de navigatie." loading="lazy" decoding="async" />
+                <figcaption>Financiën · Graphite</figcaption>
+              </figure>
+            </li>
+            <li>
+              <figure>
+                <img src="../assets/gallery/graphite-chart-640.webp" srcset="../assets/gallery/graphite-chart-320.webp 320w, ../assets/gallery/graphite-chart-640.webp 640w" sizes="(min-width: 800px) 220px, 46vw" width="640" height="1422" alt="Financiële grafiek in Graphite, schulden tegenover bezit van de maand." loading="lazy" decoding="async" />
+                <figcaption>Grafiek · Graphite</figcaption>
+              </figure>
+            </li>
+            <li>
+              <figure>
+                <img src="../assets/gallery/graphite-settings-640.webp" srcset="../assets/gallery/graphite-settings-320.webp 320w, ../assets/gallery/graphite-settings-640.webp 640w" sizes="(min-width: 800px) 220px, 46vw" width="640" height="1422" alt="Instellingen in Graphite, met het thema op Graphite." loading="lazy" decoding="async" />
+                <figcaption>Instellingen · Graphite</figcaption>
+              </figure>
+            </li>
+            <li>
+              <figure>
+                <img src="../assets/gallery/ivory-talk-640.webp" srcset="../assets/gallery/ivory-talk-320.webp 320w, ../assets/gallery/ivory-talk-640.webp 640w" sizes="(min-width: 800px) 220px, 46vw" width="640" height="1422" alt="Talk in Ivory, het lichte thema, met hetzelfde weekoverzicht." loading="lazy" decoding="async" />
+                <figcaption>Talk · Ivory</figcaption>
+              </figure>
+            </li>
+            <li>
+              <figure>
+                <img src="../assets/gallery/ivory-notes-640.webp" srcset="../assets/gallery/ivory-notes-320.webp 320w, ../assets/gallery/ivory-notes-640.webp 640w" sizes="(min-width: 800px) 220px, 46vw" width="640" height="1422" alt="Notities in Ivory, het lichte thema, met de boodschappenlijst en het klantgesprek." loading="lazy" decoding="async" />
+                <figcaption>Notities · Ivory</figcaption>
+              </figure>
+            </li>
+            <li>
+              <figure>
+                <img src="../assets/gallery/ivory-finance-640.webp" srcset="../assets/gallery/ivory-finance-320.webp 320w, ../assets/gallery/ivory-finance-640.webp 640w" sizes="(min-width: 800px) 220px, 46vw" width="640" height="1422" alt="Financieel overzicht in Ivory. Het vermogen is $ 36.340,91 en de spaarquote staat boven de navigatie." loading="lazy" decoding="async" />
+                <figcaption>Financiën · Ivory</figcaption>
+              </figure>
+            </li>
+            <li>
+              <figure>
+                <img src="../assets/gallery/ivory-settings-640.webp" srcset="../assets/gallery/ivory-settings-320.webp 320w, ../assets/gallery/ivory-settings-640.webp 640w" sizes="(min-width: 800px) 220px, 46vw" width="640" height="1422" alt="Instellingen in Ivory, het lichte thema." loading="lazy" decoding="async" />
+                <figcaption>Instellingen · Ivory</figcaption>
+              </figure>
+            </li>
+            <li class="span">
+              <figure>
+                <img src="../assets/gallery/graphite-talk-landscape-960.webp" srcset="../assets/gallery/graphite-talk-landscape-640.webp 640w, ../assets/gallery/graphite-talk-landscape-960.webp 960w" sizes="(min-width: 800px) 720px, 100vw" width="960" height="432" alt="Talk in landschap op Graphite. Het weekoverzicht staat naast de luisterknop, zonder overlap." loading="lazy" decoding="async" />
+                <figcaption>Talk · Graphite · landschap</figcaption>
+              </figure>
+            </li>
+          </ul>
+        </div>
+      </section>
+
+      <section class="band" id="privacy">
+        <div class="wrap split two">
+          <div>
+            <p class="chapter">Privacy</p>
+            <h2>Je eigen sleutel.</h2>
+            <p>De app verzamelt geen analytics en heeft geen eigen server. Een cloudsleutel, als je die toevoegt, blijft in de kluis op het apparaat. Een xAI-sleutel gaat alleen naar api.x.ai om een kortstondig stemtoken te maken, en alleen zolang xAI de actieve aanbieder is. OpenAI werkt hetzelfde, met een eigen sleutel. 1min.ai ziet de tekst van het antwoord. Horen en de stem op dat pad blijven op de telefoon.</p>
+            <p><a href="../guide/setup.html">Instellen</a> zegt waar elke sleutel vandaan komt. <a href="../guide/install.html">Installeren</a> legt uit hoe je het APK zelf installeert.</p>
+          </div>
+          <div>
+            <p class="chapter">Open source</p>
+            <h2>MIT, op GitHub.</h2>
+            <p>De broncode staat in <a href="https://github.com/Gabo-Tech/grok-voice-android">Gabo-Tech/grok-voice-android</a>. Lees hem, bouw hem en houd een kopie. De licentie is <a href="https://opensource.org/licenses/MIT">MIT</a>.</p>
+            <p>De schermtekst is Engels, Spaans, Duits, Portugees en Valenciaans. De eerste offline stem blijft Engels tot je een ander pakket toevoegt.</p>
+            <p><a class="quiet" href="https://github.com/Gabo-Tech/grok-voice-android">Broncode op GitHub</a></p>
+          </div>
+        </div>
+      </section>
+
+      <section class="band" id="faq">
+        <div class="wrap narrow">
+          <p class="chapter">Vragen</p>
+          <h2>Korte antwoorden</h2>
+          <dl class="faq">
+            <div>
+              <dt>Wat download ik?</dt>
+              <dd>GrokVoice-0.1.76.apk. versionCode is 1076. Een arm64-build voor Android 8 (API 26) of nieuwer, ondertekend om zelf te installeren. Geen upload naar de Play Store. <a href="../changelog.html">De wijzigingen</a> noemen elke versie.</dd>
+            </div>
+            <div>
+              <dt>Hoe installeer ik het?</dt>
+              <dd>Download het APK en open het op de telefoon, of voer <code>adb install -r GrokVoice-0.1.76.apk</code> uit. De versie is ondertekend met het sideload-certificaat, zodat een update over de bestaande kopie heen installeert.</dd>
+            </div>
+            <div>
+              <dt>Verzint Talk geld?</dt>
+              <dd>Nee. Saldi zijn wat jij hebt opgeslagen. Ontbreekt een wisselkoers, dan wordt het geweigerd. Totalen behandelen een ontbrekende koers niet als één op één.</dd>
+            </div>
+            <div>
+              <dt>Waar staat de codekaart?</dt>
+              <dd><a href="../develop.html">De notities voor ontwikkelaars</a> behandelen de indeling van Tauri en Android, ondertekenen, pakketten en tests. <a href="https://github.com/Gabo-Tech/grok-voice-android/blob/main/CONTRIBUTING.md">CONTRIBUTING.md</a> is de korte weg voor een wijziging.</dd>
+            </div>
+          </dl>
+        </div>
+      </section>
+    </main>
+
+    <footer>
+      <div class="wrap">
+        <p>Grok Voice 0.1.76 · <a href="../changelog.html">Wijzigingen</a> · <a href="../guide/index.html">Gids</a> · <a href="https://github.com/Gabo-Tech/grok-voice-android">GitHub</a> · <a href="https://opensource.org/licenses/MIT">MIT</a></p>
+        <p>Gemaakt door <a href="https://gabo.is-a.dev">Gabriel Clemente</a></p>
+      </div>
+    </footer>
+    <div id="ph-modal" class="ph-modal" hidden>
+      <div class="ph-card" role="dialog" aria-modal="true" aria-labelledby="ph-title" tabindex="-1">
+        <button type="button" class="ph-close" aria-label="Sluiten"><span aria-hidden="true">×</span></button>
+        <a class="ph-mark-link" href="https://www.producthunt.com/products/grok-voice?embed=true&utm_source=badge-featured&utm_medium=badge&utm_campaign=badge-grok-voice" target="_blank" rel="noopener noreferrer">
+          <img class="ph-mark" alt="Grok Voice - Hey Grok on Android, offline or with your own key | Product Hunt" width="250" height="54" src="https://api.producthunt.com/widgets/embed-image/v1/featured.svg?post_id=1343867&theme=dark&t=1796777453368" />
+        </a>
+        <h2 id="ph-title">Grok Voice lanceert op Product&nbsp;Hunt</h2>
+        <p class="ph-when">13 dec · 09:01, tijd in Wenen</p>
+        <div class="ph-count" aria-label="Tijd tot de lancering">
+          <p><span class="ph-num" data-ph="days">0</span><span class="ph-unit">Dagen</span></p>
+          <p><span class="ph-num" data-ph="hours">00</span><span class="ph-unit">Uren</span></p>
+          <p><span class="ph-num" data-ph="minutes">00</span><span class="ph-unit">Minuten</span></p>
+        </div>
+        <p id="ph-pitch" class="ph-pitch">Notities, de agenda en je geld blijven op de telefoon.</p>
+        <a class="ph-cta" href="https://www.producthunt.com/products/grok-voice" target="_blank" rel="noopener">Laat het me weten op Product Hunt</a>
+        <button type="button" class="ph-later">Later</button>
+      </div>
+    </div>
+    <script src="../main.js?v=0.1.76-5"></script>
+  </body>
+</html>
