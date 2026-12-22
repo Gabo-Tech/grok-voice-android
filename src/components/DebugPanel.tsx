@@ -12,7 +12,7 @@ import { Separator } from "@/components/ui/separator";
 import { Switch } from "@/components/ui/switch";
 import type { VoiceState } from "@/hooks/useVoice";
 import { api, errorText, type DebugInfo, type Settings } from "@/lib/api";
-import { fill, useT } from "@/lib/i18n";
+import { fill, intlLocale, useT } from "@/lib/i18n";
 import { cn } from "@/lib/utils";
 
 function fmtBytes(n: number) {
@@ -22,7 +22,7 @@ function fmtBytes(n: number) {
 }
 
 function fmtTime(ms: number | null) {
-  return ms ? new Date(ms).toLocaleTimeString() : "—";
+  return ms ? new Date(ms).toLocaleTimeString(intlLocale()) : "—";
 }
 
 function Row({ k, v, tone }: { k: string; v: React.ReactNode; tone?: "ok" | "warn" | "bad" }) {
@@ -225,7 +225,7 @@ export function DebugPanel({
                       l.level === "warn" && "text-muted-foreground",
                     )}
                   >
-                    <span className="text-muted-foreground">{new Date(l.tsMs).toLocaleTimeString()} </span>
+                    <span className="text-muted-foreground">{new Date(l.tsMs).toLocaleTimeString(intlLocale())} </span>
                     {l.msg}
                   </p>
                 ))}

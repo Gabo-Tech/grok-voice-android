@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { InfoTip } from "@/components/ds/InfoTip";
 import { Sheet, SheetFooter } from "@/components/Sheet";
 import { Field } from "@/components/Field";
@@ -52,6 +52,9 @@ export function ProgramSheet({
   const [confirming, setConfirming] = useState(false);
   const [seen, setSeen] = useState<string | null>(null);
   const key = editing?.id || "new";
+  useEffect(() => {
+    if (open) finance.setError(null);
+  }, [open, finance.setError]);
   const previewForm = import.meta.env.DEV && typeof window !== "undefined" && new URLSearchParams(window.location.search).get("program") === "1";
   if (!open && seen !== null) setSeen(null);
   if (open && seen !== key) {
@@ -131,12 +134,12 @@ export function ProgramSheet({
     setStep(1);
   };
 
-  const save = () => {
+  const save = async () => {
     if (!name.trim() || !amount.trim()) return;
     const when = start || todayIso();
     const cash = accountId === CASH_WALLET;
     const account = cash ? undefined : finance.snapshot.accounts.find((row) => row.id === accountId);
-    finance.saveRule({
+    const saved = await finance.saveRule({
       id: editing?.id,
       name: name.trim(),
       amount,
@@ -160,7 +163,7 @@ export function ProgramSheet({
       leadDays,
       status: editing?.status === "paused" || editing?.status === "stopped" ? editing.status : "active",
     });
-    onClose();
+    if (saved) onClose();
   };
 
   const repeating = Boolean(cadence) && purpose !== "one_off";
@@ -181,22 +184,22 @@ export function ProgramSheet({
           secondary={
             <>
               {editing ? (
-                <Button type="button" variant="outline" onClick={() => { finance.markPaid(editing.id, editing.nextDate); onClose(); }}>
+                <Button type="button" variant="outline" onClick={async () => { if (await finance.markPaid(editing.id, editing.nextDate)) onClose(); }}>
                   {direction === "income" ? t("Mark received") : t("Mark paid")}
                 </Button>
               ) : null}
               {editing ? (
-                <Button type="button" variant="outline" onClick={() => { finance.scheduleAction(editing.id, "skip", editing.nextDate); onClose(); }}>
+                <Button type="button" variant="outline" onClick={async () => { if (await finance.scheduleAction(editing.id, "skip", editing.nextDate)) onClose(); }}>
                   {t("Skip")}
                 </Button>
               ) : null}
               {editing && editing.status !== "stopped" ? (
-                <Button type="button" variant="outline" onClick={() => { finance.scheduleAction(editing.id, editing.status === "paused" ? "resume" : "pause"); onClose(); }}>
+                <Button type="button" variant="outline" onClick={async () => { if (await finance.scheduleAction(editing.id, editing.status === "paused" ? "resume" : "pause")) onClose(); }}>
                   {editing.status === "paused" ? t("Resume") : t("Pause")}
                 </Button>
               ) : null}
               {editing && editing.status !== "stopped" ? (
-                <Button type="button" variant="outline" onClick={() => { finance.scheduleAction(editing.id, "stop"); onClose(); }}>
+                <Button type="button" variant="outline" onClick={async () => { if (await finance.scheduleAction(editing.id, "stop")) onClose(); }}>
                   {t("Stop")}
                 </Button>
               ) : null}
@@ -211,13 +214,12 @@ export function ProgramSheet({
             <Button
               type="button"
               variant="destructive"
-              onClick={() => {
+              onClick={async () => {
                 if (!confirming) {
                   setConfirming(true);
                   return;
                 }
-                finance.removeRule(editing.id);
-                onClose();
+                if (await finance.removeRule(editing.id)) onClose();
               }}
             >
               {confirming ? t("Delete this") : t("Delete")}
@@ -244,6 +246,7 @@ export function ProgramSheet({
         </div>
       ) : (
         <div className="space-y-4">
+          {finance.error ? <p role="alert" className="text-sm leading-5 text-foreground">{t(finance.error)}</p> : null}
           <Field label={t("Name this")}>
             <Input value={name} onChange={(event) => setName(event.target.value)} />
           </Field>

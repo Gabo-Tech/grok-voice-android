@@ -12,7 +12,7 @@ import { formatClock, fromLocalInput, toLocalInput } from "@/hooks/useAgenda";
 import { RepeatFields, endOfDay, untilInput, type RepeatChoice, type RepeatUnit } from "@/components/RepeatFields";
 import { AlarmSoundFields, type SoundMode } from "@/components/AlarmSoundFields";
 import { api, type ScheduledItem } from "@/lib/api";
-import { fill, useT } from "@/lib/i18n";
+import { fill, intlLocale, useT } from "@/lib/i18n";
 import {
   TIME_TABS,
   addLabel,
@@ -80,6 +80,7 @@ export function RemindersPage({
   const [endCount, setEndCount] = useState("");
   const [delivery, setDelivery] = useState<Delivery>("");
   const [confirmDelete, setConfirmDelete] = useState(false);
+  const [doneAsk, setDoneAsk] = useState<ScheduledItem | null>(null);
   const [soundMode, setSoundMode] = useState<SoundMode>("default");
   const [soundFileRef, setSoundFileRef] = useState("");
   const [soundFileName, setSoundFileName] = useState("");
@@ -238,8 +239,12 @@ export function RemindersPage({
     });
   };
 
-  const finish = (id: number) => {
-    void agenda.run(async () => api.completeScheduled(id));
+  const finish = (item: ScheduledItem) => {
+    if (isRepeating(item.recurrence || "")) {
+      void agenda.run(async () => api.completeScheduled(item.id));
+      return;
+    }
+    setDoneAsk(item);
   };
 
   const soundProblem =
@@ -317,7 +322,7 @@ export function RemindersPage({
                           type="button"
                           aria-label={fill("Mark {title} done", { title: item.title })}
                           className="grid size-12 shrink-0 place-items-center"
-                          onClick={() => finish(item.id)}
+                          onClick={() => finish(item)}
                         >
                           <span className="size-5 rounded-full border border-foreground" />
                         </button>
@@ -326,7 +331,7 @@ export function RemindersPage({
                             <p className="text-sm leading-5 tabular-nums text-foreground">{formatClock(item.atMs)}</p>
                             {section.name === "Later" && (
                               <p className="text-[13px] leading-4 text-muted-foreground">
-                                {new Date(item.atMs).toLocaleDateString(undefined, { month: "short", day: "numeric" })}
+                                {new Date(item.atMs).toLocaleDateString(intlLocale(), { month: "short", day: "numeric" })}
                               </p>
                             )}
                           </div>
@@ -354,6 +359,27 @@ export function RemindersPage({
           )}
         </div>
       </PageChrome>
+
+      <Sheet
+        open={doneAsk != null}
+        title={doneAsk ? fill("Mark {title} done", { title: doneAsk.title }) : ""}
+        onClose={() => setDoneAsk(null)}
+        footer={
+          <SheetFooter
+            primaryLabel={t("Mark done")}
+            onPrimary={() => {
+              const item = doneAsk;
+              if (!item) return;
+              setDoneAsk(null);
+              void agenda.run(async () => api.completeScheduled(item.id));
+            }}
+            primaryDisabled={agenda.busy}
+            secondary={<Button type="button" variant="outline" onClick={() => setDoneAsk(null)}>{t("Cancel")}</Button>}
+          />
+        }
+      >
+        <p className="text-base leading-6 text-foreground">{t("This removes it from Time.")}</p>
+      </Sheet>
 
       <Sheet
         open={open}

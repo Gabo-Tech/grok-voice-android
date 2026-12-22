@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
-import phononStrings from "./phonon-i18n.json";
-import setupStrings from "./setup-i18n.json";
-import { financeCopy } from "./financeCopy";
+import phononStrings from "./phonon-i18n.json" with { type: "json" };
+import setupStrings from "./setup-i18n.json" with { type: "json" };
+import { financeCopy } from "./financeCopy.ts";
 
 export type LocaleId = "en" | "es" | "de" | "pt" | "ca-ES-valencia";
 
@@ -117,6 +117,7 @@ const catalogs: Record<Exclude<LocaleId, "en">, Record<string, string>> = {
     "Talk plays songs stored on this phone after you allow this.": "Talk reproduce canciones guardadas en este teléfono cuando lo permites.",
     "Notifications, Do Not Disturb, history, music": "Notificaciones, No molestar, historial, música",
     "Wipe memory": "Borrar memoria",
+    "Wipe memory now": "Borrar memoria ahora",
     "Turn Listen off": "Apagar Escuchar",
     "Say yes to finish this.": "Di que sí para terminar esto.",
     "Answer the call": "Contestar la llamada",
@@ -487,6 +488,8 @@ const catalogs: Record<Exclude<LocaleId, "en">, Record<string, string>> = {
     "{n} min": "{n} min",
     "{n}d": "{n} d",
     "Mark {title} done": "Marcar {title} como hecho",
+    "Mark done": "Marcar como hecho",
+    "This removes it from Time.": "Esto lo quita de Hora.",
     "{n} overdue": "{n} atrasados",
     "{n} today": "{n} hoy",
     "{n} later": "{n} más tarde",
@@ -1489,6 +1492,7 @@ const catalogs: Record<Exclude<LocaleId, "en">, Record<string, string>> = {
     "Talk plays songs stored on this phone after you allow this.": "Talk spielt Musik von diesem Telefon, sobald du das erlaubst.",
     "Notifications, Do Not Disturb, history, music": "Benachrichtigungen, Nicht stören, Verlauf, Musik",
     "Wipe memory": "Gedächtnis löschen",
+    "Wipe memory now": "Gedächtnis jetzt löschen",
     "Turn Listen off": "Hören ausschalten",
     "Say yes to finish this.": "Sag ja, um das abzuschließen.",
     "Answer the call": "Anruf annehmen",
@@ -1859,6 +1863,8 @@ const catalogs: Record<Exclude<LocaleId, "en">, Record<string, string>> = {
     "{n} min": "{n} Min.",
     "{n}d": "{n} T.",
     "Mark {title} done": "{title} als erledigt markieren",
+    "Mark done": "Als erledigt markieren",
+    "This removes it from Time.": "Das entfernt es aus Zeit.",
     "{n} overdue": "{n} überfällig",
     "{n} today": "{n} heute",
     "{n} later": "{n} später",
@@ -2861,6 +2867,7 @@ const catalogs: Record<Exclude<LocaleId, "en">, Record<string, string>> = {
     "Talk plays songs stored on this phone after you allow this.": "O Talk toca músicas guardadas neste telefone depois que você permite.",
     "Notifications, Do Not Disturb, history, music": "Notificações, Não perturbe, histórico, música",
     "Wipe memory": "Apagar memória",
+    "Wipe memory now": "Apagar memória agora",
     "Turn Listen off": "Desligar Ouvir",
     "Say yes to finish this.": "Diga sim para concluir.",
     "Answer the call": "Atender a ligação",
@@ -3231,6 +3238,8 @@ const catalogs: Record<Exclude<LocaleId, "en">, Record<string, string>> = {
     "{n} min": "{n} min",
     "{n}d": "{n} d",
     "Mark {title} done": "Marcar {title} como feito",
+    "Mark done": "Marcar como feito",
+    "This removes it from Time.": "Isto tira-o de Hora.",
     "{n} overdue": "{n} atrasados",
     "{n} today": "{n} hoje",
     "{n} later": "{n} mais tarde",
@@ -4233,6 +4242,7 @@ const catalogs: Record<Exclude<LocaleId, "en">, Record<string, string>> = {
     "Talk plays songs stored on this phone after you allow this.": "Parlar reprodueix cançons guardades en este telèfon quan ho permets.",
     "Notifications, Do Not Disturb, history, music": "Notificacions, No molestar, historial, música",
     "Wipe memory": "Esborra la memòria",
+    "Wipe memory now": "Esborra la memòria ara",
     "Turn Listen off": "Apagar Escolta",
     "Say yes to finish this.": "Digues que sí per acabar açò.",
     "Answer the call": "Contesta la trucada",
@@ -4603,6 +4613,8 @@ const catalogs: Record<Exclude<LocaleId, "en">, Record<string, string>> = {
     "{n} min": "{n} min",
     "{n}d": "{n} d",
     "Mark {title} done": "Marca {title} com a fet",
+    "Mark done": "Marca com a fet",
+    "This removes it from Time.": "Açò ho trau de Hora.",
     "{n} overdue": "{n} endarrerits",
     "{n} today": "{n} hui",
     "{n} later": "{n} més tard",
@@ -5528,6 +5540,11 @@ export function setAppLocale(tag: string) {
 
 export function activeLocale(): LocaleId {
   return current;
+}
+
+/** BCP 47 tag for dates and times in the active UI language. */
+export function intlLocale(): string {
+  return current === "ca-ES-valencia" ? "ca-ES" : current;
 }
 
 export function catalogStats(): { locale: string; count: number }[] {

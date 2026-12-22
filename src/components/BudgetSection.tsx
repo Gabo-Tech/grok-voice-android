@@ -52,15 +52,15 @@ function BudgetLineRow({
 }) {
   return (
     <div className="budget-line">
-      <button type="button" className="flex min-h-11 w-full items-baseline justify-between gap-3 text-left" onClick={onOpen}>
-        <span className="min-w-0 flex-1">
+      <button type="button" className="flex min-h-11 w-full flex-wrap items-baseline justify-between gap-x-3 gap-y-1 text-left" onClick={onOpen}>
+        <span className="min-w-0 grow basis-40">
           <span className="flex min-w-0 items-baseline gap-2 text-[15px]">
             {color ? <span className="fin-swatch shrink-0" style={{ background: color }} aria-hidden="true" /> : null}
             <span className="min-w-0">{name}</span>
           </span>
           {over ? <span className="block text-[13px] text-[var(--negative)]">{overLabel}</span> : null}
         </span>
-        <span className="fin-num shrink-0 text-[13px]">{actual} / {planned}</span>
+        <span className="fin-num ml-auto min-w-0 max-w-full text-right text-[13px]">{actual} / {planned}</span>
       </button>
       <div className="budget-bar" data-warn={warn ? "true" : "false"} data-over={over ? "true" : "false"}>
         <span style={{ width: `${Math.min(100, Math.round((Number.isFinite(ratio) ? ratio : 1) * 100))}%`, background: over ? "var(--negative)" : color || undefined }} />

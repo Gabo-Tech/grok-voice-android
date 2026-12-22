@@ -4,6 +4,17 @@ import type { ValuePoint } from "@/lib/portfolio";
 /** Preview book shaped like Gabriel's phone: main currency is whatever the snapshot says, not a hardcoded code. */
 export function financeSample(display = "CHF"): FinanceSnapshot {
   const main = display.toUpperCase();
+  const now = new Date();
+  const pad = (n: number) => String(n).padStart(2, "0");
+  const delta = (now.getFullYear() - 2026) * 12 + (now.getMonth() - 10);
+  const shiftDate = (iso: string): string => {
+    const match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(iso);
+    if (!match) return iso;
+    const date = new Date(Number(match[1]), Number(match[2]) - 1 + delta, Number(match[3]));
+    return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}`;
+  };
+  const period = `${now.getFullYear()}-${pad(now.getMonth() + 1)}`;
+  const freshMs = Date.now();
   const account = (partial: Partial<FinanceAccount> & Pick<FinanceAccount, "id" | "name" | "kind" | "currency">): FinanceAccount => ({
     institution: "",
     balanceMinor: null,
@@ -32,19 +43,19 @@ export function financeSample(display = "CHF"): FinanceSnapshot {
     ...partial,
   });
   const accounts: FinanceAccount[] = [
-    account({ id: "abanca-bank", name: "Abanca", kind: "bank", currency: "EUR", balanceMinor: 70, shownBalanceMinor: 70, color: "#4C78D8" }),
+    account({ id: "abanca-bank", name: "Abanca", kind: "bank", currency: "EUR", balanceMinor: 120070, shownBalanceMinor: 70, color: "#4C78D8" }),
     account({ id: "abanca-card", name: "Abanca", kind: "credit_card", currency: "EUR", balanceMinor: 1035, shownBalanceMinor: 1035, lastFour: "4412", color: "#4C78D8", creditLimitMinor: 150000 }),
     account({ id: "mercury", name: "Mercury", kind: "bank", currency: "USD", balanceMinor: 1231, shownBalanceMinor: 1231, color: "#6E8B74" }),
     account({ id: "payoneer", name: "Payoneer", kind: "bank", currency: "EUR", balanceMinor: 188, shownBalanceMinor: 188, color: "#A56B66" }),
-    account({ id: "zkb", name: "ZKB", kind: "bank", currency: "CHF", balanceMinor: 573, shownBalanceMinor: 573, color: "#C4B5A0" }),
-    account({ id: "swiss", name: "Swisscard", kind: "credit_card", currency: "CHF", balanceMinor: 62785, shownBalanceMinor: 62785, lastFour: "8810", color: "#3E6B73", creditLimitMinor: 500000, dueDay: 25 }),
+    account({ id: "zkb", name: "ZKB", kind: "bank", currency: "CHF", balanceMinor: -312577, shownBalanceMinor: 573, color: "#C4B5A0" }),
+    account({ id: "swiss", name: "Swisscard", kind: "credit_card", currency: "CHF", balanceMinor: 82785, shownBalanceMinor: 62785, lastFour: "8810", color: "#3E6B73", creditLimitMinor: 500000, dueDay: 25 }),
     account({ id: "zkb-card", name: "ZKB Credit", kind: "credit_card", currency: "CHF", balanceMinor: 143526, shownBalanceMinor: 143526, lastFour: "2291", color: "#7A6A58", creditLimitMinor: 800000 }),
     account({
       id: "loan",
       name: "Car loan",
       kind: "loan",
       currency: "CHF",
-      balanceMinor: 840000,
+      balanceMinor: 855000,
       shownBalanceMinor: 840000,
       color: "#A56B66",
       dueDate: "2026-12-01",
@@ -299,12 +310,25 @@ export function financeSample(display = "CHF"): FinanceSnapshot {
     },
   ];
   return {
-    accounts,
-    transactions,
-    rules,
+    accounts: accounts.map((row) => ({
+      ...row,
+      balanceAsOf: row.balanceAsOf ? shiftDate(row.balanceAsOf) : "",
+      dueDate: row.dueDate ? shiftDate(row.dueDate) : "",
+      paymentStart: row.paymentStart ? shiftDate(row.paymentStart) : row.paymentStart,
+      paymentEndDate: row.paymentEndDate ? shiftDate(row.paymentEndDate) : row.paymentEndDate,
+      contributionDate: row.contributionDate ? shiftDate(row.contributionDate) : row.contributionDate,
+      valuations: row.valuations?.map((item) => ({ ...item, asOf: shiftDate(item.asOf) })),
+    })),
+    transactions: transactions.map((row) => ({ ...row, date: shiftDate(row.date) })),
+    rules: rules.map((row) => ({
+      ...row,
+      nextDate: shiftDate(row.nextDate),
+      startDate: row.startDate ? shiftDate(row.startDate) : row.startDate,
+      endDate: row.endDate ? shiftDate(row.endDate) : row.endDate,
+    })),
     totals: [],
     upcoming: [],
-    period: "2026-11",
+    period,
     defaultCurrency: main,
     categories: [
       { name: "Rent", color: "#4C78D8" },
@@ -314,8 +338,8 @@ export function financeSample(display = "CHF"): FinanceSnapshot {
       { name: "Power", color: "#8C6A3F" },
     ],
     fx: {
-      asOf: "2026-11-21",
-      fetchedMs: Date.UTC(2026, 10, 21, 8, 0),
+      asOf: shiftDate("2026-11-21"),
+      fetchedMs: freshMs - 2 * 3_600_000,
       stale: false,
       perEur: [
         { currency: "EUR", perEur: 1 },
@@ -326,10 +350,10 @@ export function financeSample(display = "CHF"): FinanceSnapshot {
     },
     prices: {
       quotes: [
-        { symbol: "XAG", kind: "metal", price: 28.4, currency: "EUR", source: "gold-api", fetchedMs: Date.UTC(2026, 10, 21, 8, 0) },
-        { symbol: "XMR", kind: "crypto", price: 320, currency: "EUR", source: "coingecko", fetchedMs: Date.UTC(2026, 10, 21, 8, 0) },
-        { symbol: "ZANO", kind: "crypto", price: 0.42, currency: "EUR", source: "coingecko", fetchedMs: Date.UTC(2026, 10, 20, 8, 0) },
-        { symbol: "EPIC", kind: "crypto", price: 0.18, currency: "EUR", source: "coinpaprika", fetchedMs: Date.UTC(2026, 10, 21, 8, 0) },
+        { symbol: "XAG", kind: "metal", price: 28.4, currency: "EUR", source: "gold-api", fetchedMs: freshMs - 6 * 3_600_000 },
+        { symbol: "XMR", kind: "crypto", price: 320, currency: "EUR", source: "coingecko", fetchedMs: freshMs - 6 * 3_600_000 },
+        { symbol: "ZANO", kind: "crypto", price: 0.42, currency: "EUR", source: "coingecko", fetchedMs: freshMs - 30 * 3_600_000 },
+        { symbol: "EPIC", kind: "crypto", price: 0.18, currency: "EUR", source: "coinpaprika", fetchedMs: freshMs - 6 * 3_600_000 },
       ],
       manual: [],
       disabled: [],
@@ -338,7 +362,7 @@ export function financeSample(display = "CHF"): FinanceSnapshot {
     budgets: [
       {
         id: "sample-budget",
-        period: "2026-11",
+        period,
         currency: main,
         copyForward: false,
         notify: false,

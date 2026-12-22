@@ -375,9 +375,9 @@ export function MoneyFlowPanel({
                 <p className="text-[13px] leading-5">{t("Still owed")}</p>
                 <ul>
                   {flow.owed.map((row) => (
-                    <li key={row.name} className="flex min-h-11 items-center justify-between gap-3 text-[15px]">
-                      <span className="min-w-0 truncate">{row.name}</span>
-                      <span className="fin-num shrink-0 text-[var(--negative)]">{formatMoney(row.amountMinor, flow.currency)}</span>
+                    <li key={row.name} className="flex min-h-11 flex-wrap items-center justify-between gap-x-3 gap-y-1 text-[15px]">
+                      <span className="min-w-0 grow basis-24 break-words">{row.name}</span>
+                      <span className="fin-num ml-auto shrink-0 text-[var(--negative)]">{formatMoney(row.amountMinor, flow.currency)}</span>
                     </li>
                   ))}
                 </ul>

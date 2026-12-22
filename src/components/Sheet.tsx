@@ -1,4 +1,5 @@
 import { useEffect, useRef } from "react";
+import { createPortal } from "react-dom";
 import { X } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { pushOverlay } from "@/lib/history";
@@ -72,7 +73,7 @@ export function Sheet({
 
   if (!open) return null;
 
-  return (
+  return createPortal(
     <div className={`sheet-root ${className ?? ""}`} data-theme={theme} role="dialog" aria-modal="true" aria-label={title}>
       <button type="button" className="sheet-scrim" aria-label={t("Close")} onClick={onClose} />
       <div ref={panelRef} className="sheet-panel">
@@ -86,7 +87,8 @@ export function Sheet({
         <div className="sheet-scroll min-h-0 flex-1 overflow-y-auto px-4 py-4">{children}</div>
         {footer && <footer className="sheet-foot thumb-actions shrink-0 border-t border-border px-4 py-3">{footer}</footer>}
       </div>
-    </div>
+    </div>,
+    document.body,
   );
 }
 

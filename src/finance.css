@@ -524,21 +524,23 @@
 .finance .fin-hero-num {
   display: block;
   max-width: 100%;
-  overflow: hidden;
+  overflow: visible;
   font-size: clamp(1.15rem, 9vw, var(--type-display, 3rem));
   font-weight: 500;
   letter-spacing: -0.04em;
-  line-height: 1.05;
-  white-space: nowrap;
+  line-height: 1.15;
+  white-space: normal;
+  overflow-wrap: break-word;
   text-overflow: clip;
 }
 
 .finance .fin-hero-unit {
+  display: inline-block;
   margin-inline-end: 0.12em;
   font-size: var(--text-unit, 24px);
   font-weight: 500;
   letter-spacing: 0;
-  line-height: 1;
+  line-height: 1.15;
 }
 
 @media (max-width: 420px) {
@@ -785,27 +787,40 @@
   white-space: nowrap;
 }
 
-.holding-line.row-item {
-  flex-wrap: nowrap;
+.holding-line.row-item,
+.account-line.row-item {
+  flex-wrap: wrap;
   align-items: baseline;
+  row-gap: 4px;
 }
 
-.holding-line.row-item > .min-w-0 {
-  flex: 1 1 auto;
+.holding-line.row-item > .min-w-0,
+.account-line.row-item > .min-w-0 {
+  flex: 1 1 4.5rem;
   min-width: 0;
 }
 
-.holding-value {
-  max-width: 54%;
+.holding-value,
+.account-value {
+  flex: 1 1 54%;
+  min-width: 0;
+  max-width: 100%;
+  margin-left: auto;
   text-align: right;
 }
 
 .holding-value .holding-amount,
-.holding-line .holding-name {
-  line-height: 1.5rem;
+.account-value .holding-amount {
+  line-height: 1.3;
+  overflow-wrap: break-word;
 }
 
-.holding-value .fin-muted {
+.holding-line .holding-name {
+  line-height: 1.4;
+}
+
+.holding-value .fin-muted,
+.account-value .fin-muted {
   white-space: normal;
 }
 

@@ -365,8 +365,10 @@ export function AssistantView({
           onSubmit={(e) => {
             e.preventDefault();
             const text = draft;
-            setDraft("");
-            void voice.sendText(text);
+            if (!text.trim()) return;
+            void voice.sendText(text).then((sent) => {
+              if (sent) setDraft((current) => (current === text ? "" : current));
+            });
           }}
         >
           <button type="button" className="talk-side" aria-label={t("Start voice session")} onClick={() => setTyping(false)}>

@@ -89,7 +89,7 @@ export function resolveBudget(budgets: BudgetRecord[], month: string): { budget:
 
 function roleOf(direction: string, categoryKind: string, accountKind: string): BudgetRole | "ignore" {
   if (direction === "income") return "income";
-  if (direction === "payment") return "expense";
+  if (direction === "payment") return "ignore";
   if (direction === "transfer") {
     if (accountKind === "investment" || categoryKind === "investment") return "investment";
     if (categoryKind === "savings") return "ignore";
@@ -203,7 +203,7 @@ export function summarizeBudget(
     .filter((hit) => hit.date >= opts.today && hit.date >= start && hit.date <= end && hit.amountMinor)
     .reduce(
       (sum, hit) => {
-        const role = hit.purpose === "investment_payout" ? "income" : hit.direction === "income" ? "income" : hit.direction === "expense" || hit.direction === "payment" ? "expense" : "ignore";
+        const role = hit.purpose === "investment_payout" || hit.direction === "income" ? "income" : hit.direction === "expense" ? "expense" : "ignore";
         const converted = convertMinor(hit.amountMinor || 0, hit.currency, display, opts.book, opts.nowMs);
         if (!converted || role === "ignore") return sum;
         if (role === "income") sum.income += converted.amountMinor;
@@ -344,10 +344,11 @@ function ruleLines(input: SuggestSource, display: string): BudgetLine[] {
     if (status === "paused" || status === "stopped" || status === "completed") continue;
     if ((rule.purpose || "") === "one_off" || !rule.cadence) continue;
     if (rule.amountMinor == null || rule.amountMinor <= 0) continue;
+    if (rule.direction === "payment") continue;
     const monthly = monthlyMinor(rule.amountMinor, rule.cadence, rule.intervalDays || 1);
     const converted = convertMinor(monthly, rule.currency || display, display, input.book, input.nowMs);
     if (!converted || converted.amountMinor <= 0) continue;
-    const role = rule.purpose === "investment_payout" || rule.direction === "income" ? "income" : rule.direction === "payment" ? "expense" : "expense";
+    const role = rule.purpose === "investment_payout" || rule.direction === "income" ? "income" : "expense";
     const category = rule.category.trim() || rule.name.trim();
     if (!category) continue;
     lines.push({ id: "", role, category, subcategory: "", label: "", amountMinor: converted.amountMinor, currency: display });

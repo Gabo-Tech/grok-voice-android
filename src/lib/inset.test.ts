@@ -36,6 +36,9 @@ import { financePanels, FINANCE_TABS, readFinanceTab } from "./financeTabs.ts";
 import { appliedFilters, clearedFilters, withoutFilter, type LedgerFilters } from "./financeFilters.ts";
 import { readFileSync } from "node:fs";
 import { resolveInset, scrollDelta } from "./keyboard.ts";
+import { isNewerVersion } from "./version.ts";
+import { financeSample } from "./financeSample.ts";
+import { withShown } from "./money.ts";
 
 const overlay = resolveInset(800, 800, 400, 0, 400);
 assert.equal(overlay.open, true);
@@ -175,6 +178,24 @@ const rentWindow = projectWindow([], rentHits, "2026-11-01", "2026-11-30", "2026
 assert.equal(rentWindow.length, 1);
 assert.ok(rentWindow[0].comingOut < 100 * 200000);
 assert.equal(rentWindow[0].comingOut, 200000);
+const lateRent: ScheduleShape = { ...rent, nextDate: "2026-12-15" };
+const lateHits = plannedHits([lateRent], [], "2026-11-01");
+assert.equal(lateHits.some((hit) => hit.date < "2026-12-15"), false);
+assert.ok(lateHits.length > 0);
+
+assert.equal(isNewerVersion("0.1.77", "0.1.76"), true);
+assert.equal(isNewerVersion("1.10.0", "1.9.9"), true);
+assert.equal(isNewerVersion("0.1.76", "0.1.76"), false);
+assert.equal(isNewerVersion("0.1.9", "0.1.10"), false);
+assert.equal(isNewerVersion("v1.2.0", "1.2"), false);
+assert.equal(isNewerVersion("", "1.0.0"), false);
+
+// The preview sample must show the same balances before and after the first save.
+const sample = financeSample("CHF");
+const recomputed = withShown(sample);
+for (const account of sample.accounts) {
+  assert.equal(recomputed.accounts.find((row) => row.id === account.id)?.shownBalanceMinor, account.shownBalanceMinor, `sample balance stays stable: ${account.id}`);
+}
 
 const eggs: ScheduleShape = {
   id: "eggs",

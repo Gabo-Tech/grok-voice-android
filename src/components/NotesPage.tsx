@@ -23,12 +23,14 @@ export function NotesPage({ agenda }: { agenda: AgendaState; active?: boolean })
   const [text, setText] = useState("");
   const [query, setQuery] = useState("");
   const [preview, setPreview] = useState(false);
+  const [confirmDelete, setConfirmDelete] = useState(false);
 
   const openNew = () => {
     setEditing(null);
     setTitle("");
     setText("");
     setPreview(false);
+    setConfirmDelete(false);
     setOpen(true);
   };
 
@@ -37,6 +39,7 @@ export function NotesPage({ agenda }: { agenda: AgendaState; active?: boolean })
     setTitle(note.title || headingFrom(note.text));
     setText(note.text);
     setPreview(false);
+    setConfirmDelete(false);
     setOpen(true);
   };
 
@@ -45,6 +48,7 @@ export function NotesPage({ agenda }: { agenda: AgendaState; active?: boolean })
     setEditing(null);
     setTitle("");
     setText("");
+    setConfirmDelete(false);
   };
 
   const save = () => {
@@ -58,6 +62,10 @@ export function NotesPage({ agenda }: { agenda: AgendaState; active?: boolean })
 
   const remove = () => {
     if (!editing) return;
+    if (!confirmDelete) {
+      setConfirmDelete(true);
+      return;
+    }
     void agenda.run(async () => {
       const snap = await api.deleteNote(editing.id);
       close();
@@ -149,7 +157,7 @@ export function NotesPage({ agenda }: { agenda: AgendaState; active?: boolean })
             }
             destructive={editing ? (
               <Button type="button" variant="destructive" disabled={agenda.busy} onClick={remove}>
-                <Trash2 /> {t("Delete")}
+                <Trash2 /> {confirmDelete ? t("Delete this") : t("Delete")}
               </Button>
             ) : null}
           />

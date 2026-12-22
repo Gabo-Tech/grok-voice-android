@@ -7,7 +7,7 @@ import { Loader } from "@/components/Loader";
 import { LocalPacks } from "@/components/LocalPacks";
 import { api, errorText, type PackProgress, type Settings, type VoiceSetupStatus } from "@/lib/api";
 import { useT } from "@/lib/i18n";
-import voices from "@/data/phonon-voices.json";
+import voices from "@/data/phonon-voices.json" with { type: "json" };
 
 const LANGS = [
   { id: "en", label: "English" },

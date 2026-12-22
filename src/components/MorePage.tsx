@@ -25,6 +25,7 @@ import { activeLocale, fill, setAppLocale, useT } from "@/lib/i18n";
 import { countPhrase, type CountKind } from "@/lib/plurals";
 import { readPersistedWeb, writePersistedWeb } from "@/lib/persistedKeys";
 import { fdroidBuild } from "@/lib/flavor";
+import { isNewerVersion } from "@/lib/version";
 import { cn } from "@/lib/utils";
 
 export type Section =
@@ -93,6 +94,11 @@ export function MorePage({
   const [update, setUpdate] = useState<UpdateStatus | null>(null);
   const [settingsQuery, setSettingsQuery] = useState("");
   const [openGroups, setOpenGroups] = useState<Record<string, boolean>>({});
+  const [saveError, setSaveError] = useState<string | null>(null);
+
+  useEffect(() => {
+    setSaveError(null);
+  }, [section]);
 
   useEffect(() => {
     void api
@@ -148,22 +154,42 @@ export function MorePage({
 
   const setQuietGap = (seconds: number) => {
     const next = Math.min(120, Math.max(5, seconds));
+    const previous = quiet;
+    const previousSettings = settings;
     setQuiet(next);
-    void api.getSettings().then((current) => {
-      const merged = { ...current, idleTimeoutSecs: next };
-      setSettings(merged);
-      return api.saveSettings(merged);
-    });
+    setSaveError(null);
+    void api
+      .getSettings()
+      .then((current) => {
+        const merged = { ...current, idleTimeoutSecs: next };
+        setSettings(merged);
+        return api.saveSettings(merged);
+      })
+      .then((saved) => setSettings(saved))
+      .catch((e) => {
+        setQuiet(previous);
+        if (previousSettings) setSettings(previousSettings);
+        setSaveError(errorText(e));
+      });
   };
 
   const saveBudget = (next: Settings) => {
     const hard = next.dailyBudgetMinutes > 0 && next.dailyBudgetHardStop;
     const merged = { ...next, dailyBudgetHardStop: hard };
+    const previous = settings;
     setSettings(merged);
-    void api.saveSettings(merged).then((savedSettings) => {
-      setSettings(savedSettings);
-      void api.usageStatus().then(setUsage).catch(() => {});
-    });
+    setSaveError(null);
+    void api
+      .saveSettings(merged)
+      .then((savedSettings) => {
+        setSettings(savedSettings);
+        void api.usageStatus().then(setUsage).catch(() => {});
+      })
+      .catch((e) => {
+        setSettings(previous);
+        if (previous?.locale !== undefined) setAppLocale(previous.locale || "");
+        setSaveError(errorText(e));
+      });
   };
 
   if (section === "wake") {
@@ -275,6 +301,7 @@ export function MorePage({
             </button>
           </div>
         </div>
+        {saveError && <p role="alert" className="mt-3 px-1 text-sm text-foreground">{t(saveError)}</p>}
       </div>
     );
   }
@@ -382,6 +409,7 @@ export function MorePage({
         ) : (
           <p className="mt-4 px-1 text-sm text-muted-foreground">{t("Couldn't load the budget. Go back and open Settings again.")}</p>
         )}
+        {saveError && <p role="alert" className="mt-3 px-1 text-sm text-foreground">{t(saveError)}</p>}
       </div>
     );
   }
@@ -489,6 +517,7 @@ export function MorePage({
               </div>
             </div>
             <p className="text-sm leading-6 text-muted-foreground">{t("Listening and the voice are in Voice and AI.")}</p>
+            {saveError && <p role="alert" className="px-1 text-sm text-foreground">{t(saveError)}</p>}
           </div>
         ) : (
           <p className="mt-4 px-1 text-sm text-muted-foreground">{t("Couldn't load the budget. Go back and open Settings again.")}</p>
@@ -685,7 +714,7 @@ export function MorePage({
                 : t("Add xAI, OpenAI, or On device.")
           }
         />
-        <button type="button" className="trail-value ml-auto flex h-14 items-center gap-1" onClick={() => setSection("voice")}>
+        <button type="button" className="trail-value ml-auto flex min-h-14 items-center gap-1" onClick={() => setSection("voice")}>
           <span>{first ? t(providerLabel(first.provider)) : t("Off")}</span>
           <ChevronRight className="size-4" aria-hidden />
         </button>
@@ -860,7 +889,7 @@ function MusicSettings({ settings, onChange }: { settings: Settings | null; onCh
 
 function UpdatesSettings({ installed, available }: { installed: string; available: string }) {
   const t = useT();
-  const newer = Boolean(available && installed && available !== installed);
+  const newer = isNewerVersion(available, installed);
   return (
     <div>
       <AppMark className="mb-4 w-16" alt="Grok Voice" />
@@ -941,19 +970,26 @@ function MemorySection() {
       </div>
       <Button
         type="button"
-        variant="outline"
+        variant={confirmWipe ? "destructive" : "outline"}
         onClick={() => {
           if (!confirmWipe) {
             setConfirmWipe(true);
             return;
           }
-          void api.wipeLocalMemory().then((next) => {
-            setBundle(next);
-            setConfirmWipe(false);
-          });
+          setError(null);
+          void api
+            .wipeLocalMemory()
+            .then((next) => {
+              setBundle(next);
+              setConfirmWipe(false);
+            })
+            .catch((e) => {
+              setConfirmWipe(false);
+              setError(errorText(e));
+            });
         }}
       >
-        {confirmWipe ? t("Wipe memory") : t("Wipe memory")}
+        {confirmWipe ? t("Wipe memory now") : t("Wipe memory")}
       </Button>
       {confirmWipe && <p className="text-sm leading-5 text-muted-foreground">{t("Tap again. Notes, People, Finance, and voice keys stay.")}</p>}
       {error && <p className="text-sm text-foreground">{t(error)}</p>}
@@ -1586,8 +1622,8 @@ function MenuRow({
     <RowButton onClick={onClick} className="settings-row items-center py-0">
       <span className="grid size-6 shrink-0 place-items-center text-muted-foreground">{icon}</span>
       <span className="min-w-0 flex-1">
-        <span className="flex min-w-0 items-center gap-2">
-          <span className="min-w-0 flex-1 text-base text-foreground">{title}</span>
+        <span className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1">
+          <span className="min-w-0 grow basis-24 text-base text-foreground">{title}</span>
           {value ? <span className="trail-value">{value}</span> : null}
         </span>
         {hint ? <span className="settings-hint">{hint}</span> : null}

@@ -168,13 +168,13 @@ export function Legend({
                   </span>
                 )}
                 <div className="min-w-0 flex-1">
-                <button type="button" className="flex min-h-11 w-full min-w-0 items-center gap-2 text-left" aria-pressed={!off} onClick={() => onToggle(row.id)}>
-                  <span className="min-w-0 flex-1">
-                    <span className="block truncate text-[15px] leading-5">{row.label}</span>
+                <button type="button" className="flex min-h-11 w-full min-w-0 flex-wrap items-center gap-2 text-left" aria-pressed={!off} onClick={() => onToggle(row.id)}>
+                  <span className="min-w-0 grow basis-40 break-words">
+                    <span className="block break-words text-[15px] leading-5">{row.label}</span>
                     {row.original ? <span className="fin-muted block text-[13px] leading-4">{row.original}</span> : null}
                     {row.note && !row.unpriced ? <span className="fin-muted block text-[13px] leading-4">{row.note}</span> : null}
                   </span>
-                  <span className="shrink-0 text-right">
+                  <span className="ml-auto shrink-0 text-right">
                     {row.unpriced || row.amountMinor == null ? null : (
                       <>
                         <span className="fin-num block text-[15px] leading-5">{formatMoney(row.amountMinor, row.currency || currency)}</span>
@@ -336,20 +336,22 @@ export function LineChart({
       </svg>
     </div>
     <div className="relative ml-12 h-11">
-      {dates.map((date, index) =>
-        index % labelStep === 0 || index === dates.length - 1 ? (
+      {dates.map((date, index) => {
+        if (index % labelStep !== 0 && index !== dates.length - 1) return null;
+        const edge = index === 0 ? "first" : index === dates.length - 1 ? "last" : "";
+        return (
           <button
             key={date}
             type="button"
-            className="absolute min-h-11 -translate-x-1/2 px-1 text-[13px]"
-            style={{ left: `${(xOf(date) / width) * 100}%` }}
+            className={`absolute min-h-11 whitespace-nowrap px-1 text-[13px] ${edge ? "" : "-translate-x-1/2"}`}
+            style={edge === "last" ? { right: 0 } : { left: `${(xOf(date) / width) * 100}%` }}
             onClick={() => onPick?.(date)}
           >
             {monthName(date, locale)}
             {partial && date.startsWith(partial) ? " ·" : ""}
           </button>
-        ) : null,
-      )}
+        );
+      })}
     </div>
     </div>
   );

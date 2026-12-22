@@ -141,13 +141,15 @@ export function useVoice() {
 
   const sendText = useCallback(async (text: string) => {
     const trimmed = text.trim();
-    if (!trimmed || sending) return;
+    if (!trimmed || sending) return false;
     setLastError(null);
     setSending(true);
     try {
       await api.askText(trimmed);
+      return true;
     } catch (e) {
       setLastError(errorText(e));
+      return false;
     } finally {
       setSending(false);
     }

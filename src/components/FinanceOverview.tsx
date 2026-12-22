@@ -153,7 +153,14 @@ export function FinanceOverview({
       }
     }
     const bills = debt.slices.find((slice) => slice.id === "bills");
-    for (const item of bills?.items || []) notes.push(fill("{name} is overdue", { name: item.label }));
+    const overdue = new Set<string>();
+    for (const item of bills?.items || []) {
+      const label = item.label.trim();
+      const key = label.toLowerCase();
+      if (!label || overdue.has(key)) continue;
+      overdue.add(key);
+      notes.push(fill("{name} is overdue", { name: label }));
+    }
     return notes;
   }, [accounts, display, book, quotes, nowMs, debt]);
 
@@ -229,12 +236,12 @@ export function FinanceOverview({
             />
             <ul className="savings-legend">
               <li className="flex min-h-12 flex-col justify-center gap-0.5">
-                <span className="flex items-center gap-2 whitespace-nowrap text-base"><span className="size-2 shrink-0 rounded-full" style={{ background: "var(--positive)" }} />{t("Income")}</span>
-                <span className="whitespace-nowrap pl-4"><Amount total={income} display={display} book={book} nowMs={nowMs} /></span>
+                <span className="flex flex-wrap items-center gap-2 text-base"><span className="size-2 shrink-0 rounded-full" style={{ background: "var(--positive)" }} />{t("Income")}</span>
+                <span className="pl-4"><Amount total={income} display={display} book={book} nowMs={nowMs} /></span>
               </li>
               <li className="flex min-h-12 flex-col justify-center gap-0.5">
-                <span className="flex items-center gap-2 whitespace-nowrap text-base"><span className="size-2 shrink-0 rounded-full" style={{ background: "var(--negative)" }} />{t("Expenses")}</span>
-                <span className="whitespace-nowrap pl-4"><Amount total={expenses} display={display} book={book} nowMs={nowMs} /></span>
+                <span className="flex flex-wrap items-center gap-2 text-base"><span className="size-2 shrink-0 rounded-full" style={{ background: "var(--negative)" }} />{t("Expenses")}</span>
+                <span className="pl-4"><Amount total={expenses} display={display} book={book} nowMs={nowMs} /></span>
               </li>
             </ul>
           </div>

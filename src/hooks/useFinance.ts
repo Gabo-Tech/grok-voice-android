@@ -16,6 +16,7 @@ import {
 import { paintColors } from "@/lib/entityColor";
 import { financeSample } from "@/lib/financeSample";
 import { fill, useT } from "@/lib/i18n";
+import { occurrenceDates } from "@/lib/financeMath";
 import { emptyFinance, minorExponent, withShown } from "@/lib/money";
 
 function phoneLocale(): string {
@@ -34,7 +35,7 @@ let previewId = 1;
 export function useFinance() {
   const inApp = isTauri();
   const t = useT();
-  const [snapshot, setSnapshot] = useState<FinanceSnapshot>(() => (previewSample() ? financeSample(previewSample() || "CHF") : emptyFinance(phoneLocale())));
+  const [snapshot, setSnapshot] = useState<FinanceSnapshot>(() => (previewSample() ? withShown(financeSample(previewSample() || "CHF")) : emptyFinance(phoneLocale())));
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const [refreshing, setRefreshing] = useState(false);
@@ -63,13 +64,15 @@ export function useFinance() {
   }, [inApp, load]);
 
   const run = useCallback(
-    async (work: () => Promise<FinanceSnapshot>) => {
+    async (work: () => Promise<FinanceSnapshot>): Promise<boolean> => {
       setBusy(true);
       try {
         setSnapshot(await work());
         setError(null);
+        return true;
       } catch (err) {
         setError(errorText(err));
+        return false;
       } finally {
         setBusy(false);
       }
@@ -78,51 +81,51 @@ export function useFinance() {
   );
 
   const saveAccount = useCallback(
-    (draft: FinanceAccountDraft) => {
+    async (draft: FinanceAccountDraft): Promise<boolean> => {
       if (!inApp) {
         setSnapshot((current) => withShown(previewAccount(current, draft)));
-        return;
+        return true;
       }
-      void run(() => api.saveFinanceAccount(draft));
+      return run(() => api.saveFinanceAccount(draft));
     },
     [inApp, run],
   );
 
   const saveTransaction = useCallback(
-    (draft: FinanceTransactionDraft) => {
+    async (draft: FinanceTransactionDraft): Promise<boolean> => {
       if (!inApp) {
         setSnapshot((current) => withShown(previewTransaction(current, draft)));
-        return;
+        return true;
       }
-      void run(() => api.saveFinanceTransaction(draft));
+      return run(() => api.saveFinanceTransaction(draft));
     },
     [inApp, run],
   );
 
   const saveRule = useCallback(
-    (draft: FinanceRuleDraft) => {
+    async (draft: FinanceRuleDraft): Promise<boolean> => {
       if (!inApp) {
         setSnapshot((current) => withShown(previewRule(current, draft)));
-        return;
+        return true;
       }
-      void run(() => api.saveFinanceRule(draft));
+      return run(() => api.saveFinanceRule(draft));
     },
     [inApp, run],
   );
 
   const saveBudget = useCallback(
-    (draft: Record<string, unknown>) => {
+    async (draft: Record<string, unknown>): Promise<boolean> => {
       if (!inApp) {
         setSnapshot((current) => previewBudget(current, draft));
-        return;
+        return true;
       }
-      void run(() => api.saveFinanceBudget(draft));
+      return run(() => api.saveFinanceBudget(draft));
     },
     [inApp, run],
   );
 
   const removeAccount = useCallback(
-    (id: string) => {
+    async (id: string): Promise<boolean> => {
       if (!inApp) {
         setSnapshot((current) =>
           withShown({
@@ -131,31 +134,31 @@ export function useFinance() {
             rules: current.rules.filter((rule) => !(rule.fromAccount && rule.accountId === id)),
           }),
         );
-        return;
+        return true;
       }
-      void run(() => api.deleteFinanceAccount(id));
+      return run(() => api.deleteFinanceAccount(id));
     },
     [inApp, run],
   );
 
   const removeTransaction = useCallback(
-    (id: string) => {
+    async (id: string): Promise<boolean> => {
       if (!inApp) {
         setSnapshot((current) => withShown({ ...current, transactions: current.transactions.filter((tx) => tx.id !== id) }));
-        return;
+        return true;
       }
-      void run(() => api.deleteFinanceTransaction(id));
+      return run(() => api.deleteFinanceTransaction(id));
     },
     [inApp, run],
   );
 
   const removeRule = useCallback(
-    (id: string) => {
+    async (id: string): Promise<boolean> => {
       if (!inApp) {
         setSnapshot((current) => withShown({ ...current, rules: current.rules.filter((rule) => rule.id !== id) }));
-        return;
+        return true;
       }
-      void run(() => api.deleteFinanceRule(id));
+      return run(() => api.deleteFinanceRule(id));
     },
     [inApp, run],
   );
@@ -181,41 +184,69 @@ export function useFinance() {
   );
 
   const editCategory = useCallback(
-    (draft: { action: string; name: string; to?: string; color?: string; kind?: string; icon?: string; order?: number; parent?: string }) => {
+    async (draft: { action: string; name: string; to?: string; color?: string; kind?: string; icon?: string; order?: number; parent?: string }): Promise<boolean> => {
       if (!inApp) {
         setSnapshot((current) => applyCategoryEdit(current, draft));
-        return;
+        return true;
       }
-      void run(() => api.editFinanceCategory(draft));
+      return run(() => api.editFinanceCategory(draft));
     },
     [inApp, run],
   );
 
   const renameCategory = useCallback(
-    (from: string, to: string) => {
+    async (from: string, to: string): Promise<boolean> => {
       if (!inApp) {
         setSnapshot((current) => ({
           ...current,
           categories: current.categories.map((category) => (category.name === from ? { ...category, name: to } : category)),
           transactions: current.transactions.map((tx) => (tx.category === from ? { ...tx, category: to } : tx)),
         }));
-        return;
+        return true;
       }
-      void run(() => api.renameFinanceCategory(from, to));
+      return run(() => api.renameFinanceCategory(from, to));
     },
     [inApp, run],
   );
 
   const markPaid = useCallback(
-    (id: string, date?: string) => {
-      if (!inApp) return;
-      void run(() => api.markFinancePaid(id, date));
+    async (id: string, date?: string): Promise<boolean> => {
+      if (!inApp) {
+        setSnapshot((current) => {
+          const rule = current.rules.find((row) => row.id === id);
+          if (!rule) return current;
+          const paidDate = date || rule.nextDate || today();
+          const following = occurrenceDates(rule, paidDate).find((day) => day > paidDate) || "";
+          const stamp = Date.now();
+          const transactions = rule.amountMinor && rule.amountMinor > 0
+            ? [{
+                id: nextId("ft"),
+                amountMinor: rule.amountMinor,
+                currency: rule.currency || current.defaultCurrency,
+                direction: rule.direction,
+                category: rule.category || rule.name,
+                accountId: rule.accountId || "",
+                fromAccountId: "",
+                date: paidDate,
+                notes: "",
+                recurrence: "once",
+                ruleId: rule.id,
+                createdMs: stamp,
+                updatedMs: stamp,
+              } satisfies FinanceTransaction, ...current.transactions]
+            : current.transactions;
+          const rules = current.rules.map((row) => (row.id === id ? { ...row, nextDate: following } : row));
+          return withShown({ ...current, transactions, rules });
+        });
+        return true;
+      }
+      return run(() => api.markFinancePaid(id, date));
     },
     [inApp, run],
   );
 
   const scheduleAction = useCallback(
-    (id: string, action: string, date?: string) => {
+    async (id: string, action: string, date?: string): Promise<boolean> => {
       if (!inApp) {
         setSnapshot((current) => ({
           ...current,
@@ -232,9 +263,9 @@ export function useFinance() {
             return rule;
           }),
         }));
-        return;
+        return true;
       }
-      void run(() => api.financeScheduleAction(id, action, date));
+      return run(() => api.financeScheduleAction(id, action, date));
     },
     [inApp, run],
   );

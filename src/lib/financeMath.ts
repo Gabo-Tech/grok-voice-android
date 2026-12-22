@@ -264,6 +264,7 @@ interface Norm {
   cadence: string;
   intervalDays: number;
   start: string;
+  nextDate: string;
   endKind: "none" | "after_count" | "on_date";
   endCount: number | null;
   endDate: string;
@@ -301,6 +302,7 @@ function normSchedule(schedule: ScheduleShape): Norm {
     cadence: repeating ? cadence : "",
     intervalDays: interval,
     start,
+    nextDate: schedule.nextDate || "",
     endKind: endKind === "after_count" || endKind === "on_date" ? endKind : "none",
     endCount,
     endDate: schedule.endDate || "",
@@ -522,6 +524,7 @@ export function plannedHits(schedules: ScheduleShape[], txs: LinkedTx[], today: 
     if (spec.status === "paused" || spec.status === "stopped" || spec.status === "completed") continue;
     const settled = new Set(settlementsFor(schedule, txs, today).map((row) => row.date));
     for (const date of occurrenceDates(schedule, today)) {
+      if (spec.nextDate && date < spec.nextDate) continue;
       if (settled.has(date) || spec.skipped.has(date)) continue;
       hits.push({
         scheduleId: spec.id,

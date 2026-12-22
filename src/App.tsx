@@ -108,23 +108,35 @@ export default function App() {
   useEffect(() => {
     const mark = () => {
       document.querySelectorAll<HTMLElement>(".m3-tabs, .fin-tabs").forEach((bar) => {
-        const sample = bar.querySelector("button");
+        const buttons = [...bar.querySelectorAll<HTMLButtonElement>("button")];
         const probe = document.createElement("span");
         probe.style.position = "absolute";
         probe.style.visibility = "hidden";
         probe.style.whiteSpace = "nowrap";
-        probe.style.font = sample ? getComputedStyle(sample).font : "14px system-ui";
         bar.appendChild(probe);
-        const buttons = [...bar.querySelectorAll("button")];
-        const widest = buttons.reduce((max, button) => {
-          probe.textContent = (button.textContent || "").trim();
-          return Math.max(max, probe.offsetWidth + 16);
-        }, 0);
+        let widest = 0;
+        let natural = 0;
+        for (const button of buttons) {
+          const label = button.querySelector<HTMLElement>(".tab-label") ?? button;
+          const labelStyle = getComputedStyle(label);
+          probe.style.font = labelStyle.font;
+          probe.style.letterSpacing = labelStyle.letterSpacing;
+          probe.textContent = (label.textContent || "").trim();
+          const buttonStyle = getComputedStyle(button);
+          const chrome = [buttonStyle.paddingLeft, buttonStyle.paddingRight, buttonStyle.borderLeftWidth, buttonStyle.borderRightWidth]
+            .map((value) => Number.parseFloat(value) || 0)
+            .reduce((sum, value) => sum + value, 0);
+          const minWidth = Number.parseFloat(buttonStyle.minWidth) || 0;
+          // Measure each tab without wrapping so the result stays stable after the bar wraps.
+          const width = Math.max(probe.getBoundingClientRect().width + chrome, minWidth);
+          natural += width;
+          widest = Math.max(widest, width);
+        }
         probe.remove();
         const count = Math.max(buttons.length, 1);
         const fitsEqual = widest * count <= bar.clientWidth + 1;
         bar.classList.toggle("tabs-equal", fitsEqual);
-        bar.toggleAttribute("data-overflow", !fitsEqual && bar.scrollWidth > bar.clientWidth + 1);
+        bar.toggleAttribute("data-overflow", !fitsEqual && natural > bar.clientWidth + 1);
         if (bar.classList.contains("fin-tabs")) {
           document.documentElement.style.setProperty("--fin-tab-block", `${Math.ceil(bar.getBoundingClientRect().height)}px`);
         }
@@ -212,6 +224,7 @@ export default function App() {
     let unlisten: (() => void) | undefined;
     void listen<Settings>("voice://settings", (event) => {
       setAppLocale(event.payload.locale || "");
+      setBootLocale(event.payload.locale || "");
       if (event.payload.customTheme) rememberCustomTheme(event.payload.customTheme);
       const choice = choiceFromSettings(event.payload.appearance);
       if (choice) {

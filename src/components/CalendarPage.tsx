@@ -10,7 +10,7 @@ import type { AgendaState } from "@/hooks/useAgenda";
 import { formatClock, formatSpan, fromLocalInput, toLocalInput } from "@/hooks/useAgenda";
 import { RepeatFields, endOfDay, untilInput, type RepeatChoice } from "@/components/RepeatFields";
 import { api, type CalEvent } from "@/lib/api";
-import { useT } from "@/lib/i18n";
+import { intlLocale, useT } from "@/lib/i18n";
 
 export function CalendarPage({ agenda, chrome = true }: { agenda: AgendaState; active?: boolean; chrome?: boolean }) {
   const t = useT();
@@ -24,6 +24,7 @@ export function CalendarPage({ agenda, chrome = true }: { agenda: AgendaState; a
   const [weekdays, setWeekdays] = useState<number[]>([]);
   const [until, setUntil] = useState("");
   const [calendarNote, setCalendarNote] = useState(true);
+  const [confirmDelete, setConfirmDelete] = useState(false);
 
   const [cursor, setCursor] = useState(() => new Date());
   const [selected, setSelected] = useState(() => startOfDay(new Date()));
@@ -70,6 +71,7 @@ export function CalendarPage({ agenda, chrome = true }: { agenda: AgendaState; a
     setRepeat("none");
     setWeekdays([]);
     setUntil("");
+    setConfirmDelete(false);
     setOpen(true);
   };
 
@@ -83,12 +85,14 @@ export function CalendarPage({ agenda, chrome = true }: { agenda: AgendaState; a
     setRepeat(next === "daily" || next === "weekly" || next === "monthly" || next === "yearly" ? next : "none");
     setWeekdays(event.weekdays ?? []);
     setUntil(untilInput(event.untilMs));
+    setConfirmDelete(false);
     setOpen(true);
   };
 
   const close = () => {
     setOpen(false);
     setEditing(null);
+    setConfirmDelete(false);
   };
 
   const save = () => {
@@ -114,6 +118,10 @@ export function CalendarPage({ agenda, chrome = true }: { agenda: AgendaState; a
 
   const remove = () => {
     if (!editing?.id) return;
+    if (!confirmDelete) {
+      setConfirmDelete(true);
+      return;
+    }
     void agenda.run(async () => {
       const snap = await api.deleteEvent(editing.id);
       close();
@@ -146,7 +154,7 @@ export function CalendarPage({ agenda, chrome = true }: { agenda: AgendaState; a
           <button type="button" className="add-row" onClick={openNew}>{t("New event")}</button>
           <div className="month-bar mb-3 px-1">
             <p className="min-w-0 text-lg leading-6 font-medium text-foreground">
-              {cursor.toLocaleDateString(undefined, { month: "long", year: "numeric" })}
+              {cursor.toLocaleDateString(intlLocale(), { month: "long", year: "numeric" })}
             </p>
             <div className="flex shrink-0 gap-2">
               <Button
@@ -192,7 +200,7 @@ export function CalendarPage({ agenda, chrome = true }: { agenda: AgendaState; a
                   key={day.toISOString()}
                   type="button"
                   onClick={() => setSelected(day)}
-                  aria-label={`${day.toLocaleDateString(undefined, { weekday: "long", month: "long", day: "numeric" })}, ${count} ${count === 1 ? t("event") : t("events")}`}
+                  aria-label={`${day.toLocaleDateString(intlLocale(), { weekday: "long", month: "long", day: "numeric" })}, ${count} ${count === 1 ? t("event") : t("events")}`}
                   aria-pressed={on}
                   className={`month-day flex flex-col items-center justify-center text-sm tabular-nums ${
                     on ? "bg-foreground text-background" : "text-foreground"
@@ -205,7 +213,7 @@ export function CalendarPage({ agenda, chrome = true }: { agenda: AgendaState; a
             })}
           </div>
           <p className="mt-4 mb-2 px-1 text-sm text-muted-foreground">
-            {selected.toLocaleDateString(undefined, { weekday: "long", month: "long", day: "numeric" })}
+            {selected.toLocaleDateString(intlLocale(), { weekday: "long", month: "long", day: "numeric" })}
           </p>
           {selectedEvents.length === 0 ? (
             <p className="px-1 text-base text-foreground">{t("Nothing this day")}</p>
@@ -232,7 +240,7 @@ export function CalendarPage({ agenda, chrome = true }: { agenda: AgendaState; a
             }
             destructive={editing?.id ? (
               <Button type="button" variant="destructive" disabled={agenda.busy} onClick={remove}>
-                <Trash2 /> {t("Delete")}
+                <Trash2 /> {confirmDelete ? t("Delete this") : t("Delete")}
               </Button>
             ) : null}
           />

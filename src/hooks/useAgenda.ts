@@ -2,6 +2,7 @@ import { useCallback, useEffect, useState } from "react";
 import { isTauri } from "@tauri-apps/api/core";
 import { listen } from "@tauri-apps/api/event";
 import { api, errorText, type Agenda } from "@/lib/api";
+import { intlLocale } from "@/lib/i18n";
 
 const EMPTY: Agenda = { notes: [], reminders: [], events: [], calendar: "prompt" };
 
@@ -73,7 +74,7 @@ export function fromLocalInput(value: string): number {
 }
 
 export function formatWhen(ms: number): string {
-  return new Date(ms).toLocaleString(undefined, {
+  return new Date(ms).toLocaleString(intlLocale(), {
     weekday: "short",
     month: "short",
     day: "numeric",
@@ -83,7 +84,7 @@ export function formatWhen(ms: number): string {
 }
 
 export function formatDay(ms = Date.now()): string {
-  return new Date(ms).toLocaleDateString(undefined, {
+  return new Date(ms).toLocaleDateString(intlLocale(), {
     weekday: "long",
     month: "long",
     day: "numeric",
@@ -93,9 +94,9 @@ export function formatDay(ms = Date.now()): string {
 export function formatSpan(startMs: number, endMs: number, allDay: boolean): string {
   if (allDay) return "All day";
   const clock: Intl.DateTimeFormatOptions = { hour: "numeric", minute: "2-digit" };
-  return `${new Date(startMs).toLocaleTimeString(undefined, clock)}–${new Date(endMs).toLocaleTimeString(undefined, clock)}`;
+  return `${new Date(startMs).toLocaleTimeString(intlLocale(), clock)}–${new Date(endMs).toLocaleTimeString(intlLocale(), clock)}`;
 }
 
 export function formatClock(ms: number): string {
-  return new Date(ms).toLocaleTimeString(undefined, { hour: "numeric", minute: "2-digit" });
+  return new Date(ms).toLocaleTimeString(intlLocale(), { hour: "numeric", minute: "2-digit" });
 }

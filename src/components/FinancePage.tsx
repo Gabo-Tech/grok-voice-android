@@ -1167,7 +1167,7 @@ function AccountRows({
             <button type="button" className="fin-icon shrink-0" aria-label={fill("Color for {name}", { name: account.name })} onClick={() => onColor?.(account)}>
               <span className="fin-swatch" style={{ background: resolveColor(entityColors, "account", account.id, account.color) }} />
             </button>
-            <RowButton onClick={() => onOpen(account)} className={cn("min-w-0 flex-1 px-0 py-0", holding && "holding-line")}>
+            <RowButton onClick={() => onOpen(account)} className={cn("account-line min-w-0 flex-1 px-0 py-0", holding && "holding-line")}>
               <div className="min-w-0 flex-1">
                 <p className="holding-name text-base break-words">{account.name}</p>
                 <p className="text-sm break-words text-muted-foreground">
@@ -1179,7 +1179,7 @@ function AccountRows({
                   {account.calendarEventId ? ` · ${t("On Calendar")}` : ""}
                 </p>
               </div>
-              <span className={cn("shrink-0 text-right", holding && "holding-value")}>
+              <span className={cn("account-value text-right", holding && "holding-value")}>
                 <span className={cn("holding-amount block text-xl font-medium tabular-nums", (account.marketWorthMinor ?? displayMinor) == null && position.unpriced && "text-base font-normal text-muted-foreground")}>{money}</span>
                 {nativeLine ? <span className="fin-muted block text-[13px] leading-4">{nativeLine}</span> : null}
               </span>
@@ -1290,15 +1290,15 @@ function TxRows({
               const sign = tx.direction === "income" ? "+" : tx.direction === "transfer" ? "" : "−";
               const method = tx.direction === "payment" && source ? `${t("From")} ${source.name}` : account?.name || "";
               return (
-                <RowButton key={tx.id} onClick={() => onOpen(tx)}>
+                <RowButton key={tx.id} onClick={() => onOpen(tx)} className="flex-wrap items-baseline gap-x-3 gap-y-1">
                   <div className="min-w-0 flex-1">
-                    <p className="truncate text-base">{title}</p>
-                    <p className="text-sm text-muted-foreground">
+                    <p className="break-words text-base">{title}</p>
+                    <p className="break-words text-sm text-muted-foreground">
                       {t(classLabel(tx.recurrence))}
                       {method ? ` · ${method}` : ""}
                     </p>
                   </div>
-                  <p className={cn("shrink-0 text-right text-xl font-medium tabular-nums", tone)}>
+                  <p className={cn("ml-auto min-w-0 max-w-full text-right text-xl font-medium tabular-nums", tone)}>
                     {sign}
                     {formatMoney(tx.amountMinor, tx.currency)}
                     <span className="sr-only">{tx.direction === "income" ? t("Income") : tx.direction === "payment" ? t("Payment") : t("Expense")}</span>
@@ -1345,16 +1345,16 @@ function RuleRows({
               const sign = rule.direction === "income" ? "+" : "−";
               const amountLabel = amount.source === "balance" ? t("Balance due") : amount.source === "statement" ? t("Statement amount") : amount.source === "none" ? t("No amount set") : "";
               return (
-                <RowButton key={rule.id} onClick={() => onOpen(rule)}>
+                <RowButton key={rule.id} onClick={() => onOpen(rule)} className="flex-wrap items-baseline gap-x-3 gap-y-1">
                   <div className="min-w-0 flex-1">
-                    <p className="truncate text-base">{title}</p>
-                    <p className="text-sm text-muted-foreground">
+                    <p className="break-words text-base">{title}</p>
+                    <p className="break-words text-sm text-muted-foreground">
                       {rule.cadence ? scheduleLabel(rule.cadence, rule.intervalDays, t) : t("Once")}
                       {account ? ` · ${account.name}` : ""}
                       {rule.calendarEventId ? ` · ${t("On Calendar")}` : ""}
                     </p>
                   </div>
-                  <p className={cn("shrink-0 text-right text-xl font-medium tabular-nums", amount.amountMinor == null ? "text-sm font-normal text-muted-foreground" : tone)}>
+                  <p className={cn("ml-auto min-w-0 max-w-full text-right text-xl font-medium tabular-nums", amount.amountMinor == null ? "text-sm font-normal text-muted-foreground" : tone)}>
                     {amount.amountMinor != null ? (
                       <>
                         {sign}
@@ -1403,6 +1403,9 @@ function TransactionSheet({
   const [confirming, setConfirming] = useState(false);
   const [seen, setSeen] = useState<string | null>(null);
   const key = editing?.id || `new:${presetDirection}`;
+  useEffect(() => {
+    if (open) finance.setError(null);
+  }, [open, finance.setError]);
   if (!open && seen !== null) setSeen(null);
   if (open && seen !== key) {
     setSeen(key);
@@ -1424,11 +1427,11 @@ function TransactionSheet({
     const account = finance.snapshot.accounts.find((row) => row.id === id);
     return { id: account?.id || "", name: account?.name || "", kind: account?.kind || "" };
   };
-  const save = () => {
+  const save = async () => {
     if (!amount.trim()) return;
     const target = picked(accountId);
     const source = picked(fromId);
-    finance.saveTransaction({
+    const saved = await finance.saveTransaction({
       id: editing?.id,
       amount,
       currency,
@@ -1446,7 +1449,7 @@ function TransactionSheet({
       recurrence,
       cadence: recurrence === "recurring" ? cadence : "",
     });
-    onClose();
+    if (saved) onClose();
   };
   return (
     <Sheet
@@ -1464,13 +1467,13 @@ function TransactionSheet({
             <Button
               type="button"
               variant="destructive"
-              onClick={() => {
+              onClick={async () => {
                 if (!confirming) {
                   setConfirming(true);
                   return;
                 }
-                finance.removeTransaction(editing.id);
-                onClose();
+                const removed = await finance.removeTransaction(editing.id);
+                if (removed) onClose();
               }}
             >
               {confirming ? t("Delete this") : t("Delete")}
@@ -1480,6 +1483,7 @@ function TransactionSheet({
       }
     >
       <div className="space-y-4">
+        {finance.error ? <p role="alert" className="text-sm leading-5 text-foreground">{t(finance.error)}</p> : null}
         <Field label={t("Category")}>
           <Input value={category} onChange={(e) => { setCategory(e.target.value); setSubcategory(""); }} placeholder={t("Housing, food, salary")} list="finance-categories" />
           <datalist id="finance-categories">
@@ -1597,6 +1601,9 @@ function AccountSheet({
   const [confirming, setConfirming] = useState(false);
   const [seen, setSeen] = useState<string | null>(null);
   const key = `${investment ? "i" : "a"}:${editing?.id || presetKind || "new"}`;
+  useEffect(() => {
+    if (open) finance.setError(null);
+  }, [open, finance.setError]);
   if (!open && seen !== null) setSeen(null);
   if (open && seen !== key) {
     setSeen(key);
@@ -1633,9 +1640,9 @@ function AccountSheet({
     setLastFour(editing?.lastFour || "");
     setConfirming(false);
   }
-  const save = () => {
+  const save = async () => {
     if (!name.trim()) return;
-    finance.saveAccount({
+    const saved = await finance.saveAccount({
       id: editing?.id,
       name,
       kind: investment ? "investment" : kind,
@@ -1673,7 +1680,7 @@ function AccountSheet({
       editStatementDay: kind === "credit_card",
       editLastFour: kind === "credit_card",
     });
-    onClose();
+    if (saved) onClose();
   };
   const cardOrLoan = isDebt(kind);
   return (
@@ -1692,13 +1699,13 @@ function AccountSheet({
             <Button
               type="button"
               variant="destructive"
-              onClick={() => {
+              onClick={async () => {
                 if (!confirming) {
                   setConfirming(true);
                   return;
                 }
-                finance.removeAccount(editing.id);
-                onClose();
+                const removed = await finance.removeAccount(editing.id);
+                if (removed) onClose();
               }}
             >
               {confirming ? t("Delete this") : t("Delete")}
@@ -1708,6 +1715,7 @@ function AccountSheet({
       }
     >
       <div className="space-y-4">
+        {finance.error ? <p role="alert" className="text-sm leading-5 text-foreground">{t(finance.error)}</p> : null}
         {confirming && <p className="text-sm leading-5 text-muted-foreground">{t("Transactions stay in Activity.")}</p>}
         <Field label={t("Nickname")}>
           <Input value={name} onChange={(e) => setName(e.target.value)} placeholder={t("Cash, Visa travel, car loan")} className="text-lg" autoFocus />
@@ -2042,11 +2050,16 @@ function CategorySheet({ open, finance, onClose }: { open: boolean; finance: Fin
   const [parent, setParent] = useState("");
   const [kind, setKind] = useState("expense");
   const [mergeInto, setMergeInto] = useState<Record<string, string>>({});
+  const [confirmDelete, setConfirmDelete] = useState("");
+  useEffect(() => {
+    if (open) finance.setError(null);
+  }, [open, finance.setError]);
   const rows = [...finance.snapshot.categories].sort((a, b) => (a.order || 0) - (b.order || 0) || a.name.localeCompare(b.name));
   const kinds = ["income", "expense", "savings", "investment", "debt"] as const;
   return (
     <Sheet open={open} title={t("Edit categories")} onClose={onClose} className="finance">
       <div className="space-y-3">
+        {finance.error ? <p role="alert" className="text-sm leading-5 text-foreground">{t(finance.error)}</p> : null}
         <div className="flex flex-wrap gap-2">
           <Input aria-label={t("Name")} value={name} onChange={(event) => setName(event.target.value)} placeholder={t("Name")} />
           <select aria-label={t("Kind")} className="h-11 border border-[var(--fin-line)] bg-transparent px-2 text-[15px]" value={kind} onChange={(event) => setKind(event.target.value)}>
@@ -2060,12 +2073,12 @@ function CategorySheet({ open, finance, onClose }: { open: boolean; finance: Fin
               <option key={row.name} value={row.name} />
             ))}
           </datalist>
-          <Button type="button" onClick={() => { if (!name.trim()) return; finance.editCategory({ action: "create", name: name.trim(), kind, parent: parent.trim(), order: rows.length }); setName(""); }}>{parent.trim() ? t("Add subcategory") : t("Add")}</Button>
+          <Button type="button" onClick={async () => { if (!name.trim()) return; if (await finance.editCategory({ action: "create", name: name.trim(), kind, parent: parent.trim(), order: rows.length })) setName(""); }}>{parent.trim() ? t("Add subcategory") : t("Add")}</Button>
         </div>
-        <Button type="button" variant="ghost" onClick={() => {
+        <Button type="button" variant="ghost" onClick={async () => {
           for (const suggestion of ["Salary", "Freelance", "Housing", "Food", "Transport", "Subscriptions", "Health", "Savings", "Investing"]) {
             const itemKind = suggestion === "Salary" || suggestion === "Freelance" ? "income" : suggestion === "Savings" ? "savings" : suggestion === "Investing" ? "investment" : "expense";
-            finance.editCategory({ action: "create", name: suggestion, kind: itemKind });
+            if (!(await finance.editCategory({ action: "create", name: suggestion, kind: itemKind }))) break;
           }
         }}>{t("Add suggested categories")}</Button>
         {rows.length === 0 && <p className="fin-muted text-[13px] leading-4">{t("A category is saved the first time you use it.")}</p>}
@@ -2074,16 +2087,29 @@ function CategorySheet({ open, finance, onClose }: { open: boolean; finance: Fin
             <div className="flex gap-2">
               <span className="fin-swatch mt-2 shrink-0" style={{ background: resolveColor(finance.snapshot.entityColors, category.kind === "income" ? "income" : "category", category.name, category.color) }} />
               <Input value={drafts[category.name] ?? category.name} onChange={(event) => setDrafts((current) => ({ ...current, [category.name]: event.target.value }))} />
-              <Button type="button" onClick={() => finance.editCategory({ action: "rename", name: category.name, to: drafts[category.name] ?? category.name })}>{t("Rename")}</Button>
+              <Button type="button" onClick={() => { void finance.editCategory({ action: "rename", name: category.name, to: drafts[category.name] ?? category.name }); }}>{t("Rename")}</Button>
             </div>
             <ColorEditor name={category.name} color={resolveColor(finance.snapshot.entityColors, category.kind === "income" ? "income" : "category", category.name, category.color)} onChange={(swatch) => finance.paintColor(category.kind === "income" ? "income" : "category", category.name, swatch)} />
             <div className="mt-2 flex flex-wrap gap-1">
               {kinds.map((item) => (
-                <button key={item} type="button" className="fin-chip" aria-pressed={(category.kind || "expense") === item} onClick={() => finance.editCategory({ action: "kind", name: category.name, kind: item })}>{t(categoryKindLabel(item))}</button>
+                <button key={item} type="button" className="fin-chip" aria-pressed={(category.kind || "expense") === item} onClick={() => { void finance.editCategory({ action: "kind", name: category.name, kind: item }); }}>{t(categoryKindLabel(item))}</button>
               ))}
-              <button type="button" className="fin-chip" onClick={() => finance.editCategory({ action: "order", name: category.name, order: Math.max(0, index - 1) })}>{t("Up")}</button>
-              <button type="button" className="fin-chip" onClick={() => finance.editCategory({ action: "order", name: category.name, order: index + 1 })}>{t("Down")}</button>
-              <button type="button" className="fin-chip" onClick={() => finance.editCategory({ action: "delete", name: category.name })}>{t("Delete")}</button>
+              <button type="button" className="fin-chip" onClick={() => { void finance.editCategory({ action: "order", name: category.name, order: Math.max(0, index - 1) }); }}>{t("Up")}</button>
+              <button type="button" className="fin-chip" onClick={() => { void finance.editCategory({ action: "order", name: category.name, order: index + 1 }); }}>{t("Down")}</button>
+              <button
+                type="button"
+                className="fin-chip"
+                onClick={async () => {
+                  if (confirmDelete !== category.name) {
+                    setConfirmDelete(category.name);
+                    return;
+                  }
+                  setConfirmDelete("");
+                  await finance.editCategory({ action: "delete", name: category.name });
+                }}
+              >
+                {confirmDelete === category.name ? t("Delete this") : t("Delete")}
+              </button>
             </div>
             <div className="mt-2 flex gap-2">
               <select aria-label={t("Merge")} className="h-11 min-w-0 flex-1 border border-[var(--fin-line)] bg-transparent px-2 text-[15px]" value={mergeInto[category.name] || ""} onChange={(event) => setMergeInto((current) => ({ ...current, [category.name]: event.target.value }))}>
@@ -2092,7 +2118,7 @@ function CategorySheet({ open, finance, onClose }: { open: boolean; finance: Fin
                   <option key={row.name} value={row.name}>{row.name}</option>
                 ))}
               </select>
-              <Button type="button" onClick={() => { if (mergeInto[category.name]) finance.editCategory({ action: "merge", name: category.name, to: mergeInto[category.name] }); }}>{t("Merge")}</Button>
+              <Button type="button" onClick={() => { if (mergeInto[category.name]) void finance.editCategory({ action: "merge", name: category.name, to: mergeInto[category.name] }); }}>{t("Merge")}</Button>
             </div>
           </div>
         ))}
@@ -2127,6 +2153,9 @@ function PayCardSheet({
   const [error, setError] = useState("");
   const [seen, setSeen] = useState<string | null>(null);
   const key = card?.id || "none";
+  useEffect(() => {
+    if (open) finance.setError(null);
+  }, [open, finance.setError]);
   if (!open && seen !== null) setSeen(null);
   if (open && card && seen !== key) {
     setSeen(key);
@@ -2135,7 +2164,7 @@ function PayCardSheet({
     setDate(todayIso());
     setError("");
   }
-  const save = () => {
+  const save = async () => {
     if (!card || !amount.trim() || amount.trim() === "-") return;
     if (!fromId) {
       setError(t("Which account pays this card?"));
@@ -2144,7 +2173,7 @@ function PayCardSheet({
     const source = fromId === CASH_WALLET
       ? { id: "", name: "Cash", kind: "cash" }
       : finance.snapshot.accounts.find((row) => row.id === fromId);
-    finance.saveTransaction({
+    const saved = await finance.saveTransaction({
       amount,
       currency: card.currency,
       direction: "payment",
@@ -2159,7 +2188,7 @@ function PayCardSheet({
       notes: "",
       recurrence: "once",
     });
-    onClose();
+    if (saved) onClose();
   };
   const posture = cardPosture(card?.shownBalanceMinor ?? null);
   const display = card ? cardDisplayMinor(card.shownBalanceMinor) : null;
@@ -2179,6 +2208,7 @@ function PayCardSheet({
       }
     >
       <div className="space-y-4">
+        {finance.error ? <p role="alert" className="text-sm leading-5">{t(finance.error)}</p> : null}
         {posture === "credit" ? <p className="text-sm leading-5">{t("This card is already in credit. Enter an amount only if you still want to pay more.")}</p> : null}
         {posture === "paid" ? <p className="text-sm leading-5">{t("This card is already paid. Enter an amount only if you want to pay more.")}</p> : null}
         <div className="title-line">

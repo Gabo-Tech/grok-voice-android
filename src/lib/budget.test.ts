@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { budgetAsFlow, clampMonth, lineRemaining, monthlyMinor, overBudget, resolveBudget, shiftMonth, suggestBudgetLines, summarizeBudget, type BudgetRecord } from "./budget.ts";
 import { buildMoneyFlow, flowConserved } from "./moneyFlow.ts";
-import type { RateBook } from "./financeMath.ts";
+import type { PlannedHit, RateBook } from "./financeMath.ts";
 
 const now = Date.UTC(2026, 10, 21, 12, 0);
 const book: RateBook = {
@@ -131,5 +131,31 @@ assert.equal(suggested.find((line) => line.category === "Salary")?.role, "income
 assert.ok((suggested.find((line) => line.category === "Food")?.amountMinor || 0) > 0);
 assert.equal(suggested.find((line) => line.role === "savings")?.category, "Savings");
 assert.equal(suggestBudgetLines({ source: "rules", month: "2026-11", display: "EUR", book, nowMs: now, rules: [], transactions: [] }).length, 0);
+
+// Card payments move money between accounts. They are not spending or planned spending.
+const payTx = summarizeBudget(
+  budget,
+  [{ amountMinor: 30_000, currency: "EUR", direction: "payment", category: "Housing", subcategory: "Rent", date: "2026-11-03" }],
+  [],
+  { month: "2026-11", display: "EUR", book, nowMs: now, today: "2026-11-21" },
+);
+assert.equal(payTx.spendingActual, 0);
+assert.equal(payTx.rows.find((row) => row.id === "e2")?.actualMinor, 0);
+const payHits: PlannedHit[] = [
+  { scheduleId: "card", name: "Card", date: "2026-11-25", amountMinor: 40_000, currency: "EUR", direction: "payment", purpose: "recurring", payoutCurrency: "", amountMode: "fixed", category: "Housing", accountId: "" },
+];
+const payScheduled = summarizeBudget(budget, [], payHits, { month: "2026-11", display: "EUR", book, nowMs: now, today: "2026-11-21" });
+assert.equal(payScheduled.projectedNet, 0);
+assert.equal(payScheduled.spendingPlanned, 100_000);
+const payRule = suggestBudgetLines({
+  source: "rules",
+  month: "2026-11",
+  display: "EUR",
+  book,
+  nowMs: now,
+  rules: [{ name: "Card", amountMinor: 50_000, currency: "EUR", direction: "payment", category: "Housing", cadence: "monthly", purpose: "recurring", status: "active" }],
+  transactions: [],
+});
+assert.equal(payRule.length, 0);
 
 console.log("budget ok");

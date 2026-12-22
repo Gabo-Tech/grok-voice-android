@@ -21,7 +21,7 @@ import {
   type PhoneContact,
   type PreferredChannel,
 } from "@/lib/api";
-import { useT } from "@/lib/i18n";
+import { intlLocale, useT } from "@/lib/i18n";
 import { cn } from "@/lib/utils";
 
 const CHANNELS: { id: PreferredChannel; label: string }[] = [
@@ -82,7 +82,7 @@ function shortDate(date: string): string {
   if (!iso) return date;
   const [year, month, day] = iso.split("-").map(Number);
   const showYear = /^\d{4}-/.test(date.trim());
-  return new Date(year, month - 1, day).toLocaleDateString(undefined, {
+  return new Date(year, month - 1, day).toLocaleDateString(intlLocale(), {
     month: "short",
     day: "numeric",
     year: showYear ? "numeric" : undefined,
@@ -185,6 +185,7 @@ export function PeoplePage({ onBack: _onBack }: { onBack?: () => void; active?: 
     }, "people");
     screenRef.current = next;
     setScreen(next);
+    setConfirmDelete(false);
   };
   const backPeople = () => {
     if (!requestBack()) {
@@ -211,6 +212,7 @@ export function PeoplePage({ onBack: _onBack }: { onBack?: () => void; active?: 
   const [contactsAllowed, setContactsAllowed] = useState<boolean | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
+  const [confirmDelete, setConfirmDelete] = useState(false);
 
   const reload = () => {
     if (!isTauri()) return;
@@ -436,9 +438,14 @@ export function PeoplePage({ onBack: _onBack }: { onBack?: () => void; active?: 
 
   const remove = async () => {
     if (!draft.id) return;
+    if (!confirmDelete) {
+      setConfirmDelete(true);
+      return;
+    }
     setBusy(true);
     try {
       setPeople(await api.deletePerson(draft.id));
+      setConfirmDelete(false);
       closePeople();
       setError(null);
     } catch (e) {
@@ -611,7 +618,7 @@ export function PeoplePage({ onBack: _onBack }: { onBack?: () => void; active?: 
             </Field>
             <p className="text-sm leading-5 text-muted-foreground">
               {draft.lastContactedMs
-                ? `${t("Last call or text")}: ${new Date(draft.lastContactedMs).toLocaleString()}`
+                ? `${t("Last call or text")}: ${new Date(draft.lastContactedMs).toLocaleString(intlLocale())}`
                 : t("Last call or text")}
             </p>
             <div className="flex flex-wrap gap-2">
@@ -682,7 +689,7 @@ export function PeoplePage({ onBack: _onBack }: { onBack?: () => void; active?: 
             {draft.id ? (
               <div className="sheet-actions-apart">
                 <Button type="button" variant="destructive" disabled={busy} onClick={() => void remove()}>
-                  <Trash2 /> {t("Delete")}
+                  <Trash2 /> {confirmDelete ? t("Delete this") : t("Delete")}
                 </Button>
               </div>
             ) : null}
