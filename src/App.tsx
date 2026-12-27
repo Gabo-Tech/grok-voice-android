@@ -76,6 +76,7 @@ const EMPTY_WAKE: WakewordStatus = { trained: false, samples: [false, false, fal
 
 type FinanceVoice = {
   navigate?: boolean;
+  style?: boolean;
   view?: string;
   chart?: string;
   action?: string;
@@ -300,9 +301,15 @@ export default function App() {
     let unlisten: (() => void) | undefined;
     void listen<FinanceVoice>("voice://finance", (event) => {
       const detail = event.payload || {};
-      // Data changes and read-only voice questions refresh Finance, but only an explicit
-      // open request may change the screen. Queue the event so Finance is mounted to hear it.
-      if (!detail.navigate) return;
+      // Only an explicit open request may change the screen. Saved data refreshes Finance, and
+      // style events wait in the queue for the Finance pane to apply them.
+      if (!detail.navigate) {
+        if (detail.style) {
+          financeVoiceQueue.current.push(detail);
+          setFinanceVoiceTick((n) => n + 1);
+        }
+        return;
+      }
       show("finance");
       setTab("finance");
       financeVoiceQueue.current.push(detail);
@@ -314,14 +321,14 @@ export default function App() {
   }, [inApp]);
 
   useEffect(() => {
-    if (tab !== "finance" || !seen.finance) return;
+    if (!seen.finance) return;
     const queued = financeVoiceQueue.current;
     if (queued.length === 0) return;
     financeVoiceQueue.current = [];
     for (const detail of queued) {
       window.dispatchEvent(new CustomEvent("grok-finance-voice", { detail }));
     }
-  }, [tab, seen.finance, financeVoiceTick]);
+  }, [seen.finance, financeVoiceTick]);
 
   if (typeof window !== "undefined" && new URLSearchParams(window.location.search).has("flowshot")) {
     return <FlowShot />;

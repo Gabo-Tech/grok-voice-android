@@ -1376,7 +1376,7 @@ pub fn tool_definitions() -> Value {
         ),
         fn_tool(
             "open_finance",
-            "Open a Finance screen on this phone and answer with the same numbers the screen shows, in the user's main currency. view is overview, activity, accounts, holdings, plan, portfolio, or charts. overview leads with net worth, income, and expenses for the dashboard period. period on overview is this, last, 3m, ytd, 1y, or custom. action hide or show with name hero, result, change, next, debt, categories, flow, pace, or attention. Hide top categories uses name categories. activity is transactions. accounts is banks, cash, cards, and loans, not investments. holdings is investments, crypto, metals, and manual assets. portfolio says how the saved history changed. plan is the monthly budget: expected income, expense limits, what is left to spend, and the savings target. Recurring bills are on activity, not plan. chart is flow, allocation, category, debts, trend, holdings, or portfolio. flow uses action labels, values, color, reset, fullscreen, planned, or describe. mode category groups income and expenses by type, mode entry gives each transaction its own node, mode mono is one color, mode vertical is top to bottom, and mode horizontal is left to right. action color with name and color paints one saved item and every chart that shows it: a holding, account, category, income type, or money-flow node. color is a name such as green or blue, or a #hex. action reset with name clears that color. Ask what color is X to read it. action reset with name all asks first with confirmed false, then clears every saved chart color only after confirmed true. describe speaks income, spending, savings, and the largest categories. planned draws the saved budget. period is this, last, 3m, 6m, ytd, 1y, all, or custom. action is hide, show, only, reset, labels, values, color, fullscreen, planned, or describe. Do not invent a rate.",
+            "Open a Finance screen on this phone and answer with the same numbers the screen shows, in the user's main currency. Chart color, layout, display, hide/show, and dashboard changes apply to Finance without switching the screen. view is overview, activity, accounts, holdings, plan, portfolio, or charts. overview leads with net worth, income, and expenses for the dashboard period. period on overview is this, last, 3m, ytd, 1y, or custom. action hide or show with name hero, result, change, next, debt, categories, flow, pace, or attention. Hide top categories uses name categories. activity is transactions. accounts is banks, cash, cards, and loans, not investments. holdings is investments, crypto, metals, and manual assets. portfolio says how the saved history changed. plan is the monthly budget: expected income, expense limits, what is left to spend, and the savings target. Recurring bills are on activity, not plan. chart is flow, allocation, category, debts, trend, holdings, or portfolio. flow uses action labels, values, color, reset, fullscreen, planned, or describe. mode category groups income and expenses by type, mode entry gives each transaction its own node, mode mono is one color, mode vertical is top to bottom, and mode horizontal is left to right. action color with name and color paints one saved item and every chart that shows it: a holding, account, category, income type, or money-flow node. color is a name such as green or blue, or a #hex. action reset with name clears that color. Ask what color is X to read it. action reset with name all asks first with confirmed false, then clears every saved chart color only after confirmed true. describe speaks income, spending, savings, and the largest categories. planned draws the saved budget. period is this, last, 3m, 6m, ytd, 1y, all, or custom. action is hide, show, only, reset, labels, values, color, fullscreen, planned, or describe. Do not invent a rate.",
             json!({
                 "type": "object",
                 "properties": {
@@ -1485,34 +1485,6 @@ fn try_tool_inner(app: &AppHandle, name: &str, args: &Value) -> Result<Option<Va
         let confirmed = args["confirmed"].as_bool().unwrap_or(false);
         let folded_action = fold(&action);
         let folded_mode = fold(&mode);
-        if chart != "flow" && matches!(folded_action.as_str(), "color" | "paint" | "reset") {
-            let mut store = finance.lock().clone();
-            let (sentence, changed) = if folded_action == "reset" {
-                reset_saved_color(&mut store, &chart_name)
-            } else {
-                match paint_saved_color(&mut store, &chart_name, &color)? {
-                    (sentence, true) => (sentence, true),
-                    _ => (spoken("No saved item named {name}.", &[("name", &chart_name)]), false),
-                }
-            };
-            if changed {
-                finance.commit(app, store.clone())?;
-            }
-            touch_chart(app, view, &chart, &action, &chart_name, &period, &start, &end, &mode, &color, confirmed, true);
-            return Ok(Some(json!({ "ok": true, "view": view, "detail": sentence, "defaultCurrency": effective_default(&store, &currency_locale(app, &store)) })));
-        }
-        if chart == "flow" && (matches!(folded_action.as_str(), "color" | "paint" | "reset") || matches!(folded_mode.as_str(), "vertical" | "horizontal")) {
-            let mut store = finance.lock().clone();
-            let (sentence, changed) = apply_flow_voice(&mut store, &folded_action, &chart_name, &color, confirmed, &folded_mode);
-            if changed {
-                finance.commit(app, store.clone())?;
-            }
-            touch_chart(app, view, &chart, &action, &chart_name, &period, &start, &end, &mode, &color, confirmed, true);
-            return Ok(Some(json!({ "ok": true, "view": view, "detail": sentence, "defaultCurrency": effective_default(&store, &currency_locale(app, &store)) })));
-        }
-        touch_chart(app, view, &chart, &action, &chart_name, &period, &start, &end, &mode, "", false, true);
-        let store = finance.lock().clone();
-        let today = Local::now().date_naive();
         let raw_view = fold(args["view"].as_str().unwrap_or(""));
         let ask = Ask {
             view: if raw_view == "portfolio" {
@@ -1531,12 +1503,86 @@ fn try_tool_inner(app: &AppHandle, name: &str, args: &Value) -> Result<Option<Va
             amount: String::new(),
             date: String::new(),
         };
+        // Chart colors and the flow layout live in the saved Finance data. The screen stays put.
+        if chart != "flow" && matches!(folded_action.as_str(), "color" | "paint" | "reset") {
+            let mut store = finance.lock().clone();
+            let (sentence, changed) = if folded_action == "reset" {
+                reset_saved_color(&mut store, &chart_name)
+            } else {
+                match paint_saved_color(&mut store, &chart_name, &color)? {
+                    (sentence, true) => (sentence, true),
+                    _ => (spoken("No saved item named {name}.", &[("name", &chart_name)]), false),
+                }
+            };
+            if changed {
+                finance.commit(app, store.clone())?;
+            }
+            return Ok(Some(json!({ "ok": true, "view": "", "detail": sentence, "defaultCurrency": effective_default(&store, &currency_locale(app, &store)) })));
+        }
+        if chart == "flow" && matches!(folded_action.as_str(), "color" | "paint" | "reset") {
+            let mut store = finance.lock().clone();
+            let (sentence, changed) = apply_flow_voice(&mut store, &folded_action, &chart_name, &color, confirmed, &folded_mode);
+            if changed {
+                finance.commit(app, store.clone())?;
+            }
+            return Ok(Some(json!({ "ok": true, "view": "", "detail": sentence, "defaultCurrency": effective_default(&store, &currency_locale(app, &store)) })));
+        }
+        if matches!(folded_mode.as_str(), "vertical" | "horizontal") {
+            let mut store = finance.lock().clone();
+            let (sentence, changed) = apply_flow_voice(&mut store, "", &chart_name, &color, confirmed, &folded_mode);
+            if changed {
+                finance.commit(app, store.clone())?;
+            }
+            return Ok(Some(json!({ "ok": true, "view": "", "detail": sentence, "defaultCurrency": effective_default(&store, &currency_locale(app, &store)) })));
+        }
+        // Display options, chart visibility, and dashboard sections keep the current screen too.
+        let describe = folded_action == "describe";
+        let dashboard_section = is_dashboard_section(&chart_name);
+        let named_chart = fold(&chart_name) == fold(&chart);
+        let visibility = matches!(folded_action.as_str(), "hide" | "show" | "only")
+            && !chart_name.is_empty()
+            && (dashboard_section || (!chart.is_empty() && !named_chart));
+        let display = matches!(folded_action.as_str(), "labels" | "values" | "planned")
+            || matches!(folded_mode.as_str(), "category" | "entry" | "mono");
+        if visibility || display || describe {
+            let style = visibility || display;
+            touch_chart(app, "", &chart, &action, &chart_name, &period, &start, &end, &mode, "", false, false, style);
+            let store = finance.lock().clone();
+            let today = Local::now().date_naive();
+            let detail = if describe {
+                format!("{} {}", speak(&store, &ask, today), speak_flow(&store, today))
+            } else if dashboard_section && matches!(folded_action.as_str(), "hide" | "show") {
+                if folded_action == "hide" {
+                    spoken("{name} is hidden on the overview.", &[("name", &chart_name)])
+                } else {
+                    spoken("{name} is shown on the overview.", &[("name", &chart_name)])
+                }
+            } else if visibility {
+                speak_chart(&action, &chart, &chart_name)
+            } else if folded_mode == "category" {
+                spoken("The money flow groups by category.", &[])
+            } else if folded_mode == "entry" {
+                spoken("The money flow groups by entry.", &[])
+            } else if folded_mode == "mono" {
+                spoken("The money flow uses one color.", &[])
+            } else if folded_action == "labels" {
+                spoken("The money flow labels changed.", &[])
+            } else if folded_action == "values" {
+                spoken("The money flow values changed.", &[])
+            } else {
+                spoken("The planned budget on the money flow changed.", &[])
+            };
+            return Ok(Some(json!({ "ok": true, "view": "", "detail": detail, "defaultCurrency": effective_default(&store, &currency_locale(app, &store)) })));
+        }
+        touch_chart(app, view, &chart, &action, &chart_name, &period, &start, &end, &mode, "", false, true, false);
+        let store = finance.lock().clone();
+        let today = Local::now().date_naive();
         let mut detail = speak(&store, &ask, today);
         if chart == "flow" || action == "describe" {
             detail.push(' ');
             detail.push_str(&speak_flow(&store, today));
         }
-        if !action.is_empty() {
+        if !action.is_empty() && !chart_name.is_empty() && folded_action != "fullscreen" {
             detail.push(' ');
             detail.push_str(&speak_chart(&action, &chart, &chart_name));
         }
@@ -6642,6 +6688,13 @@ fn spoken_amount(parts: &[(i64, String)], display: &str, book: &crate::finance_f
     }
 }
 
+fn is_dashboard_section(name: &str) -> bool {
+    matches!(
+        fold(name).as_str(),
+        "hero" | "net worth" | "result" | "savings rate" | "net result" | "change" | "next" | "next 30 days" | "debt" | "categories" | "top categories" | "category" | "flow" | "sankey" | "where my money went" | "pace" | "spending pace" | "attention"
+    )
+}
+
 fn speak_chart(action: &str, chart: &str, name: &str) -> String {
     let chart = if chart.is_empty() { "holdings" } else { chart };
     match fold(action).as_str() {
@@ -7337,12 +7390,12 @@ fn event_ids(store: &Store) -> Vec<String> {
 }
 
 fn touch(app: &AppHandle) {
-    touch_chart(app, "", "", "", "", "", "", "", "", "", false, false);
+    touch_chart(app, "", "", "", "", "", "", "", "", "", false, false, false);
 }
 
-fn touch_chart(app: &AppHandle, view: &str, chart: &str, action: &str, name: &str, period: &str, start: &str, end: &str, mode: &str, color: &str, confirmed: bool, navigate: bool) {
+fn touch_chart(app: &AppHandle, view: &str, chart: &str, action: &str, name: &str, period: &str, start: &str, end: &str, mode: &str, color: &str, confirmed: bool, navigate: bool, style: bool) {
     if let Some(hub) = app.try_state::<std::sync::Arc<crate::diagnostics::Hub>>() {
-        hub.emit("voice://finance", json!({ "view": view, "chart": chart, "action": action, "name": name, "mode": mode, "period": period, "start": start, "end": end, "color": color, "confirmed": confirmed, "navigate": navigate }));
+        hub.emit("voice://finance", json!({ "view": view, "chart": chart, "action": action, "name": name, "mode": mode, "period": period, "start": start, "end": end, "color": color, "confirmed": confirmed, "navigate": navigate, "style": style }));
     }
 }
 

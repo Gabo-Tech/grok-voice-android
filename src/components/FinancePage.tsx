@@ -259,8 +259,8 @@ export function FinancePage({
 
   useEffect(() => {
     const onVoice = (event: Event) => {
-      const detail = (event as CustomEvent<{ view?: string }>).detail || {};
-      if (!detail.view) return;
+      const detail = (event as CustomEvent<{ view?: string; navigate?: boolean }>).detail || {};
+      if (detail.navigate === false || !detail.view) return;
       const asked = detail.view === "budget" ? "plan" : detail.view;
       const next = readFinanceTab(asked);
       chooseTab(next === "overview" && detail.view === "charts" ? "overview" : next);

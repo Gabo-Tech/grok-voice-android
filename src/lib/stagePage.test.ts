@@ -33,15 +33,32 @@ assert.doesNotMatch(active[0], /page-in/);
 assert.match(css, /@media \(prefers-reduced-motion: reduce\) \{[\s\S]*\.app-stage > \.stage-page\.is-active \{[\s\S]*animation:\s*none\s*!important/);
 assert.match(css, /html\[data-animator="off"\] \.app-stage > \.stage-page\.is-active \{\s*animation:\s*none\s*!important/);
 
-// A voice action that changes data must not switch the screen. Only an explicit open does.
-assert.match(app, /if \(!detail\.navigate\) return;/);
+// A voice action that changes data or a chart style must not switch the screen. Only an explicit open does.
+assert.match(app, /if \(!detail\.navigate\) \{/);
+assert.match(app, /if \(detail\.style\) \{/);
 assert.match(app, /financeVoiceQueue\.current\.push\(detail\)/);
 assert.match(app, /window\.dispatchEvent\(new CustomEvent\("grok-finance-voice", \{ detail \}\)\)/);
 const financeRust = readFileSync(new URL("../../src-tauri/src/finance.rs", import.meta.url), "utf8");
 assert.match(financeRust, /"navigate": navigate/);
+assert.match(financeRust, /"style": style/);
 assert.doesNotMatch(financeRust, /touch_view/);
-assert.equal((financeRust.match(/touch_chart\([^;]*,\s*true\);/g) || []).length, 3);
-assert.match(financeRust, /fn touch\(app: &AppHandle\) \{\s*touch_chart\(app,[^;]*false, false\);/);
+assert.equal(
+  (financeRust.match(/touch_chart\([^;]*,\s*true,\s*false\);/g) || []).length,
+  1,
+  "only an explicit open may change the screen",
+);
+assert.match(financeRust, /fn touch\(app: &AppHandle\) \{\s*touch_chart\(app,[^;]*false, false, false\);/);
+assert.match(financeRust, /touch_chart\(app, view,[^;]*false, true, false\);/, "a plain view request opens Finance and keeps its view");
+assert.match(financeRust, /touch_chart\(app, "",[^;]*false, false, style\);/, "a style event keeps the screen and asks Finance to apply it");
+assert.match(financeRust, /fn is_dashboard_section/);
+const financePage = readFileSync(new URL("../components/FinancePage.tsx", import.meta.url), "utf8");
+assert.match(financePage, /if \(detail\.navigate === false \|\| !detail\.view\) return;/, "a style event must not change the Finance tab");
+const chartKit = readFileSync(new URL("../components/ChartKit.tsx", import.meta.url), "utf8");
+assert.match(chartKit, /\["hide", "show", "only", "reset", "all", "show all"\]\.includes\(verb\)/, "only visibility actions change chart items");
+const flowChart = readFileSync(new URL("../components/MoneyFlowChart.tsx", import.meta.url), "utf8");
+assert.match(flowChart, /if \(flowLayout !== "vertical" && flowLayout !== "horizontal"\) return;/);
+assert.doesNotMatch(flowChart, /if \(localStorage\.getItem\(OPTION_KEY\)\) return;/, "a saved flow layout applies without opening chart options");
+assert.doesNotMatch(flowChart, /paintColor\(name, detail\.color/, "saved colors come from the Finance data, not a second chart write");
 
 // The Talk input clears on send. A sheet must not steal or restore focus in a field.
 const assistant = readFileSync(new URL("../components/AssistantView.tsx", import.meta.url), "utf8");

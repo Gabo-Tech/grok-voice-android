@@ -176,12 +176,13 @@ export function FinanceOverview({
     const onVoice = (event: Event) => {
       const detail = (event as CustomEvent<{ chart?: string; action?: string; name?: string; period?: string; start?: string; end?: string; view?: string }>).detail || {};
       const chart = (detail.chart || "").trim().toLowerCase();
-      if (chart === "flow") return;
+      const name = (detail.name || "").trim();
+      const section = sectionFromVoice(name) || (chart === "category" && !name ? "categories" : null);
+      if (chart === "flow" && !section) return;
       const preset = periodFromVoice(detail.period || "");
       if (preset && isDashPreset(preset) && (!chart || chart === "dashboard" || chart === "overview")) {
         setLayout((current) => ({ ...current, preset, start: detail.start || current.start, end: detail.end || current.end }));
       }
-      const section = sectionFromVoice(detail.name || "") || (chart === "category" ? "categories" : null);
       if (!section || (detail.action !== "hide" && detail.action !== "show")) return;
       setLayout((current) => {
         const hidden = new Set(current.hidden);

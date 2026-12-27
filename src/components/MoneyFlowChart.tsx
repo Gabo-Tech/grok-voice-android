@@ -204,14 +204,9 @@ export function MoneyFlowPanel({
 
   useEffect(() => {
     if (typeof window === "undefined" || new URLSearchParams(window.location.search).has("portraitLayout")) return;
-    try {
-      if (localStorage.getItem(OPTION_KEY)) return;
-    } catch {
-      return;
-    }
-    if (flowLayout === "vertical" || flowLayout === "horizontal") {
-      setOptions((current) => ({ ...current, portraitLayout: flowLayout }));
-    }
+    // The saved layout is set on the phone or by Talk. Follow it even when local options exist.
+    if (flowLayout !== "vertical" && flowLayout !== "horizontal") return;
+    setOptions((current) => (current.portraitLayout === flowLayout ? current : { ...current, portraitLayout: flowLayout }));
   }, [flowLayout]);
 
   useEffect(() => {
@@ -224,7 +219,7 @@ export function MoneyFlowPanel({
 
   useEffect(() => {
     const onVoice = (event: Event) => {
-      const detail = (event as CustomEvent<{ chart?: string; action?: string; mode?: string; name?: string; color?: string; confirmed?: boolean }>).detail || {};
+      const detail = (event as CustomEvent<{ chart?: string; action?: string; mode?: string }>).detail || {};
       if (detail.chart && detail.chart !== "flow") return;
       if (detail.action === "labels") setOptions((current) => ({ ...current, labels: !current.labels }));
       if (detail.action === "values") setOptions((current) => ({ ...current, values: !current.values }));
@@ -234,34 +229,10 @@ export function MoneyFlowPanel({
       if (mode === "entry" || mode === "source") setOptions((current) => ({ ...current, group: "entry", mono: false }));
       if (mode === "category") setOptions((current) => ({ ...current, group: "category", mono: false }));
       if (mode === "mono") setOptions((current) => ({ ...current, mono: true }));
-      if (mode === "vertical" || mode === "horizontal") {
-        setOptions((current) => ({ ...current, portraitLayout: mode }));
-        onLayout?.(mode);
-      }
-      const action = (detail.action || "").toLowerCase();
-      const name = (detail.name || "").trim();
-      if ((action === "color" || action === "paint") && name && detail.color) {
-        paintColor(name, detail.color, setColors, onPaintNode);
-      }
-      if (action === "reset") {
-        const all = !name || name === "all" || name.toLowerCase() === "colors";
-        if (all && !detail.confirmed) return;
-        if (all) {
-          setColors({});
-          try {
-            localStorage.removeItem(COLOR_KEY);
-          } catch {
-            /* The chart still uses the defaults until reload. */
-          }
-          onPaintNode?.("all", "");
-          return;
-        }
-        paintColor(name, "", setColors, onPaintNode);
-      }
     };
     window.addEventListener("grok-finance-voice", onVoice);
     return () => window.removeEventListener("grok-finance-voice", onVoice);
-  }, [onLayout, onPaintNode]);
+  }, []);
 
   const ready = flow.state === "ready" ? flow : null;
   const view = useMemo(() => (ready ? drilled(ready, drill) : null), [ready, drill]);

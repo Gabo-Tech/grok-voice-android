@@ -30,6 +30,8 @@ export function useChartVisibility(chartId: string, items: ChartItem[]) {
     const onVoice = (event: Event) => {
       const detail = (event as CustomEvent<{ chart?: string; action?: string; name?: string }>).detail || {};
       if (!detail.action || detail.chart !== chartId) return;
+      const verb = detail.action.trim().toLowerCase();
+      if (!["hide", "show", "only", "reset", "all", "show all"].includes(verb)) return;
       setHidden((current) => nextHidden(items, current, detail.action || "", detail.name || "").hidden);
     };
     window.addEventListener("grok-finance-voice", onVoice);
