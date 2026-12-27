@@ -279,17 +279,15 @@ class MainActivity : TauriActivity() {
     }
   }
 
-  override fun onWindowFocusChanged(hasFocus: Boolean) {
-    super.onWindowFocusChanged(hasFocus)
-    if (hasFocus) resumeWebViews()
-  }
-
   private fun screenInteractive(): Boolean {
     val pm = getSystemService(POWER_SERVICE) as PowerManager
     return pm.isInteractive
   }
 
   private fun resumeWebViews() {
+    // Use this on start and resume only, not in onWindowFocusChanged. Hiding the WebView
+    // below drops its keyboard connection when a dialog or the notification shade closes,
+    // while the page still has the input focused.
     val root = window?.decorView ?: return
     root.post { walk(root) }
     root.postDelayed({ walk(root) }, 120)

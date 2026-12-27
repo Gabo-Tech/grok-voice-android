@@ -832,6 +832,13 @@ export interface UpdateStatus {
   url: string;
 }
 
+export interface TextReply {
+  /** True when the message entered the Talk transcript, even if the answer failed later. */
+  accepted: boolean;
+  answer: string;
+  error?: string | null;
+}
+
 export const api = {
   saveUserToken: (token: string) => invoke<AuthStatus>("save_user_token", { token }),
   addVoiceAccount: (provider: string, secret: string) =>
@@ -852,7 +859,7 @@ export const api = {
   openAppSettings: () => invoke<void>("open_app_settings"),
   setWakeEnabled: (enabled: boolean) => invoke<boolean>("set_wake_enabled", { enabled }),
   startSession: () => invoke<void>("start_session"),
-  askText: (text: string) => invoke<string>("ask_text", { text }),
+  askText: (text: string) => invoke<TextReply>("ask_text", { text }),
   endSession: () => invoke<void>("end_session"),
   recordWakeSample: (index: number, seconds?: number) =>
     invoke<SampleInfo>("record_wake_sample", { index, seconds }),

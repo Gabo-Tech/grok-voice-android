@@ -1442,7 +1442,7 @@ fn fn_tool(name: &str, description: &str, parameters: Value) -> Value {
 }
 
 pub fn voice_money_hint() -> &'static str {
-    " When they say refresh EPIC price, call list_finance with phrase set to that sentence. When they ask why has EPIC no price, call list_finance with phrase set to that sentence and speak the sources, ids, and status. When logging money, call log_money and then confirm only the rows in saved, each with its id. If failed is not empty or the tool returns an error, say what failed and do not say those items were logged. items logs several expenses in one call. A correction in the same sentence, such as 79.95 no wait 63.96, saves only 63.96. To change 695 to 6.95, edit the existing id from list_finance view activity. Do not add a second expense. Activity returns id, date, amount, currency, category, and account. Swiss card matches an existing Swisscard. Logging never creates an account or card. If none match, or several do, ask and list the closest names. Create a card only with save_account after they explicitly ask to add one. move_transactions moves saved rows and recalculates balances and card debt without copying them. delete_finance on an account says how many transactions it has. Do not say there are none unless that count is zero."
+    " When they ask to open or show a Finance screen or change how a chart looks, call open_finance; list_finance only reads and answers. When they say refresh EPIC price, call list_finance with phrase set to that sentence. When they ask why has EPIC no price, call list_finance with phrase set to that sentence and speak the sources, ids, and status. When logging money, call log_money and then confirm only the rows in saved, each with its id. If failed is not empty or the tool returns an error, say what failed and do not say those items were logged. items logs several expenses in one call. A correction in the same sentence, such as 79.95 no wait 63.96, saves only 63.96. To change 695 to 6.95, edit the existing id from list_finance view activity. Do not add a second expense. Activity returns id, date, amount, currency, category, and account. Swiss card matches an existing Swisscard. Logging never creates an account or card. If none match, or several do, ask and list the closest names. Create a card only with save_account after they explicitly ask to add one. move_transactions moves saved rows and recalculates balances and card debt without copying them. delete_finance on an account says how many transactions it has. Do not say there are none unless that count is zero."
 }
 
 pub fn try_tool(app: &AppHandle, name: &str, args: &Value) -> Result<Option<Value>, String> {
@@ -1498,7 +1498,7 @@ fn try_tool_inner(app: &AppHandle, name: &str, args: &Value) -> Result<Option<Va
             if changed {
                 finance.commit(app, store.clone())?;
             }
-            touch_chart(app, view, &chart, &action, &chart_name, &period, &start, &end, &mode, &color, confirmed);
+            touch_chart(app, view, &chart, &action, &chart_name, &period, &start, &end, &mode, &color, confirmed, true);
             return Ok(Some(json!({ "ok": true, "view": view, "detail": sentence, "defaultCurrency": effective_default(&store, &currency_locale(app, &store)) })));
         }
         if chart == "flow" && (matches!(folded_action.as_str(), "color" | "paint" | "reset") || matches!(folded_mode.as_str(), "vertical" | "horizontal")) {
@@ -1507,10 +1507,10 @@ fn try_tool_inner(app: &AppHandle, name: &str, args: &Value) -> Result<Option<Va
             if changed {
                 finance.commit(app, store.clone())?;
             }
-            touch_chart(app, view, &chart, &action, &chart_name, &period, &start, &end, &mode, &color, confirmed);
+            touch_chart(app, view, &chart, &action, &chart_name, &period, &start, &end, &mode, &color, confirmed, true);
             return Ok(Some(json!({ "ok": true, "view": view, "detail": sentence, "defaultCurrency": effective_default(&store, &currency_locale(app, &store)) })));
         }
-        touch_chart(app, view, &chart, &action, &chart_name, &period, &start, &end, &mode, "", false);
+        touch_chart(app, view, &chart, &action, &chart_name, &period, &start, &end, &mode, "", false, true);
         let store = finance.lock().clone();
         let today = Local::now().date_naive();
         let raw_view = fold(args["view"].as_str().unwrap_or(""));
@@ -1610,9 +1610,6 @@ fn try_tool_inner(app: &AppHandle, name: &str, args: &Value) -> Result<Option<Va
             };
             detail.push(' ');
             detail.push_str(&sentence);
-        }
-        if let Some(view) = named_screen(&ask.view) {
-            touch_view(app, view);
         }
         let snap = snapshot_of(&store, &currency_locale(app, &store), today);
         return Ok(Some(json!({
@@ -7340,16 +7337,12 @@ fn event_ids(store: &Store) -> Vec<String> {
 }
 
 fn touch(app: &AppHandle) {
-    touch_view(app, "");
+    touch_chart(app, "", "", "", "", "", "", "", "", "", false, false);
 }
 
-fn touch_view(app: &AppHandle, view: &str) {
-    touch_chart(app, view, "", "", "", "", "", "", "", "", false);
-}
-
-fn touch_chart(app: &AppHandle, view: &str, chart: &str, action: &str, name: &str, period: &str, start: &str, end: &str, mode: &str, color: &str, confirmed: bool) {
+fn touch_chart(app: &AppHandle, view: &str, chart: &str, action: &str, name: &str, period: &str, start: &str, end: &str, mode: &str, color: &str, confirmed: bool, navigate: bool) {
     if let Some(hub) = app.try_state::<std::sync::Arc<crate::diagnostics::Hub>>() {
-        hub.emit("voice://finance", json!({ "view": view, "chart": chart, "action": action, "name": name, "mode": mode, "period": period, "start": start, "end": end, "color": color, "confirmed": confirmed }));
+        hub.emit("voice://finance", json!({ "view": view, "chart": chart, "action": action, "name": name, "mode": mode, "period": period, "start": start, "end": end, "color": color, "confirmed": confirmed, "navigate": navigate }));
     }
 }
 

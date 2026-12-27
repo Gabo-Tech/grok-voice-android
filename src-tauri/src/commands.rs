@@ -51,10 +51,27 @@ async fn ensure_mic(app: &AppHandle) -> Result<()> {
     Ok(())
 }
 
+#[derive(Serialize)]
+pub struct TextReply {
+    /// True when the message entered the Talk transcript, even if the answer failed later.
+    pub accepted: bool,
+    pub answer: String,
+    pub error: Option<String>,
+}
+
 #[tauri::command]
-pub async fn ask_text(app: AppHandle, text: String) -> Result<String> {
+pub async fn ask_text(app: AppHandle, text: String) -> Result<TextReply> {
     ensure_key(&app).await?;
-    blocking(app, move |app| crate::search::ask(&app, &text).map_err(msg)).await
+    if text.trim().is_empty() {
+        return Err(msg("Type a message first."));
+    }
+    let outcome = blocking(app, move |app| crate::search::ask(&app, &text).map_err(msg)).await;
+    match outcome {
+        Ok(answer) => Ok(TextReply { accepted: true, answer, error: None }),
+        // search::ask writes the user turn to the transcript before it asks the model.
+        // The message is already in Talk, so the screen must clear the input and show the error.
+        Err(error) => Ok(TextReply { accepted: true, answer: String::new(), error: Some(error.to_string()) }),
+    }
 }
 
 async fn ensure_key(app: &AppHandle) -> Result<()> {

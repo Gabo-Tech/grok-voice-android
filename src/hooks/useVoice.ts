@@ -46,6 +46,7 @@ export function useVoice() {
   const levelRef = useRef<Level>({ mic: 0, out: 0 });
   const [level, setLevel] = useState<Level>({ mic: 0, out: 0 });
   const raf = useRef<number | null>(null);
+  const sendingRef = useRef(false);
 
   useEffect(() => {
     if (!isTauri()) return;
@@ -141,19 +142,22 @@ export function useVoice() {
 
   const sendText = useCallback(async (text: string) => {
     const trimmed = text.trim();
-    if (!trimmed || sending) return false;
+    if (!trimmed || sendingRef.current) return false;
+    sendingRef.current = true;
     setLastError(null);
     setSending(true);
     try {
-      await api.askText(trimmed);
-      return true;
+      const reply = await api.askText(trimmed);
+      if (reply.error) setLastError(reply.error);
+      return reply.accepted;
     } catch (e) {
       setLastError(errorText(e));
       return false;
     } finally {
+      sendingRef.current = false;
       setSending(false);
     }
-  }, [sending]);
+  }, []);
 
   useEffect(() => {
     if (!isTauri()) return;

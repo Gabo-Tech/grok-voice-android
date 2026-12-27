@@ -74,6 +74,20 @@ const PREVIEW_APP_AUTH: AuthStatus = {
 };
 const EMPTY_WAKE: WakewordStatus = { trained: false, samples: [false, false, false] };
 
+type FinanceVoice = {
+  navigate?: boolean;
+  view?: string;
+  chart?: string;
+  action?: string;
+  name?: string;
+  period?: string;
+  start?: string;
+  end?: string;
+  mode?: string;
+  color?: string;
+  confirmed?: boolean;
+};
+
 export default function App() {
   const inApp = isTauri();
   const preview = previewRoute(inApp);
@@ -95,6 +109,8 @@ export default function App() {
     more: restorePending || preview.tab === "more",
   });
   const goTab = useRef<(next: AppTab) => void>(() => {});
+  const [financeVoiceTick, setFinanceVoiceTick] = useState(0);
+  const financeVoiceQueue = useRef<FinanceVoice[]>([]);
   const show = (id: AppTab) => {
     setSeen((current) => (current[id] ? current : { ...current, [id]: true }));
   };
@@ -282,15 +298,30 @@ export default function App() {
   useEffect(() => {
     if (!inApp) return;
     let unlisten: (() => void) | undefined;
-    void listen<{ view?: string; chart?: string; action?: string; name?: string }>("voice://finance", (event) => {
+    void listen<FinanceVoice>("voice://finance", (event) => {
+      const detail = event.payload || {};
+      // Data changes and read-only voice questions refresh Finance, but only an explicit
+      // open request may change the screen. Queue the event so Finance is mounted to hear it.
+      if (!detail.navigate) return;
       show("finance");
       setTab("finance");
-      window.dispatchEvent(new CustomEvent("grok-finance-voice", { detail: event.payload || {} }));
+      financeVoiceQueue.current.push(detail);
+      setFinanceVoiceTick((n) => n + 1);
     }).then((fn) => {
       unlisten = fn;
     });
     return () => unlisten?.();
   }, [inApp]);
+
+  useEffect(() => {
+    if (tab !== "finance" || !seen.finance) return;
+    const queued = financeVoiceQueue.current;
+    if (queued.length === 0) return;
+    financeVoiceQueue.current = [];
+    for (const detail of queued) {
+      window.dispatchEvent(new CustomEvent("grok-finance-voice", { detail }));
+    }
+  }, [tab, seen.finance, financeVoiceTick]);
 
   if (typeof window !== "undefined" && new URLSearchParams(window.location.search).has("flowshot")) {
     return <FlowShot />;

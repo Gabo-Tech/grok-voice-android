@@ -3,6 +3,7 @@ import { createPortal } from "react-dom";
 import { X } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { pushOverlay } from "@/lib/history";
+import { isField } from "@/lib/keyboard";
 import { useT } from "@/lib/i18n";
 
 export function Sheet({
@@ -37,9 +38,13 @@ export function Sheet({
             (el) => !el.hasAttribute("disabled") && el.tabIndex !== -1,
           )
         : [];
-    const titleEl = panel?.querySelector("h2");
-    if (titleEl instanceof HTMLElement) titleEl.focus();
-    else focusable()[0]?.focus();
+    // An autoFocus field inside the sheet already has focus. Do not steal it for the title.
+    const inside = Boolean(panel && document.activeElement && panel.contains(document.activeElement));
+    if (!inside) {
+      const titleEl = panel?.querySelector("h2");
+      if (titleEl instanceof HTMLElement) titleEl.focus();
+      else focusable()[0]?.focus();
+    }
     const onKey = (e: KeyboardEvent) => {
       if (e.key === "Escape") {
         onCloseRef.current();
@@ -67,7 +72,9 @@ export function Sheet({
     return () => {
       window.removeEventListener("keydown", onKey);
       release();
-      previous?.focus();
+      // On Android WebView, focus() on a text field does not open the keyboard and can leave
+      // typing dead until the next tap. Keep fields blurred so one tap starts clean typing.
+      if (previous && previous.isConnected && !isField(previous)) previous.focus({ preventScroll: true });
     };
   }, [open]);
 

@@ -33,4 +33,34 @@ assert.doesNotMatch(active[0], /page-in/);
 assert.match(css, /@media \(prefers-reduced-motion: reduce\) \{[\s\S]*\.app-stage > \.stage-page\.is-active \{[\s\S]*animation:\s*none\s*!important/);
 assert.match(css, /html\[data-animator="off"\] \.app-stage > \.stage-page\.is-active \{\s*animation:\s*none\s*!important/);
 
+// A voice action that changes data must not switch the screen. Only an explicit open does.
+assert.match(app, /if \(!detail\.navigate\) return;/);
+assert.match(app, /financeVoiceQueue\.current\.push\(detail\)/);
+assert.match(app, /window\.dispatchEvent\(new CustomEvent\("grok-finance-voice", \{ detail \}\)\)/);
+const financeRust = readFileSync(new URL("../../src-tauri/src/finance.rs", import.meta.url), "utf8");
+assert.match(financeRust, /"navigate": navigate/);
+assert.doesNotMatch(financeRust, /touch_view/);
+assert.equal((financeRust.match(/touch_chart\([^;]*,\s*true\);/g) || []).length, 3);
+assert.match(financeRust, /fn touch\(app: &AppHandle\) \{\s*touch_chart\(app,[^;]*false, false\);/);
+
+// The Talk input clears on send. A sheet must not steal or restore focus in a field.
+const assistant = readFileSync(new URL("../components/AssistantView.tsx", import.meta.url), "utf8");
+assert.match(assistant, /setDraft\(""\);\s*void voice\.sendText\(text\)/);
+const sheet = readFileSync(new URL("../components/Sheet.tsx", import.meta.url), "utf8");
+assert.match(sheet, /panel\.contains\(document\.activeElement\)/);
+assert.match(sheet, /!isField\(previous\)\)\s*previous\.focus\(\{ preventScroll: true \}\)/);
+const keyboard = readFileSync(new URL("./keyboard.ts", import.meta.url), "utf8");
+assert.match(keyboard, /export function isTextEntry/);
+assert.match(keyboard, /else if \(keyboardOpen\) \{\s*blurTextEntry\(keyboardField\);/);
+assert.match(keyboard, /document\.visibilityState !== "hidden"\) return;\s*blurTextEntry\(document\.activeElement\);/);
+const activity = readFileSync(
+  new URL("../../src-tauri/gen/android/app/src/main/java/ai/grokvoice/app/MainActivity.kt", import.meta.url),
+  "utf8",
+);
+assert.doesNotMatch(activity, /override fun onWindowFocusChanged/);
+assert.match(activity, /private fun resumeWebViews/);
+const commands = readFileSync(new URL("../../src-tauri/src/commands.rs", import.meta.url), "utf8");
+assert.match(commands, /pub struct TextReply/);
+assert.match(commands, /accepted: true, answer: String::new\(\), error: Some\(error\.to_string\(\)\)/);
+
 console.log("stagePage.test.ts ok");

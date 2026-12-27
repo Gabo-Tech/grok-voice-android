@@ -81,6 +81,7 @@ export function AssistantView({
   const t = useT();
   const scroller = useRef<HTMLDivElement>(null);
   const draftBox = useRef<HTMLTextAreaElement>(null);
+  const submitLock = useRef(false);
   const [draft, setDraft] = useState("");
   const [preferLocal, setPreferLocal] = useState(false);
   const [packsReady, setPacksReady] = useState(false);
@@ -365,9 +366,13 @@ export function AssistantView({
           onSubmit={(e) => {
             e.preventDefault();
             const text = draft;
-            if (!text.trim()) return;
-            void voice.sendText(text).then((sent) => {
-              if (sent) setDraft((current) => (current === text ? "" : current));
+            if (!text.trim() || voice.sending || submitLock.current) return;
+            submitLock.current = true;
+            setDraft("");
+            void voice.sendText(text).then((accepted) => {
+              submitLock.current = false;
+              // Only put the text back when the message never entered Talk (for example, no key).
+              if (!accepted) setDraft((current) => (current.trim() === "" ? text : current));
             });
           }}
         >
@@ -388,6 +393,7 @@ export function AssistantView({
             disabled={voice.sending || draft.trim().length === 0}
             aria-label={t("Send")}
             className="talk-side talk-side-solid disabled:opacity-40"
+            onMouseDown={(event) => event.preventDefault()}
           >
             <Send className="size-5" strokeWidth={1.5} />
           </button>
