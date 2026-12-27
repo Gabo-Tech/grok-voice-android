@@ -1,0 +1,1 @@
+0.1.78 stops the app from switching screens or Finance tabs by itself when Talk reads or saves money data. Sent text leaves the Talk input at once, and comes back if the message was not accepted. Closing a sheet, a dialog, the notification shade, or the keyboard no longer leaves a text field focused when typing does not work. One tap puts the cursor back.

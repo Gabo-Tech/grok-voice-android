@@ -17,8 +17,8 @@ android {
         targetSdk = 37
         // Literal values. F-Droid Tags mode reads these lines.
         // Keep them equal to tauri.conf.json version and bundle.android.versionCode.
-        versionCode = 1077
-        versionName = "0.1.77"
+        versionCode = 1078
+        versionName = "0.1.78"
     }
     buildTypes {
         getByName("debug") {
