@@ -994,9 +994,9 @@ mod tests {
     #[test]
     fn listener_restarts_after_boot_update_and_a_stalled_microphone() {
         let manifest = include_str!("../../gen/android/app/src/main/AndroidManifest.xml");
-        let service = include_str!("../../gen/android/app/src/main/java/ai/grokvoice/app/VoiceListenerService.kt");
-        let boot = include_str!("../../gen/android/app/src/main/java/ai/grokvoice/app/BootReceiver.kt");
-        let activity = include_str!("../../gen/android/app/src/main/java/ai/grokvoice/app/MainActivity.kt");
+        let service = include_str!("../../gen/android/app/src/main/java/rocks/gabo/groki/VoiceListenerService.kt");
+        let boot = include_str!("../../gen/android/app/src/main/java/rocks/gabo/groki/BootReceiver.kt");
+        let activity = include_str!("../../gen/android/app/src/main/java/rocks/gabo/groki/MainActivity.kt");
         assert!(manifest.contains("foregroundServiceType=\"microphone\""));
         assert!(manifest.contains("FOREGROUND_SERVICE_MICROPHONE"));
         assert!(manifest.contains("stopWithTask=\"false\""));

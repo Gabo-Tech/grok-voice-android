@@ -58,7 +58,7 @@ use crate::{
 /// listening notification.
 #[cfg(target_os = "android")]
 #[unsafe(no_mangle)]
-pub extern "system" fn Java_ai_grokvoice_app_RustBridge_stopListening(
+pub extern "system" fn Java_rocks_gabo_groki_RustBridge_stopListening(
     _env: *mut std::ffi::c_void,
     _class: *mut std::ffi::c_void,
 ) {
@@ -74,7 +74,7 @@ pub extern "system" fn Java_ai_grokvoice_app_RustBridge_stopListening(
 /// True once the audio engine thread exists in this process.
 #[cfg(target_os = "android")]
 #[unsafe(no_mangle)]
-pub extern "system" fn Java_ai_grokvoice_app_RustBridge_engineAlive(
+pub extern "system" fn Java_rocks_gabo_groki_RustBridge_engineAlive(
     _env: *mut std::ffi::c_void,
     _class: *mut std::ffi::c_void,
 ) -> u8 {
@@ -288,7 +288,7 @@ static ANDROID_APP: std::sync::OnceLock<tauri::AppHandle> = std::sync::OnceLock:
 /// Rebuild the window if the previous one was destroyed with the task.
 #[cfg(target_os = "android")]
 #[unsafe(no_mangle)]
-pub extern "system" fn Java_ai_grokvoice_app_RustBridge_ensureUi() {
+pub extern "system" fn Java_rocks_gabo_groki_RustBridge_ensureUi() {
     let Some(app) = ANDROID_APP.get() else {
         return;
     };
