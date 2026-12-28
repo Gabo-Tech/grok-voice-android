@@ -81,6 +81,7 @@ export function FinanceCarousel({
         date: hit.date,
         direction: hit.direction,
         accountId: hit.accountId,
+        confirmed: hit.confirmedUnpaid,
       })),
       code,
       book,

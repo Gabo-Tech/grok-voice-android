@@ -493,6 +493,7 @@ export interface FinanceRule {
   amountMode?: string;
   payoutCurrency?: string;
   skippedDates?: string[];
+  confirmedUnpaidDates?: string[];
 }
 
 export interface FinanceTotal {
@@ -1013,6 +1014,7 @@ export const api = {
     invoke<FinanceSnapshot>("edit_finance_category", draft),
   setFinanceColor: (kind: string, id: string, color: string) => invoke<FinanceSnapshot>("set_finance_color", { kind, id, color }),
   markFinancePaid: (id: string, date?: string) => invoke<FinanceSnapshot>("mark_finance_paid", { id, date: date ?? null }),
+  confirmFinanceUnpaid: (id: string, date: string) => invoke<FinanceSnapshot>("confirm_finance_unpaid", { id, date }),
   exportFinancePdf: (filter: FinancePdfRequest) => invoke<ExportedFinancePdf>("export_finance_pdf", { filter }),
   refreshFinanceRates: (force = false) => invoke<FinanceSnapshot>("refresh_finance_rates", { force }),
   refreshHoldingPrice: (id: string) => invoke<FinanceSnapshot>("refresh_holding_price", { id }),

@@ -20,12 +20,14 @@ import { entryTitle, filterRules, filterTransactions, groupOf, isDebt, periodBou
 import { resolveColor, shownColor } from "@/lib/entityColor";
 import { ColorEditor, ColorSheet } from "@/components/ColorSheet";
 import { appliedFilters, clearedFilters, withoutFilter, type FilterId, type LedgerFilters } from "@/lib/financeFilters";
+import { overdueBillPrompts, type BillPrompt } from "@/lib/financeDebt";
 import { bookFromStatus, cardDisplayMinor, cardDueDate, cardPosture, debtPayoff, debtProgram, headlineOf, nextDue, plannedHits, utilization } from "@/lib/financeMath";
 import { FinanceDashboard, todayIso, useFinanceRateWatch, type WorthFocus } from "@/components/FinanceDashboard";
 import { BudgetSection } from "@/components/BudgetSection";
 import { FinanceOverview } from "@/components/FinanceOverview";
 import { FINANCE_TABS, readFinanceTab, type FinanceTab } from "@/lib/financeTabs";
 import { ProgramSheet } from "@/components/ProgramSheet";
+import { BillPromptSheet } from "@/components/BillPromptSheet";
 import { CASH_WALLET, PayWith } from "@/components/PayWith";
 import { activeLocale, fill, useT } from "@/lib/i18n";
 import { cn } from "@/lib/utils";
@@ -103,6 +105,9 @@ export function FinancePage({
   const [accountPreset, setAccountPreset] = useState("cash");
   const [txPreset, setTxPreset] = useState("expense");
   const [groupFocus, setGroupFocus] = useState<WorthFocus | "all">("all");
+  const [billQueue, setBillQueue] = useState<BillPrompt[]>([]);
+  const [billIndex, setBillIndex] = useState(0);
+  const billCheckDone = useRef(false);
 
   const accounts = finance.snapshot.accounts;
   const rules = finance.snapshot.rules.filter((rule) => rule.cadence || rule.nextDate);
@@ -308,6 +313,17 @@ export function FinancePage({
     }, 30_000);
     return () => window.clearInterval(id);
   }, [active, finance.inApp, finance.refreshRates]);
+
+  const otherSheetOpen = sheet !== null || categorySheet || colorAccount !== null || priceAccount !== null;
+  useEffect(() => {
+    if (!active || billCheckDone.current || otherSheetOpen) return;
+    const pending = overdueBillPrompts(finance.snapshot.rules, finance.snapshot.transactions, accounts, today);
+    if (!pending.length) return;
+    billCheckDone.current = true;
+    setBillQueue(pending);
+    setBillIndex(0);
+  }, [active, otherSheetOpen, finance.snapshot.rules, finance.snapshot.transactions, accounts, today]);
+  const currentBill = active && billIndex < billQueue.length ? billQueue[billIndex] : null;
 
   const openAdd = () => {
     setEditingAccount(null);
@@ -722,6 +738,15 @@ export function FinancePage({
       />
       <PayCardSheet open={sheet === "pay"} finance={finance} card={paying} onClose={() => setSheet(null)} />
       <CategorySheet open={categorySheet} finance={finance} onClose={() => setCategorySheet(false)} />
+      <BillPromptSheet
+        bill={currentBill}
+        finance={finance}
+        onDone={() => setBillIndex((index) => index + 1)}
+        onClose={() => {
+          setBillQueue([]);
+          setBillIndex(0);
+        }}
+      />
       {colorAccount ? (
         <ColorSheet
           series={[{ id: colorAccount.id, label: colorAccount.name, color: resolveColor(finance.snapshot.entityColors, "account", colorAccount.id, colorAccount.color) }]}

@@ -45,7 +45,7 @@ async fn ensure_mic(app: &AppHandle) -> Result<()> {
     .await?;
     if status.microphone != "granted" {
         return Err(msg(
-            "Microphone permission is required for voice. Enable it in Android Settings → Apps → Grok Voice.",
+            "Microphone permission is required for voice. Enable it in Android Settings → Apps → Groki.",
         ));
     }
     Ok(())
@@ -979,11 +979,11 @@ pub fn export_backup(
     let file_name = path
         .file_name()
         .and_then(|name| name.to_str())
-        .unwrap_or("grok-voice-backup.gvb")
+        .unwrap_or("groki-backup.gvb")
         .to_string();
     let shared = path.to_str().is_some_and(|path| {
         app.state::<NativeBridge>()
-            .share_file(path, "application/octet-stream", "Grok Voice backup")
+            .share_file(path, "application/octet-stream", "Groki backup")
             .is_ok()
     });
     Ok(ExportedBackup {
@@ -1749,6 +1749,17 @@ pub fn mark_finance_paid(
 ) -> Result<crate::finance::Snapshot> {
     app.state::<crate::finance::Finance>()
         .mark_paid_on(&app, &id, date.as_deref().unwrap_or(""))
+        .map_err(msg)
+}
+
+#[tauri::command]
+pub fn confirm_finance_unpaid(
+    app: AppHandle,
+    id: String,
+    date: String,
+) -> Result<crate::finance::Snapshot> {
+    app.state::<crate::finance::Finance>()
+        .confirm_unpaid_on(&app, &id, &date)
         .map_err(msg)
 }
 

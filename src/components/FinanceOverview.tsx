@@ -123,7 +123,7 @@ export function FinanceOverview({
     () =>
       selectDebt(
         accounts.map((account) => ({ id: account.id, name: account.name, kind: account.kind, currency: account.currency, shownBalanceMinor: account.shownBalanceMinor })),
-        planned.map((hit) => ({ id: `${hit.scheduleId}-${hit.date}`, name: hit.name, amountMinor: hit.amountMinor, currency: hit.currency, date: hit.date, direction: hit.direction, accountId: hit.accountId })),
+        planned.map((hit) => ({ id: `${hit.scheduleId}-${hit.date}`, name: hit.name, amountMinor: hit.amountMinor, currency: hit.currency, date: hit.date, direction: hit.direction, accountId: hit.accountId, confirmed: hit.confirmedUnpaid })),
         display,
         book,
         nowMs,

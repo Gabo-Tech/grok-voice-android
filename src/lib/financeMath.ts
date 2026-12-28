@@ -239,6 +239,7 @@ export interface ScheduleShape {
   endDate?: string;
   status?: string;
   skippedDates?: string[];
+  confirmedUnpaidDates?: string[];
   category?: string;
   accountId?: string;
 }
@@ -270,6 +271,7 @@ interface Norm {
   endDate: string;
   status: string;
   skipped: Set<string>;
+  confirmedUnpaidDates: Set<string>;
   category: string;
   accountId: string;
 }
@@ -308,6 +310,7 @@ function normSchedule(schedule: ScheduleShape): Norm {
     endDate: schedule.endDate || "",
     status: schedule.status || "active",
     skipped: new Set(schedule.skippedDates || []),
+    confirmedUnpaidDates: new Set(schedule.confirmedUnpaidDates || []),
     category: schedule.category || "",
     accountId: schedule.accountId || "",
   };
@@ -514,6 +517,8 @@ export interface PlannedHit {
   amountMode: AmountMode;
   category: string;
   accountId: string;
+  /** The user said in the bill check that this occurrence was not paid. */
+  confirmedUnpaid?: boolean;
 }
 
 /** Unsettled occurrences inside the generation window. Settled dates are omitted so a marked payment is not counted twice. */
@@ -538,6 +543,7 @@ export function plannedHits(schedules: ScheduleShape[], txs: LinkedTx[], today: 
         amountMode: spec.amountMode,
         category: spec.category,
         accountId: spec.accountId,
+        confirmedUnpaid: spec.confirmedUnpaidDates.has(date),
       });
     }
   }

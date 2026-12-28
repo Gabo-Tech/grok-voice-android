@@ -236,6 +236,7 @@ function planFinance(empty: boolean): FinanceState {
     renameCategory: saved,
     editCategory: saved,
     markPaid: saved,
+    confirmUnpaid: saved,
     scheduleAction: saved,
     refreshRates: noop,
     refreshPrices: async () => "",

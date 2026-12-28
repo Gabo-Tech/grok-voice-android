@@ -245,6 +245,25 @@ export function useFinance() {
     [inApp, run],
   );
 
+  const confirmUnpaid = useCallback(
+    async (id: string, date: string): Promise<boolean> => {
+      if (!inApp) {
+        setSnapshot((current) => ({
+          ...current,
+          rules: current.rules.map((rule) => {
+            if (rule.id !== id) return rule;
+            const dates = new Set(rule.confirmedUnpaidDates || []);
+            dates.add(date);
+            return { ...rule, confirmedUnpaidDates: [...dates] };
+          }),
+        }));
+        return true;
+      }
+      return run(() => api.confirmFinanceUnpaid(id, date));
+    },
+    [inApp, run],
+  );
+
   const scheduleAction = useCallback(
     async (id: string, action: string, date?: string): Promise<boolean> => {
       if (!inApp) {
@@ -414,6 +433,7 @@ export function useFinance() {
     editCategory,
     paintColor,
     markPaid,
+    confirmUnpaid,
     scheduleAction,
     refreshRates,
     refreshPrices,

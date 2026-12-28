@@ -87,7 +87,7 @@ pub fn run() {
     android_logger::init_once(
         android_logger::Config::default()
             .with_max_level(log::LevelFilter::Info)
-            .with_tag("GrokVoice"),
+            .with_tag("Groki"),
     );
     let _ = rustls::crypto::ring::default_provider().install_default();
 
@@ -249,6 +249,7 @@ pub fn run() {
             commands::edit_finance_category,
             commands::set_finance_color,
             commands::mark_finance_paid,
+            commands::confirm_finance_unpaid,
             commands::export_finance_pdf,
             commands::refresh_finance_rates,
             commands::refresh_holding_price,
@@ -301,7 +302,7 @@ pub extern "system" fn Java_ai_grokvoice_app_RustBridge_ensureUi() {
             "main",
             tauri::WebviewUrl::App("index.html".into()),
         )
-        .title("Grok Voice")
+        .title("Groki")
         .build()
         {
             Ok(_) => log::info!("reopened the window for the wake listener"),

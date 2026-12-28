@@ -1,4 +1,10 @@
-import { convertMinor, type RateBook } from "./financeMath.ts";
+import {
+  convertMinor,
+  plannedHits,
+  type LinkedTx,
+  type RateBook,
+  type ScheduleShape,
+} from "./financeMath.ts";
 
 export type DebtSliceId = "cards" | "loans" | "people" | "bills";
 
@@ -18,6 +24,8 @@ export interface DebtBill {
   date: string;
   direction: string;
   accountId?: string;
+  /** The user confirmed in the bill check that this occurrence was not paid. */
+  confirmed?: boolean;
 }
 
 export interface DebtItem {
@@ -56,7 +64,8 @@ function sliceOf(kind: string): DebtSliceId | null {
  * Everything owed, in the main currency.
  * Cards, loans, and money owed to people use a positive balance.
  * A negative card balance is a credit and is left out.
- * Bills are unpaid planned expenses already due or overdue. Future ones stay out.
+ * Bills are planned expenses the user confirmed as not paid, already due or overdue. Other overdue
+ * bills stay out until the bill check asks. Future ones stay out.
  * A bill on a card, loan, or personal debt is left out so the balance is not counted twice.
  * Debts are never added into asset totals. Net worth is assets minus this amount.
  */
@@ -105,6 +114,7 @@ export function selectDebt(
   }
 
   for (const bill of bills) {
+    if (!bill.confirmed) continue;
     if (bill.direction !== "expense") continue;
     if (!bill.date || bill.date > today) continue;
     if (bill.amountMinor == null || bill.amountMinor <= 0 || !bill.currency) continue;
@@ -131,4 +141,44 @@ export function selectDebt(
     }
   }
   return { amountMinor, currency: target, natives, slices: list, missing: [...missing] };
+}
+
+export interface BillPrompt {
+  key: string;
+  ruleId: string;
+  name: string;
+  date: string;
+  amountMinor: number;
+  currency: string;
+}
+
+/**
+ * Overdue planned expenses that are still unanswered: not settled, not skipped, not confirmed unpaid,
+ * and not charged to a card, loan, or personal debt. It starts from the same open hits as the debt
+ * total, so a bill confirmed as unpaid shows up in debt. Oldest first.
+ */
+export function overdueBillPrompts(
+  rules: ScheduleShape[],
+  txs: LinkedTx[],
+  accounts: { id?: string; kind: string }[],
+  today: string,
+): BillPrompt[] {
+  const debtKinds = new Set(["credit_card", "loan", "other_debt"]);
+  const debtAccounts = new Set(accounts.filter((account) => account.id && debtKinds.has(account.kind)).map((account) => account.id as string));
+  const rows: BillPrompt[] = [];
+  for (const hit of plannedHits(rules, txs, today)) {
+    if (hit.direction !== "expense" || hit.date > today) continue;
+    if (hit.confirmedUnpaid) continue;
+    if (hit.amountMinor == null || hit.amountMinor <= 0 || !hit.currency) continue;
+    if (hit.accountId && debtAccounts.has(hit.accountId)) continue;
+    rows.push({
+      key: `${hit.scheduleId}|${hit.date}`,
+      ruleId: hit.scheduleId,
+      name: hit.name.trim() || "Bill",
+      date: hit.date,
+      amountMinor: hit.amountMinor,
+      currency: hit.currency,
+    });
+  }
+  return rows;
 }

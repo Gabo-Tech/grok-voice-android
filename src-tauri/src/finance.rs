@@ -272,6 +272,9 @@ pub struct Rule {
     pub payout_currency: String,
     #[serde(default)]
     pub skipped_dates: Vec<String>,
+    /// Occurrence dates the user confirmed as not paid. Only these overdue bills count as debt.
+    #[serde(default)]
+    pub confirmed_unpaid_dates: Vec<String>,
 }
 
 #[derive(Clone, Debug, Serialize, Deserialize, Default)]
@@ -927,6 +930,13 @@ impl Finance {
         self.commit(app, store)
     }
 
+    pub fn confirm_unpaid_on(&self, app: &AppHandle, id: &str, date: &str) -> Result<Snapshot, String> {
+        let mut store = self.lock().clone();
+        let clock = clock_for(app, &store);
+        confirm_unpaid_bill(&mut store, id, date, &clock)?;
+        self.commit(app, store)
+    }
+
     pub fn export_pdf(&self, app: &AppHandle, request: &PdfRequest) -> Result<ExportedPdf, String> {
         let store = self.lock().clone();
         let today = Local::now().date_naive();
@@ -1048,7 +1058,10 @@ impl Finance {
             "skip" => {
                 let occurrence = if date.is_empty() { store.rules[index].next_date.clone() } else { date.to_string() };
                 if !occurrence.is_empty() && !store.rules[index].skipped_dates.iter().any(|row| row == &occurrence) {
-                    store.rules[index].skipped_dates.push(occurrence);
+                    store.rules[index].skipped_dates.push(occurrence.clone());
+                }
+                if !occurrence.is_empty() {
+                    store.rules[index].confirmed_unpaid_dates.retain(|row| row != &occurrence);
                 }
                 let _ = roll_schedule(&mut store, index, None, &clock);
             }
@@ -3961,6 +3974,7 @@ fn sync_generated_rule(store: &mut Store, account: &Account, clock: &Clock) {
         amount_mode: "fixed".into(),
         payout_currency: String::new(),
         skipped_dates: Vec::new(),
+        confirmed_unpaid_dates: Vec::new(),
     });
     finish_rule(store, &id, clock.today);
 }
@@ -4216,6 +4230,7 @@ fn upsert_named_rule(
         amount_mode: "fixed".into(),
         payout_currency: String::new(),
         skipped_dates: Vec::new(),
+        confirmed_unpaid_dates: Vec::new(),
     });
     let _ = hydrate_rule(store.rules.last_mut().unwrap());
     Ok(id)
@@ -4266,7 +4281,29 @@ fn hydrate_store(store: &mut Store) -> bool {
         dirty |= hydrate_rule(rule);
     }
     dirty |= link_holdings(store);
+    dirty |= prune_history(store);
     dirty
+}
+
+/// Saved history belongs only to holdings that still exist. A removed holding leaves no chart series or voice value behind.
+fn prune_history(store: &mut Store) -> bool {
+    let keep: std::collections::HashSet<String> = store
+        .accounts
+        .iter()
+        .filter(|account| is_holding_account(account))
+        .map(|account| account.id.clone())
+        .collect();
+    let before = store.history.len() + store.history_seeded.len() + store.provider_pins.len();
+    store.history.retain(|point| keep.contains(&point.account_id));
+    store.history_seeded.retain(|account_id| keep.contains(account_id));
+    store.provider_pins.retain(|pin| keep.contains(&pin.account_id));
+    store.history.len() + store.history_seeded.len() + store.provider_pins.len() != before
+}
+
+fn forget_history(store: &mut Store, id: &str) {
+    store.history.retain(|point| point.account_id != id);
+    store.history_seeded.retain(|account_id| account_id != id);
+    store.provider_pins.retain(|pin| pin.account_id != id);
 }
 
 fn schedule_repeats(cadence: &str, interval: u32) -> bool {
@@ -4303,6 +4340,7 @@ fn remove_account(store: &mut Store, id: &str) -> Result<(), String> {
             tx.from_account_id.clear();
         }
     }
+    forget_history(store, id);
     Ok(())
 }
 
@@ -6516,7 +6554,8 @@ fn current_locale() -> String {
     })
 }
 
-/// Unpaid planned expenses on or before today. Future bills stay out.
+/// Confirmed unpaid planned expenses on or before today. An overdue bill stays out until
+/// the user says in the bill check that it was not paid. Future bills stay out.
 /// A bill on a card, loan, or personal debt is skipped so that balance is not counted twice.
 fn overdue_bills(store: &Store, today: NaiveDate) -> Vec<(i64, String)> {
     let mut parts = Vec::new();
@@ -6533,8 +6572,10 @@ fn overdue_bills(store: &Store, today: NaiveDate) -> Vec<(i64, String)> {
         }
         let spec = rule_spec(rule);
         let settled = settled_dates(store, &rule.id);
+        let next = parse_iso_date(&rule.next_date);
+        let confirmed: Vec<NaiveDate> = rule.confirmed_unpaid_dates.iter().filter_map(|date| parse_iso_date(date)).collect();
         for date in crate::finance_schedule::occurrence_dates(&spec, today) {
-            if date > today || settled.contains(&date) || spec.skipped.contains(&date) {
+            if date > today || next.is_some_and(|next| date < next) || settled.contains(&date) || spec.skipped.contains(&date) || !confirmed.contains(&date) {
                 continue;
             }
             parts.push((amount, rule.currency.to_ascii_uppercase()));
@@ -8731,6 +8772,7 @@ fn mark_paid(store: &mut Store, args: &Value, clock: &Clock) -> Result<String, S
     if store.transactions.iter().any(|tx| tx.rule_id == rule.id && tx.occurrence_date == occurrence) {
         return Ok(spoken("{name} is already marked for {date}.", &[("name", &rule.name), ("date", &occurrence)]));
     }
+    store.rules[index].confirmed_unpaid_dates.retain(|row| row != &occurrence);
     let posted = if explicit.is_empty() { iso(clock.today) } else { explicit };
     let id = alloc(store, "ft");
     store.transactions.push(Transaction {
@@ -8757,6 +8799,19 @@ fn mark_paid(store: &mut Store, args: &Value, clock: &Clock) -> Result<String, S
         "Marked {name} {verb}, {amount}. {rolled}",
         &[("name", &rule.name), ("verb", &verb), ("amount", &amount_label), ("rolled", &rolled)],
     ))
+}
+
+/// Save that the user said this bill was not paid. It then counts as debt and is not asked again.
+fn confirm_unpaid_bill(store: &mut Store, id: &str, date: &str, clock: &Clock) -> Result<(), String> {
+    let index = store.rules.iter().position(|rule| rule.id == id).ok_or("No recurring item with that id.")?;
+    let day = parse_iso_date(date).ok_or("Pick a bill date.")?;
+    let day = iso(day);
+    let rule = &mut store.rules[index];
+    if !rule.confirmed_unpaid_dates.iter().any(|row| row == &day) {
+        rule.confirmed_unpaid_dates.push(day);
+        rule.updated_ms = clock.ms;
+    }
+    Ok(())
 }
 
 fn relative_days(days: i64) -> String {
@@ -9739,6 +9794,7 @@ mod tests {
             amount_mode: "fixed".into(),
             payout_currency: String::new(),
             skipped_dates: Vec::new(),
+            confirmed_unpaid_dates: Vec::new(),
         }
     }
 
@@ -10067,6 +10123,35 @@ mod tests {
         assert!(text.contains("re f") || text.contains(" re f") || text.contains("re\\n") || text.contains(" re\n") || text.contains("re f\n") || bytes.windows(4).any(|w| w == b"re f"));
         assert!(!text.contains("1 CHF ="));
         assert!(pages.len() > 2);
+    }
+
+    #[test]
+    fn only_confirmed_unpaid_bills_count_as_debt() {
+        let mut store = Store::default();
+        store.default_currency = "EUR".into();
+        let today = NaiveDate::from_ymd_opt(2026, 11, 15).unwrap();
+        let clock = clock(today);
+        store.rules.push(due_rule("rent", "Rent", "expense", "monthly", "2026-10-01", 0, Some(120_000), "recurring"));
+        assert!(overdue_bills(&store, today).is_empty());
+        assert!(owed_parts(&store, today, 5_000).is_empty());
+        confirm_unpaid_bill(&mut store, "rent", "2026-10-01", &clock).unwrap();
+        assert_eq!(overdue_bills(&store, today), vec![(120_000, "EUR".to_string())]);
+        assert_eq!(owed_parts(&store, today, 5_000), vec![(120_000, "EUR".to_string())]);
+        let mut parts = vec![(500_000, "EUR".to_string())];
+        subtract_parts(&mut parts, &overdue_bills(&store, today));
+        assert_eq!(parts, vec![(380_000, "EUR".to_string())]);
+        confirm_unpaid_bill(&mut store, "rent", "2026-10-01", &clock).unwrap();
+        assert_eq!(store.rules[0].confirmed_unpaid_dates.len(), 1);
+        store.rules[0].next_date = "2026-11-01".into();
+        assert!(overdue_bills(&store, today).is_empty());
+        store.rules[0].next_date = "2026-10-01".into();
+        let mut settled = tx("expense", 120_000, "", "", "2026-10-01", 9_000);
+        settled.rule_id = "rent".into();
+        settled.occurrence_date = "2026-10-01".into();
+        store.transactions.push(settled);
+        assert!(overdue_bills(&store, today).is_empty());
+        let legacy: Rule = serde_json::from_value(json!({"id": "old", "name": "Old", "direction": "expense", "cadence": "monthly", "nextDate": "2026-10-01", "amountMinor": 500, "currency": "EUR"})).unwrap();
+        assert!(legacy.confirmed_unpaid_dates.is_empty());
     }
 
     #[test]
@@ -11211,6 +11296,82 @@ mod tests {
         assert!(!store.budgets[0].lines.iter().any(|line| line.category == "Restaurants"));
         let copied = resolve_copy(&store, "2026-12");
         assert!(copied.is_some());
+    }
+
+    fn saved_point(account_id: &str, name: &str, date: &str, value_minor: i64) -> crate::finance_history::ValuePoint {
+        crate::finance_history::ValuePoint {
+            account_id: account_id.into(),
+            date: date.into(),
+            quantity: String::new(),
+            value_minor,
+            currency: "CHF".into(),
+            native_minor: value_minor,
+            native_currency: "CHF".into(),
+            source: "stated".into(),
+            name: name.into(),
+            class_name: "custom".into(),
+        }
+    }
+
+    fn investment_account(id: &str, name: &str) -> Account {
+        let mut account = empty_account(id.into());
+        account.name = name.into();
+        account.kind = "investment".into();
+        account.investment_type = "custom".into();
+        account.currency = "CHF".into();
+        account
+    }
+
+    #[test]
+    fn deleting_a_holding_removes_its_portfolio_history() {
+        let mut store = Store::default();
+        store.default_currency = "CHF".into();
+        store.accounts.push(investment_account("quan", "Quanloop"));
+        store.accounts.push(investment_account("kwan", "Kwanloop"));
+        store.history.push(saved_point("quan", "Quanloop", "2026-11-01", 5_700_000));
+        store.history.push(saved_point("quan", "Quanloop", "2026-11-20", 5_825_580));
+        store.history.push(saved_point("kwan", "Kwanloop", "2026-11-01", 5_700_000));
+        store.history.push(saved_point("kwan", "Kwanloop", "2026-11-20", 5_843_220));
+        store.history_seeded.push("quan".into());
+        store.history_seeded.push("kwan".into());
+        store.provider_pins.push(crate::finance_history::ProviderPin {
+            account_id: "kwan".into(),
+            coingecko_id: "kwanloop".into(),
+            paprika_id: String::new(),
+            manual: false,
+        });
+        apply_delete(&mut store, &json!({"kind": "account", "name": "Kwanloop", "confirmed": true})).unwrap();
+        assert!(store.accounts.iter().all(|account| account.id != "kwan"));
+        assert!(store.history.iter().all(|point| point.account_id != "kwan"));
+        assert!(store.history.iter().any(|point| point.account_id == "quan"));
+        assert!(store.history_seeded.iter().all(|id| id != "kwan"));
+        assert!(store.provider_pins.iter().all(|pin| pin.account_id != "kwan"));
+        let (_, end, _) = crate::finance_history::portfolio_change(&store.history, "2026-11-01", "2026-11-20").unwrap();
+        assert_eq!(end, 5_825_580, "the deleted holding must not stay in portfolio value");
+    }
+
+    #[test]
+    fn hydrate_drops_history_of_an_account_that_is_gone() {
+        let mut store = Store::default();
+        store.default_currency = "CHF".into();
+        store.accounts.push(investment_account("quan", "Quanloop"));
+        let mut bank = empty_account("bank".into());
+        bank.name = "ZKB".into();
+        bank.kind = "bank".into();
+        bank.currency = "CHF".into();
+        store.accounts.push(bank);
+        store.history.push(saved_point("quan", "Quanloop", "2026-11-01", 5_700_000));
+        store.history.push(saved_point("quan", "Quanloop", "2026-11-20", 5_825_580));
+        store.history.push(saved_point("kwan", "Kwanloop", "2026-11-01", 5_700_000));
+        store.history.push(saved_point("kwan", "Kwanloop", "2026-11-20", 5_843_220));
+        store.history.push(saved_point("bank", "ZKB", "2026-11-20", 800));
+        store.history_seeded.push("quan".into());
+        store.history_seeded.push("kwan".into());
+        hydrate_store(&mut store);
+        assert!(store.history.iter().all(|point| point.account_id == "quan"), "only a live holding keeps its history");
+        assert!(store.history_seeded.iter().all(|id| id == "quan"));
+        let (_, end, _) = crate::finance_history::portfolio_change(&store.history, "2026-11-01", "2026-11-20").unwrap();
+        assert_eq!(end, 5_825_580);
     }
 }
 

@@ -197,6 +197,7 @@ export function FinanceDashboard({
           date: hit.date,
           direction: hit.direction,
           accountId: hit.accountId,
+          confirmed: hit.confirmedUnpaid,
         })),
         display,
         book,
