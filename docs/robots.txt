@@ -1,4 +1,4 @@
 User-agent: *
 Allow: /
 
-Sitemap: https://grokvoice.gabo.rocks/sitemap.xml
+Sitemap: https://groki.gabo.rocks/sitemap.xml

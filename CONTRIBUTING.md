@@ -1,6 +1,6 @@
 # Contributing
 
-Groki is a Tauri and React app for Android. The site at [grokvoice.gabo.rocks](https://grokvoice.gabo.rocks/) has the [user guide](docs/guide/index.html) and the [developer notes](docs/develop.html). Those notes are the map. This file is the path for a change.
+Groki is a Tauri and React app for Android. The site at [groki.gabo.rocks](https://groki.gabo.rocks/) has the [user guide](docs/guide/index.html) and the [developer notes](docs/develop.html). Those notes are the map. This file is the path for a change.
 
 ## Before you edit a screen
 
