@@ -1,27 +1,27 @@
 # Loaded by name from Rust (register_android_plugin) and via JNI.
--keep class ai.grokvoice.app.VoicePlugin { *; }
--keep class ai.grokvoice.app.KeyDataArgs { *; }
--keep class ai.grokvoice.app.ServiceArgs { *; }
--keep class ai.grokvoice.app.AlarmArgs { *; }
--keep class ai.grokvoice.app.TimerArgs { *; }
--keep class ai.grokvoice.app.ScheduleArgs { *; }
--keep class ai.grokvoice.app.CancelArgs { *; }
--keep class ai.grokvoice.app.RangeArgs { *; }
--keep class ai.grokvoice.app.EventArgs { *; }
--keep class ai.grokvoice.app.EventUpdateArgs { *; }
--keep class ai.grokvoice.app.EventIdArgs { *; }
--keep class ai.grokvoice.app.PhoneActions { *; }
--keep class ai.grokvoice.app.ReminderReceiver { *; }
--keep class ai.grokvoice.app.SpokenNoticeService { *; }
--keep class ai.grokvoice.app.SpokenAlerts { *; }
--keep class ai.grokvoice.app.AlarmSounds { *; }
--keep class ai.grokvoice.app.AlarmSoundActivity { *; }
--keep class ai.grokvoice.app.AlarmSoundService { *; }
--keepclassmembers class ai.grokvoice.app.AlarmSoundActivity$YtBridge {
+-keep class rocks.gabo.groki.VoicePlugin { *; }
+-keep class rocks.gabo.groki.KeyDataArgs { *; }
+-keep class rocks.gabo.groki.ServiceArgs { *; }
+-keep class rocks.gabo.groki.AlarmArgs { *; }
+-keep class rocks.gabo.groki.TimerArgs { *; }
+-keep class rocks.gabo.groki.ScheduleArgs { *; }
+-keep class rocks.gabo.groki.CancelArgs { *; }
+-keep class rocks.gabo.groki.RangeArgs { *; }
+-keep class rocks.gabo.groki.EventArgs { *; }
+-keep class rocks.gabo.groki.EventUpdateArgs { *; }
+-keep class rocks.gabo.groki.EventIdArgs { *; }
+-keep class rocks.gabo.groki.PhoneActions { *; }
+-keep class rocks.gabo.groki.ReminderReceiver { *; }
+-keep class rocks.gabo.groki.SpokenNoticeService { *; }
+-keep class rocks.gabo.groki.SpokenAlerts { *; }
+-keep class rocks.gabo.groki.AlarmSounds { *; }
+-keep class rocks.gabo.groki.AlarmSoundActivity { *; }
+-keep class rocks.gabo.groki.AlarmSoundService { *; }
+-keepclassmembers class rocks.gabo.groki.AlarmSoundActivity$YtBridge {
     @android.webkit.JavascriptInterface <methods>;
 }
--keep class ai.grokvoice.app.BootReceiver { *; }
--keep class ai.grokvoice.app.RustBridge {
+-keep class rocks.gabo.groki.BootReceiver { *; }
+-keep class rocks.gabo.groki.RustBridge {
     native <methods>;
     *;
 }

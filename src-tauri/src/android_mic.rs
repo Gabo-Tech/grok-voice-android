@@ -17,7 +17,7 @@ use crate::{
 };
 
 #[unsafe(no_mangle)]
-pub extern "system" fn Java_ai_grokvoice_app_RustBridge_feedMic<'local>(
+pub extern "system" fn Java_rocks_gabo_groki_RustBridge_feedMic<'local>(
     env: JNIEnv<'local>,
     _class: JClass<'local>,
     data: JShortArray<'local>,
@@ -40,7 +40,7 @@ pub extern "system" fn Java_ai_grokvoice_app_RustBridge_feedMic<'local>(
 }
 
 #[unsafe(no_mangle)]
-pub extern "system" fn Java_ai_grokvoice_app_RustBridge_pollPresentTalk(
+pub extern "system" fn Java_rocks_gabo_groki_RustBridge_pollPresentTalk(
     _env: JNIEnv<'_>,
     _class: JClass<'_>,
 ) -> u8 {
@@ -48,14 +48,14 @@ pub extern "system" fn Java_ai_grokvoice_app_RustBridge_pollPresentTalk(
 }
 
 #[unsafe(no_mangle)]
-pub extern "system" fn Java_ai_grokvoice_app_RustBridge_pollMicStalled(
+pub extern "system" fn Java_rocks_gabo_groki_RustBridge_pollMicStalled(
     _env: JNIEnv<'_>,
     _class: JClass<'_>,
 ) -> u8 {
     u8::from(service_mic_stalled())
 }
 
-pub extern "system" fn Java_ai_grokvoice_app_RustBridge_pollReopenMic(
+pub extern "system" fn Java_rocks_gabo_groki_RustBridge_pollReopenMic(
     _env: JNIEnv<'_>,
     _class: JClass<'_>,
 ) -> u8 {
@@ -63,7 +63,7 @@ pub extern "system" fn Java_ai_grokvoice_app_RustBridge_pollReopenMic(
 }
 
 #[unsafe(no_mangle)]
-pub extern "system" fn Java_ai_grokvoice_app_RustBridge_note<'local>(
+pub extern "system" fn Java_rocks_gabo_groki_RustBridge_note<'local>(
     mut env: JNIEnv<'local>,
     _class: JClass<'local>,
     msg: JString<'local>,
@@ -84,7 +84,7 @@ pub extern "system" fn Java_ai_grokvoice_app_RustBridge_note<'local>(
 }
 
 #[unsafe(no_mangle)]
-pub extern "system" fn Java_ai_grokvoice_app_RustBridge_serviceFailed(
+pub extern "system" fn Java_rocks_gabo_groki_RustBridge_serviceFailed(
     _env: JNIEnv<'_>,
     _class: JClass<'_>,
 ) {

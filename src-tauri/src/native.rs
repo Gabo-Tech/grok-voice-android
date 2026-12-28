@@ -955,7 +955,7 @@ pub fn init() -> TauriPlugin<Wry> {
         .setup(|app, _api| {
             #[cfg(target_os = "android")]
             let bridge = NativeBridge {
-                handle: _api.register_android_plugin("ai.grokvoice.app", "VoicePlugin")?,
+                handle: _api.register_android_plugin("rocks.gabo.groki", "VoicePlugin")?,
             };
             #[cfg(not(target_os = "android"))]
             let bridge = NativeBridge {};

@@ -71,7 +71,7 @@ assert.match(keyboard, /export function isTextEntry/);
 assert.match(keyboard, /else if \(keyboardOpen\) \{\s*blurTextEntry\(keyboardField\);/);
 assert.match(keyboard, /document\.visibilityState !== "hidden"\) return;\s*blurTextEntry\(document\.activeElement\);/);
 const activity = readFileSync(
-  new URL("../../src-tauri/gen/android/app/src/main/java/ai/grokvoice/app/MainActivity.kt", import.meta.url),
+  new URL("../../src-tauri/gen/android/app/src/main/java/rocks/gabo/groki/MainActivity.kt", import.meta.url),
   "utf8",
 );
 assert.doesNotMatch(activity, /override fun onWindowFocusChanged/);
