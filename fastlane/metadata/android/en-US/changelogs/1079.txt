@@ -1,0 +1,1 @@
+0.1.79 renames the app to Groki. Existing installs keep their data, package ID, and update path. Talk changes Finance chart color, layout, visible panels, and dashboard where you are without changing the screen. Finance asks about overdue bills and can add a reminder. Confirm unpaid dates so they stay out of later prompts. Deleting a holding account removes its history.

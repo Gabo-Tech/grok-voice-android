@@ -1,6 +1,6 @@
 [package]
 name = "groki"
-version = "0.1.78"
+version = "0.1.79"
 description = "BYOK Groki voice assistant"
 authors = ["you"]
 edition = "2024"

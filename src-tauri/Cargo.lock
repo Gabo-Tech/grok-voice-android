@@ -2133,7 +2133,7 @@ dependencies = [
 
 [[package]]
 name = "groki"
-version = "0.1.78"
+version = "0.1.79"
 dependencies = [
  "aes-gcm",
  "android_logger",
