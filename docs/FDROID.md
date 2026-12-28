@@ -45,14 +45,14 @@ With that line deleted, the APK is written to:
 src-tauri/gen/android/app/build/outputs/apk/universal/release/app-universal-release-unsigned.apk
 ```
 
-`versionName` is the `version` in `src-tauri/tauri.conf.json`. `versionCode` is `major * 1000000 + minor * 1000 + patch`, and the same integer is `bundle.android.versionCode`. Version 0.1.79 is versionCode 1079. Those two literals are also in `src-tauri/gen/android/app/build.gradle.kts`, which is the file F-Droid Tags mode reads:
+`versionName` is the `version` in `src-tauri/tauri.conf.json`. `versionCode` is `major * 1000000 + minor * 1000 + patch`, and the same integer is `bundle.android.versionCode`. Version 0.1.80 is versionCode 1080. Those two literals are also in `src-tauri/gen/android/app/build.gradle.kts`, which is the file F-Droid Tags mode reads:
 
 ```kotlin
-versionCode = 1079
-versionName = "0.1.79"
+versionCode = 1080
+versionName = "0.1.80"
 ```
 
-The Fastlane changelog for that code is `fastlane/metadata/android/en-US/changelogs/1079.txt`.
+The Fastlane changelog for that code is `fastlane/metadata/android/en-US/changelogs/1080.txt`.
 
 ## What the flavor changes
 

@@ -12,12 +12,12 @@ Checked on 28 December 2026.
 
 | Asset | Path | Notes |
 | --- | --- | --- |
-| Signed APK | `Groki-X.Y.Z.apk` on the latest GitHub release | arm64-v8a, Android 8 (API 26) and newer. Signed with the sideload key, certificate SHA-256 `fd400ffe61c9b18654bc40f567275e5a6e13bab8d311355f389f6e46458aafe9`. The in-app update check matches this file name (and the older `GrokVoice-X.Y.Z.apk`), so do not rename the APK asset without updating `src-tauri/src/updates.rs`. The first release after the ID change (for example 0.1.80) has application ID `rocks.gabo.groki`; v0.1.79 and older use `ai.grokvoice.app`. |
+| Signed APK | `Groki-X.Y.Z.apk` on the latest GitHub release | arm64-v8a, Android 8 (API 26) and newer. Signed with the sideload key, certificate SHA-256 `fd400ffe61c9b18654bc40f567275e5a6e13bab8d311355f389f6e46458aafe9`. The in-app update check matches this file name (and the older `GrokVoice-X.Y.Z.apk`), so do not rename the APK asset without updating `src-tauri/src/updates.rs`. The first release after the ID change (0.1.80) has application ID `rocks.gabo.groki`; v0.1.79 and older use `ai.grokvoice.app`. |
 | App icon | `fastlane/metadata/android/en-US/images/icon.png` | 1024 × 1024 PNG. Use the same file at 512 × 512 if a store asks for that size. |
 | Feature graphic | `fastlane/metadata/android/en-US/images/featureGraphic.png` | 1024 × 500 PNG. Made for the name Groki. |
 | Phone screenshots | `fastlane/metadata/android/en-US/images/phoneScreenshots/1.png` to `4.png` | 390 × 844. **Regenerate screenshot 2 from the renamed build.** It still reads "or ask Grok to remember something" in the Notes empty state. |
 | Title, short description, full description | `fastlane/metadata/android/en-US/title.txt`, `short_description.txt`, `full_description.txt` | Short description is limited to 80 characters. The rename set the title to `Groki` and updated the full description, but both the short description (`Hey Grok voice assistant for Android, offline or with your own key`, checked by the release workflow) and the wake word "Hey Grok" still name Grok. |
-| What's new | `fastlane/metadata/android/en-US/changelogs/<versionCode>.txt` | 1079 is 0.1.79. Keep it under 500 characters. |
+| What's new | `fastlane/metadata/android/en-US/changelogs/<versionCode>.txt` | 1079 is 0.1.79 and 1080 is 0.1.80. Keep it under 500 characters. |
 | Privacy policy | https://groki.gabo.rocks/privacy.html | Source: `docs/privacy.html`. Live after this pull request merges and the docs site deploys. Check that the URL returns HTTP 200 before you submit it to a store. |
 | Source code | https://github.com/Gabo-Tech/grok-voice-android | MIT license. |
 | Website | https://groki.gabo.rocks/ | |
