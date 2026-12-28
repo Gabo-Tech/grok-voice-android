@@ -28,10 +28,7 @@ class MicCapture(
     running = true
     worker = Thread({
       Process.setThreadPriority(Process.THREAD_PRIORITY_URGENT_AUDIO)
-      try {
-        System.loadLibrary("grok_voice_lib")
-      } catch (_: UnsatisfiedLinkError) {
-      }
+      RustBridge.loadCore()
       var reopen = false
       try {
         reopen = captureLoop()

@@ -1,6 +1,6 @@
 <resources>
-    <string name="app_name">"Grok Voice"</string>
-    <string name="main_activity_title">"Grok Voice"</string>
+    <string name="app_name">"Groki"</string>
+    <string name="main_activity_title">"Groki"</string>
     <string name="widget_listen_desc">Turn background listening on or off, or start a turn now</string>
     <string name="widget_reminders_desc">Upcoming reminders</string>
     <string name="widget_schedule_desc">Events, alarms, and countdowns</string>
@@ -11,17 +11,17 @@
     <string name="listener_text">Say “Hey Grok”, or tap to open</string>
     <string name="listener_stop">Stop</string>
     <string name="listener_channel_name">Wake word listener</string>
-    <string name="listener_channel_desc">Shown while Grok Voice listens for “Hey Grok”</string>
+    <string name="listener_channel_desc">Shown while Groki listens for “Hey Grok”</string>
     <string name="listener_alert_channel_name">Hey Grok</string>
     <string name="listener_alert_title">Hey Grok</string>
     <string name="listener_alert_text">Listening</string>
     <string name="update_channel_name">Updates</string>
-    <string name="update_channel_desc">When a newer version of Grok Voice is published</string>
-    <string name="update_title">Grok Voice update</string>
+    <string name="update_channel_desc">When a newer version of Groki is published</string>
+    <string name="update_title">Groki update</string>
     <string name="update_text">Version %1$s is ready to download.</string>
     <string name="update_action">Download</string>
 
-    <string name="widget_brand">Grok</string>
+    <string name="widget_brand">Groki</string>
     <string name="widget_listen_on">Background listening is on</string>
     <string name="widget_listen_off">Background listening is off</string>
     <string name="widget_listen_start">Listen in background</string>
@@ -75,9 +75,9 @@
     <string name="channel_listen_health">Listen</string>
     <string name="channel_listen_health_desc">When background listening needs the app open</string>
     <string name="listen_needs_app_title">Listening in background</string>
-    <string name="listen_needs_app_text">Open Grok Voice so Hey Grok can keep listening.</string>
+    <string name="listen_needs_app_text">Open Groki so Hey Grok can keep listening.</string>
     <string name="music_channel_name">Music</string>
-    <string name="music_channel_desc">Shown while Grok Voice plays music stored on this phone</string>
+    <string name="music_channel_desc">Shown while Groki plays music stored on this phone</string>
     <string name="music_playing">Playing</string>
     <string name="music_pause">Pause</string>
     <string name="music_stop">Stop</string>

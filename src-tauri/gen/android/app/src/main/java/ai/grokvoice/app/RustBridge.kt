@@ -4,6 +4,8 @@ import android.util.Log
 
 /** JNI entry points implemented in `src-tauri/src/lib.rs`. */
 object RustBridge {
+  private const val LIBRARY = "groki_lib"
+
   @JvmStatic
   external fun stopListening()
 
@@ -35,32 +37,32 @@ object RustBridge {
     try {
       stopListening()
     } catch (e: UnsatisfiedLinkError) {
-      Log.w("GrokVoice", "Rust core not loaded; nothing to stop", e)
+      Log.w("Groki", "Rust core not loaded; nothing to stop", e)
     }
   }
 
   fun engineAliveSafe(): Boolean {
     return try {
-      System.loadLibrary("grok_voice_lib")
+      System.loadLibrary(LIBRARY)
       engineAlive()
     } catch (e: UnsatisfiedLinkError) {
-      Log.w("GrokVoice", "Rust core not loaded", e)
+      Log.w("Groki", "Rust core not loaded", e)
       false
     }
   }
 
   fun ensureUiSafe() {
     try {
-      System.loadLibrary("grok_voice_lib")
+      System.loadLibrary(LIBRARY)
       ensureUi()
     } catch (e: UnsatisfiedLinkError) {
-      Log.w("GrokVoice", "Rust core not loaded; window stays with the activity", e)
+      Log.w("Groki", "Rust core not loaded; window stays with the activity", e)
     }
   }
 
   fun noteSafe(msg: String): Boolean {
     return try {
-      System.loadLibrary("grok_voice_lib")
+      System.loadLibrary(LIBRARY)
       note(msg)
     } catch (e: UnsatisfiedLinkError) {
       false
@@ -69,7 +71,7 @@ object RustBridge {
 
   fun pollMicStalledSafe(): Boolean {
     return try {
-      System.loadLibrary("grok_voice_lib")
+      System.loadLibrary(LIBRARY)
       pollMicStalled()
     } catch (e: UnsatisfiedLinkError) {
       false
@@ -78,10 +80,10 @@ object RustBridge {
 
   fun serviceFailedSafe() {
     try {
-      System.loadLibrary("grok_voice_lib")
+      System.loadLibrary(LIBRARY)
       serviceFailed()
     } catch (e: UnsatisfiedLinkError) {
-      Log.w("GrokVoice", "Rust core not loaded; listener will retry after the window opens", e)
+      Log.w("Groki", "Rust core not loaded; listener will retry after the window opens", e)
     }
   }
 
@@ -116,10 +118,10 @@ object RustBridge {
 
   fun loadCore(): Boolean {
     return try {
-      System.loadLibrary("grok_voice_lib")
+      System.loadLibrary(LIBRARY)
       true
     } catch (e: UnsatisfiedLinkError) {
-      Log.w("GrokVoice", "Rust core not loaded", e)
+      Log.w("Groki", "Rust core not loaded", e)
       false
     }
   }

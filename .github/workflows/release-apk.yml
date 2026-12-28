@@ -247,7 +247,7 @@ jobs:
             exit 1
           fi
 
-          out="${RUNNER_TEMP}/GrokVoice-${VERSION}.apk"
+          out="${RUNNER_TEMP}/Groki-${VERSION}.apk"
           bt="$ANDROID_HOME/build-tools/37.0.0"
           ks="$(mktemp -p "$RUNNER_TEMP" ks.XXXXXX)"
           cleanup() { rm -f "$ks"; }
@@ -355,9 +355,9 @@ jobs:
 
           size="$(stat -c%s "$out")"
           hash="$(sha256sum "$out" | awk '{print $1}')"
-          echo "RESULT file=GrokVoice-${VERSION}.apk cert_sha256=${fps[0]} version_name=${version_name} version_code=${version_code} min_sdk=${min_sdk} abi=${abi} size_bytes=${size} sha256=${hash}"
+          echo "RESULT file=Groki-${VERSION}.apk cert_sha256=${fps[0]} version_name=${version_name} version_code=${version_code} min_sdk=${min_sdk} abi=${abi} size_bytes=${size} sha256=${hash}"
           {
-            echo "## GrokVoice-${VERSION}.apk"
+            echo "## Groki-${VERSION}.apk"
             echo "- cert_sha256: \`${fps[0]}\`"
             echo "- version_name: \`${version_name}\`"
             echo "- version_code: \`${version_code}\`"
@@ -371,7 +371,7 @@ jobs:
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         with:
           name: signed-apk
-          path: ${{ runner.temp }}/GrokVoice-${{ needs.build.outputs.version }}.apk
+          path: ${{ runner.temp }}/Groki-${{ needs.build.outputs.version }}.apk
           if-no-files-found: error
           retention-days: 1
 
@@ -404,13 +404,13 @@ jobs:
             echo "not uploading a release for ${EVENT_NAME}"
             exit 0
           fi
-          asset="GrokVoice-${VERSION}.apk"
+          asset="Groki-${VERSION}.apk"
           apk="${RUNNER_TEMP}/${asset}"
           test -f "$apk"
           notes="Signed arm64 sideload APK for ${VERSION}."
           # This job does not check out the repo. GH_REPO tells gh which release to update.
           if ! gh release view "$TAG" --repo "$GH_REPO" >/dev/null 2>&1; then
-            gh release create "$TAG" "$apk" --repo "$GH_REPO" --title "Grok Voice ${VERSION}" --notes "$notes"
+            gh release create "$TAG" "$apk" --repo "$GH_REPO" --title "Groki ${VERSION}" --notes "$notes"
             exit 0
           fi
           names="$(gh release view "$TAG" --repo "$GH_REPO" --json assets --jq '.assets[].name')"

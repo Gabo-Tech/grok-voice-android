@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="app_name">Grok Voice</string>
-    <string name="main_activity_title">Grok Voice</string>
+    <string name="app_name">Groki</string>
+    <string name="main_activity_title">Groki</string>
     <string name="widget_listen_desc">Activa o para l\'escolta en segon pla, o parla ara</string>
     <string name="widget_reminders_desc">Propers recordatoris</string>
     <string name="widget_schedule_desc">Esdeveniments, alarmes i comptes enrere</string>
@@ -12,17 +12,17 @@
     <string name="listener_text">Digues «Hey Grok», o toca per obrir</string>
     <string name="listener_stop">Para</string>
     <string name="listener_channel_name">Escolta de Hey Grok</string>
-    <string name="listener_channel_desc">Visible mentre Grok Voice escolta «Hey Grok»</string>
+    <string name="listener_channel_desc">Visible mentre Groki escolta «Hey Grok»</string>
     <string name="listener_alert_channel_name">Hey Grok</string>
     <string name="listener_alert_title">Hey Grok</string>
     <string name="listener_alert_text">Escoltant</string>
     <string name="update_channel_name">Actualitzacions</string>
     <string name="update_channel_desc">Quan hi ha una versió nova de l\'aplicació</string>
-    <string name="update_title">Actualització de Grok Voice</string>
+    <string name="update_title">Actualització de Groki</string>
     <string name="update_text">La versió %1$s de l\'aplicació està llesta per descarregar.</string>
     <string name="update_action">Descarrega</string>
 
-    <string name="widget_brand">Grok</string>
+    <string name="widget_brand">Groki</string>
     <string name="widget_listen_on">L\'escolta en segon pla està encesa</string>
     <string name="widget_listen_off">L\'escolta en segon pla està apagada</string>
     <string name="widget_listen_start">Escoltar en segon pla</string>
@@ -76,9 +76,9 @@
     <string name="channel_listen_health">Escoltar</string>
     <string name="channel_listen_health_desc">Quan l\'escolta en segon pla necessita l\'app oberta</string>
     <string name="listen_needs_app_title">Escoltar en segon pla</string>
-    <string name="listen_needs_app_text">Obri Grok Voice perquè Hey Grok continue escoltant.</string>
+    <string name="listen_needs_app_text">Obri Groki perquè Hey Grok continue escoltant.</string>
     <string name="music_channel_name">Música</string>
-    <string name="music_channel_desc">Visible mentre Grok Voice reprodueix música d\'este telèfon</string>
+    <string name="music_channel_desc">Visible mentre Groki reprodueix música d\'este telèfon</string>
     <string name="music_playing">Reproduint</string>
     <string name="music_pause">Pausa</string>
     <string name="music_stop">Para</string>

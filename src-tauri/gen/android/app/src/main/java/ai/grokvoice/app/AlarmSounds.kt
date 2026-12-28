@@ -36,7 +36,7 @@ import java.util.concurrent.atomic.AtomicBoolean
  */
 object AlarmSounds {
   const val ACTION_STOP = "ai.grokvoice.app.STOP_ALARM_SOUND"
-  private const val TAG = "GrokVoice"
+  private const val TAG = "Groki"
   private const val PLAY_LIMIT_MS = 120_000L
   private const val PREVIEW_MS = 8_000L
   private const val YOUTUBE_WAIT_MS = 12_000L
@@ -557,7 +557,7 @@ object AlarmSounds {
     releaseWake()
     val pm = context.getSystemService(PowerManager::class.java) ?: return
     try {
-      val lock = pm.newWakeLock(PowerManager.PARTIAL_WAKE_LOCK, "GrokVoice:alarm-sound")
+      val lock = pm.newWakeLock(PowerManager.PARTIAL_WAKE_LOCK, "Groki:alarm-sound")
       lock.setReferenceCounted(false)
       lock.acquire(PLAY_LIMIT_MS + 5_000L)
       wake = lock

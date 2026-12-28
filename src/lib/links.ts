@@ -17,7 +17,7 @@ export function safeUpdateUrl(value: string): boolean {
       if (parts.length === 5 && parts[3] === "tag" && UPDATE_VERSION.test(parts[4])) return true;
       if (parts.length === 6 && parts[3] === "download" && UPDATE_VERSION.test(parts[4])) {
         const bare = parts[4].replace(/^v/, "");
-        return parts[5] === `GrokVoice-${bare}.apk`;
+        return parts[5] === `Groki-${bare}.apk` || parts[5] === `GrokVoice-${bare}.apk`;
       }
       return false;
     }

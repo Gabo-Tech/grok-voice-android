@@ -18,7 +18,7 @@ function previewTalk(): { rows: TranscriptRow[]; error: string | null } {
   const params = new URLSearchParams(window.location.search);
   const error =
     params.get("voiceError") === "mic"
-      ? "Microphone permission is required for voice. Enable it in Android Settings → Apps → Grok Voice."
+      ? "Microphone permission is required for voice. Enable it in Android Settings → Apps → Groki."
       : null;
   const rows =
     params.get("clear") === "1"

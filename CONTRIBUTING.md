@@ -1,6 +1,6 @@
 # Contributing
 
-Grok Voice is a Tauri and React app for Android. The site at [grokvoice.gabo.rocks](https://grokvoice.gabo.rocks/) has the [user guide](docs/guide/index.html) and the [developer notes](docs/develop.html). Those notes are the map. This file is the path for a change.
+Groki is a Tauri and React app for Android. The site at [grokvoice.gabo.rocks](https://grokvoice.gabo.rocks/) has the [user guide](docs/guide/index.html) and the [developer notes](docs/develop.html). Those notes are the map. This file is the path for a change.
 
 ## Before you edit a screen
 
@@ -53,6 +53,6 @@ pnpm tauri android build --target aarch64 --apk
 
 `versionCode` is `major * 1000000 + minor * 1000 + patch`. 0.1.65 is 1065.
 
-A version bump touches `package.json`, `src-tauri/tauri.conf.json` (`version` and `bundle.android.versionCode`), the `versionCode` and `versionName` literals in `src-tauri/gen/android/app/build.gradle.kts`, `src-tauri/Cargo.toml`, `src-tauri/Cargo.lock`, the `GrokVoice/` user-agent in `src-tauri/src/local/phonon.rs`, `fastlane/metadata/android/en-US/changelogs/<versionCode>.txt`, and the user-facing copy in `README.md` and `docs/index.html`. Tag `vX.Y.Z` on main. The tag workflow uploads `GrokVoice-X.Y.Z.apk`. See [RELEASING.md](RELEASING.md).
+A version bump touches `package.json`, `src-tauri/tauri.conf.json` (`version` and `bundle.android.versionCode`), the `versionCode` and `versionName` literals in `src-tauri/gen/android/app/build.gradle.kts`, `src-tauri/Cargo.toml`, `src-tauri/Cargo.lock`, the `Groki/` user-agent in `src-tauri/src/local/phonon.rs`, `fastlane/metadata/android/en-US/changelogs/<versionCode>.txt`, and the user-facing copy in `README.md` and `docs/index.html`. Tag `vX.Y.Z` on main. The tag workflow uploads `Groki-X.Y.Z.apk`. See [RELEASING.md](RELEASING.md).
 
 Do not commit keystores, API keys, or Hugging Face tokens.

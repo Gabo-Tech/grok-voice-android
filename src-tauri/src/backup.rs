@@ -364,7 +364,7 @@ fn custom_model_name(meta: &str) -> Option<String> {
 
 pub fn seal(payload: &Payload, passphrase: Option<&str>) -> Result<Vec<u8>, String> {
     if payload.kind != "grok-voice-backup" || !matches!(payload.version, 1 | 2) {
-        return Err("This backup is not a Grok Voice file.".into());
+        return Err("This backup is not a Groki file.".into());
     }
     match passphrase.map(str::trim).filter(|pass| !pass.is_empty()) {
         Some(pass) => seal_encrypted(payload, pass),
@@ -416,7 +416,7 @@ pub fn open(bytes: &[u8], passphrase: Option<&str>) -> Result<Opened, String> {
     };
     check_passphrase(pass)?;
     if bytes.len() < 4 + 4 + 16 + 12 + 16 || &bytes[..4] != MAGIC {
-        return Err("That file is not a Grok Voice backup.".into());
+        return Err("That file is not a Groki backup.".into());
     }
     let iterations = u32::from_le_bytes(bytes[4..8].try_into().unwrap());
     if iterations < 100_000 || iterations > 1_000_000 {
@@ -836,7 +836,7 @@ pub fn voice_export(app: &AppHandle, confirmed: bool) -> Result<serde_json::Valu
     let path = write_backup_file(app, &bytes)?;
     let shared = path.to_str().is_some_and(|path| {
         app.state::<crate::native::NativeBridge>()
-            .share_file(path, "application/octet-stream", "Grok Voice backup")
+            .share_file(path, "application/octet-stream", "Groki backup")
             .is_ok()
     });
     let locale = app.state::<crate::settings::SettingsStore>().get().locale;
@@ -902,6 +902,15 @@ pub fn voice_restore(app: &AppHandle, confirmed: bool) -> Result<serde_json::Val
     Ok(json!({ "ok": report.errors.is_empty(), "changed": true, "detail": detail }))
 }
 
+const BACKUP_PREFIX: &str = "groki-backup-";
+/// Legacy export prefix. Keep accepting it so old backups stay usable.
+const LEGACY_BACKUP_PREFIX: &str = "grok-voice-backup-";
+
+fn is_backup_file(name: &str) -> bool {
+    (name.starts_with(BACKUP_PREFIX) || name.starts_with(LEGACY_BACKUP_PREFIX))
+        && name.ends_with(".gvb")
+}
+
 pub fn write_backup_file(app: &AppHandle, bytes: &[u8]) -> Result<PathBuf, String> {
     let dir = app
         .path()
@@ -913,13 +922,13 @@ pub fn write_backup_file(app: &AppHandle, bytes: &[u8]) -> Result<PathBuf, Strin
         for entry in entries.flatten() {
             let name = entry.file_name();
             let name = name.to_string_lossy();
-            if name.starts_with("grok-voice-backup-") && name.ends_with(".gvb") {
+            if is_backup_file(&name) {
                 let _ = fs::remove_file(entry.path());
             }
         }
     }
     let path = dir.join(format!(
-        "grok-voice-backup-{}.gvb",
+        "{BACKUP_PREFIX}{}.gvb",
         chrono::Local::now().format("%Y-%m-%d")
     ));
     crate::files::write_private(&path, bytes).map_err(|err| err.to_string())?;
@@ -932,7 +941,7 @@ fn latest_backup(app: &AppHandle) -> Option<PathBuf> {
     for entry in fs::read_dir(dir).ok()?.flatten() {
         let name = entry.file_name();
         let name = name.to_string_lossy();
-        if !(name.starts_with("grok-voice-backup-") && name.ends_with(".gvb")) {
+        if !is_backup_file(&name) {
             continue;
         }
         let modified = entry.metadata().and_then(|meta| meta.modified()).ok();

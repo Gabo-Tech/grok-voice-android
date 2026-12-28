@@ -119,7 +119,7 @@ export async function shareText(title: string, text: string): Promise<"shared" |
   if (!body) return "failed";
   if (typeof navigator.share === "function") {
     try {
-      await navigator.share({ title: title.trim() || "Grok Voice", text: body });
+      await navigator.share({ title: title.trim() || "Groki", text: body });
       return "shared";
     } catch (error) {
       if (error instanceof DOMException && error.name === "AbortError") return "cancelled";

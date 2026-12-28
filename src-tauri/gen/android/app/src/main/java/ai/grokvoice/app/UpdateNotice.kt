@@ -89,7 +89,7 @@ object UpdateNotice {
       if (parts.size == 5 && parts[3] == "tag" && versionToken.matches(parts[4])) return true
       if (parts.size == 6 && parts[3] == "download" && versionToken.matches(parts[4])) {
         val bare = parts[4].removePrefix("v")
-        return parts[5] == "GrokVoice-$bare.apk"
+        return parts[5] == "Groki-$bare.apk" || parts[5] == "GrokVoice-$bare.apk"
       }
       return false
     }

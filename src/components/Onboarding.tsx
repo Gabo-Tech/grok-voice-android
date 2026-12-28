@@ -592,7 +592,7 @@ export function Onboarding({
     <div className="flex h-full w-full min-h-0 flex-col overflow-hidden px-5 py-5" data-setup={screen}>
       <header className="mb-5 w-full min-w-0 shrink-0">
         <AppMark className="mb-4 w-16 landscape:mb-3 landscape:w-14" alt="" />
-        <h1 className="masthead text-3xl break-words landscape:text-2xl">Grok Voice</h1>
+        <h1 className="masthead text-3xl break-words landscape:text-2xl">Groki</h1>
         <div className="mt-4 flex items-center gap-2">
           {PROGRESS.map((item, itemIndex) => (
             <span key={item} className={cn("size-2 rounded-full", itemIndex === index ? "bg-foreground" : "bg-[var(--line)]")} />

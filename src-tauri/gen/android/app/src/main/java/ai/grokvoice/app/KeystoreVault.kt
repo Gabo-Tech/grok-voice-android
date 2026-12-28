@@ -16,6 +16,7 @@ import javax.crypto.spec.GCMParameterSpec
  * Android Keystore (StrongBox when the device has one, otherwise the TEE).
  */
 object KeystoreVault {
+  // Alias stored with existing wrapped vault keys. Keep it so current vaults still open.
   private const val ALIAS = "grok_voice_vault_key"
   private const val PROVIDER = "AndroidKeyStore"
   private const val TRANSFORMATION = "AES/GCM/NoPadding"

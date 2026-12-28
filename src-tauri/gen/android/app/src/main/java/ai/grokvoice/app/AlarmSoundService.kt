@@ -36,7 +36,7 @@ class AlarmSoundService : Service() {
   }
 
   companion object {
-    private const val TAG = "GrokVoice"
+    private const val TAG = "Groki"
     private const val FALLBACK_ID = 71041
   }
 }

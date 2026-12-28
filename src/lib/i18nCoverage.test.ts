@@ -118,7 +118,7 @@ const sameSpelling = new Set([
   "SmolLM2",
   "NeMo",
   "Grok",
-  "Grok Voice",
+  "Groki",
   "Hey Grok",
   "WhatsApp",
   "Signal",
@@ -237,7 +237,7 @@ const xmlLocales = {
   "ca-ES-valencia": xmlStrings("src-tauri/gen/android/app/src/main/res/values-b+ca+ES+valencia/strings.xml"),
 };
 const xmlKeys = [...xmlLocales.en.keys()].sort();
-const xmlSame = new Set(["Grok Voice", "Grok", "Hey Grok", "WhatsApp", "Signal", "YouTube", "Pause", "Budget"]);
+const xmlSame = new Set(["Groki", "Grok", "Hey Grok", "WhatsApp", "Signal", "YouTube", "Pause", "Budget"]);
 for (const [locale, map] of Object.entries(xmlLocales)) {
   assert.deepEqual([...map.keys()].sort(), xmlKeys, `${locale} Android strings differ`);
   for (const [key, value] of map) {

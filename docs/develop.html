@@ -3,8 +3,8 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <title>Grok Voice developer notes</title>
-    <meta name="description" content="Architecture, codebase map, Android build, signing, CI, versioning, local packs, and translations for Grok Voice." />
+    <title>Groki developer notes</title>
+    <meta name="description" content="Architecture, codebase map, Android build, signing, CI, versioning, local packs, and translations for Groki." />
     <link rel="canonical" href="https://grokvoice.gabo.rocks/develop.html" />
     <link rel="stylesheet" href="./styles.css?v=0.1.76-2" />
       <link rel="icon" href="./favicon.png" type="image/png" />
@@ -14,7 +14,7 @@
     <a class="skip" href="#content">Skip to content</a>
     <header class="site-header">
       <nav class="nav">
-        <a class="brand" href="./index.html"><img class="brand-mark" src="./icon.png" alt="" width="28" height="28" />Grok Voice</a>
+        <a class="brand" href="./index.html"><img class="brand-mark" src="./icon.png" alt="" width="28" height="28" />Groki</a>
         <button type="button" class="nav-toggle" aria-expanded="false" aria-controls="site-nav">Menu</button>
         <ul id="site-nav">
           <li><a href="guide/index.html">Guide</a></li>
@@ -28,7 +28,7 @@
     <main id="content">
       <section class="hero">
         <div class="wrap narrow">
-          <img class="mark" src="./icon.png" width="1024" height="1024" alt="Grok Voice app icon" />
+          <img class="mark" src="./icon.png" width="1024" height="1024" alt="Groki app icon" />
           <p class="chapter">Develop</p>
           <h1>How the app is put together.</h1>
           <p>These notes match the tree on main at 0.1.65. The short contributor path is <a href="https://github.com/Gabo-Tech/grok-voice-android/blob/main/CONTRIBUTING.md">CONTRIBUTING.md</a>. Release signing steps also live in <a href="https://github.com/Gabo-Tech/grok-voice-android/blob/main/RELEASING.md">RELEASING.md</a>. Screen rules are <a href="https://github.com/Gabo-Tech/grok-voice-android/blob/main/DESIGN-LANGUAGE.md">DESIGN-LANGUAGE.md</a>.</p>
@@ -102,7 +102,7 @@ pnpm tauri android build --target aarch64 --apk</code></pre>
           <p>The workflow file is <code>.github/workflows/release-apk.yml</code>. The workflow name is Release APK. The job name is <strong>Build and sign</strong>. It runs on <code>ubuntu-24.04</code> with a 180 minute limit.</p>
           <ul>
             <li>A pull request into <code>main</code> builds, signs, and verifies. It does not upload a release. The tag it checks is <code>v</code> plus the version in <code>src-tauri/tauri.conf.json</code>.</li>
-            <li>A push of a <code>v*</code> tag builds the same APK and uploads <code>GrokVoice-X.Y.Z.apk</code> to that GitHub release, creating the release when it is missing. A tag push does not replace an asset that is already there.</li>
+            <li>A push of a <code>v*</code> tag builds the same APK and uploads <code>Groki-X.Y.Z.apk</code> to that GitHub release, creating the release when it is missing. A tag push does not replace an asset that is already there.</li>
             <li>Manual dispatch takes a tag and a dry-run flag. Dry run skips the upload. Manual dispatch can replace the asset with <code>--clobber</code>.</li>
           </ul>
           <p>Before the native build, the job runs:</p>
@@ -117,7 +117,7 @@ pnpm tauri android build --target aarch64 --apk</code></pre>
             <li><code>src-tauri/tauri.conf.json</code></li>
             <li><code>src-tauri/Cargo.toml</code> and <code>src-tauri/Cargo.lock</code></li>
             <li><code>src-tauri/gen/android/app/build.gradle.kts</code> (<code>versionCode</code> and <code>versionName</code> literals)</li>
-            <li><code>src-tauri/src/local/phonon.rs</code> (the Hugging Face user-agent <code>GrokVoice/0.1.78</code>)</li>
+            <li><code>src-tauri/src/local/phonon.rs</code> (the Hugging Face user-agent <code>Groki/0.1.78</code>)</li>
             <li><code>README.md</code> and <code>docs/index.html</code>, where the user-facing copy names the version</li>
           </ul>
           <p>Merge the bump to <code>main</code>, tag that commit <code>vX.Y.Z</code>, and push the tag. See <a href="https://github.com/Gabo-Tech/grok-voice-android/blob/main/RELEASING.md">RELEASING.md</a>.</p>
@@ -166,8 +166,8 @@ pnpm tauri android build --target aarch64 --apk</code></pre>
       </section>
     </main>
     <footer>
-      <div class="wrap narrow"><p><a href="./index.html">Grok Voice</a> · <a href="guide/index.html">Guide</a></p></div>
+      <div class="wrap narrow"><p><a href="./index.html">Groki</a> · <a href="guide/index.html">Guide</a></p></div>
     </footer>
-    <script src="./main.js?v=0.1.76-2"></script>
+    <script src="./main.js?v=0.1.76-3"></script>
   </body>
 </html>

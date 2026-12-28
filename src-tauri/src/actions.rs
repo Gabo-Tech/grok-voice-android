@@ -2592,7 +2592,7 @@ fn ensure_calendar_permission(app: &AppHandle) -> Result<(), String> {
     if status.calendar == "granted" {
         Ok(())
     } else {
-        Err("Calendar access was denied. Allow it in Android settings for Grok Voice.".into())
+        Err("Calendar access was denied. Allow it in Android settings for Groki.".into())
     }
 }
 

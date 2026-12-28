@@ -1,4 +1,4 @@
-# Grok Voice design language (v2)
+# Groki design language (v2)
 
 Read this before changing any screen, sheet, widget, or theme. It is the contract for agents. Themes change tokens. They do not invent new colors, radii, or shadows in a component.
 

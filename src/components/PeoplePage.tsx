@@ -668,7 +668,7 @@ export function PeoplePage({ onBack: _onBack }: { onBack?: () => void; active?: 
                 </>
               ) : (
                 <>
-                  <p className="mt-2 text-sm text-muted-foreground">{t("No phone contact. This person lives only in Grok Voice.")}</p>
+                  <p className="mt-2 text-sm text-muted-foreground">{t("No phone contact. This person lives only in Groki.")}</p>
                   <Button className="mt-3" variant="outline" onClick={() => openPicker("link")}>
                     {t("Link a phone contact")}
                   </Button>
@@ -756,7 +756,7 @@ export function PeoplePage({ onBack: _onBack }: { onBack?: () => void; active?: 
         }
       >
         <p className="mb-4 text-sm leading-6 text-muted-foreground">
-          {t("Pick someone from the phone, or keep them only in Grok Voice. Deleting here does not delete the contact.")}
+          {t("Pick someone from the phone, or keep them only in Groki. Deleting here does not delete the contact.")}
         </p>
         <div className="divide-y divide-border border-y border-border">
           <RowButton

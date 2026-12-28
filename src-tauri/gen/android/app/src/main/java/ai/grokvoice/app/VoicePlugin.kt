@@ -36,7 +36,7 @@ import app.tauri.plugin.Plugin
 class ShareArgs {
   var path: String = ""
   var mime: String = "application/octet-stream"
-  var title: String = "Grok Voice backup"
+  var title: String = "Groki backup"
 }
 
 @InvokeArg
@@ -281,7 +281,7 @@ class VoicePlugin(private val activity: Activity) : Plugin(activity) {
     try {
       val args = invoke.parseArgs(ShareArgs::class.java)
       val file = backupFile(args.path)
-      val title = args.title.trim().filterNot { it.isISOControl() }.take(80).ifBlank { "Grok Voice backup" }
+      val title = args.title.trim().filterNot { it.isISOControl() }.take(80).ifBlank { "Groki backup" }
       val uri = FileProvider.getUriForFile(activity, "${activity.packageName}.fileprovider", file)
       val send = Intent(Intent.ACTION_SEND)
         .setType("application/octet-stream")
@@ -299,7 +299,8 @@ class VoicePlugin(private val activity: Activity) : Plugin(activity) {
   private fun backupFile(path: String): File {
     val root = File(activity.cacheDir, "backups").canonicalFile
     val file = File(path).canonicalFile
-    val nameOk = Regex("""grok-voice-backup-\d{4}-\d{2}-\d{2}\.gvb""").matches(file.name)
+    // Accept new Groki exports and legacy grok-voice-backup files.
+    val nameOk = Regex("""(?:groki|grok-voice)-backup-\d{4}-\d{2}-\d{2}\.gvb""").matches(file.name)
     if (!nameOk || file.parentFile?.canonicalFile != root || !file.isFile) {
       throw IllegalArgumentException("Backup file is not in the backup folder")
     }

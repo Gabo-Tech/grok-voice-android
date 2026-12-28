@@ -1,9 +1,9 @@
 fn main() {
-    println!("cargo::rustc-check-cfg=cfg(grok_voice_fdroid)");
-    println!("cargo:rerun-if-env-changed=GROK_VOICE_FDROID");
+    println!("cargo::rustc-check-cfg=cfg(groki_fdroid)");
+    println!("cargo:rerun-if-env-changed=GROKI_FDROID");
     println!("cargo:rerun-if-env-changed=CARGO_FEATURE_FDROID");
     if fdroid_requested() {
-        println!("cargo:rustc-cfg=grok_voice_fdroid");
+        println!("cargo:rustc-cfg=groki_fdroid");
     }
     let target = std::env::var("TARGET").unwrap_or_default();
     if target == "aarch64-linux-android" {
@@ -12,14 +12,14 @@ fn main() {
     tauri_build::build();
 }
 
-/// `GROK_VOICE_FDROID=1` or the `fdroid` cargo feature. The release path stays
+/// `GROKI_FDROID=1` or the `fdroid` cargo feature. The release path stays
 /// the hash-pinned sherpa-onnx binary download below.
 fn fdroid_requested() -> bool {
     if std::env::var_os("CARGO_FEATURE_FDROID").is_some() {
         return true;
     }
     matches!(
-        std::env::var("GROK_VOICE_FDROID").ok().as_deref(),
+        std::env::var("GROKI_FDROID").ok().as_deref(),
         Some("1") | Some("true") | Some("TRUE") | Some("yes") | Some("YES")
     )
 }

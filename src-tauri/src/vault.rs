@@ -21,6 +21,7 @@ use crate::{
     native::NativeBridge,
 };
 
+/// Client name stored in existing snapshots. Keep it so current vaults still open.
 const CLIENT: &[u8] = b"grok-voice";
 const API_KEY: &[u8] = b"xai_api_key";
 const ACCOUNTS: &[u8] = b"voice_accounts";

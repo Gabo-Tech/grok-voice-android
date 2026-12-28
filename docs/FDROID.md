@@ -1,12 +1,12 @@
 # F-Droid build
 
-This is the recipe for an F-Droid build of Grok Voice (`ai.grokvoice.app` in `src-tauri/tauri.conf.json`). It is a draft. It has not been run on the F-Droid build server.
+This is the recipe for an F-Droid build of Groki (`ai.grokvoice.app` in `src-tauri/tauri.conf.json`). It is a draft. It has not been run on the F-Droid build server.
 
 The release flavor is unchanged. GitHub Actions still builds and signs the sideload APK with the existing key. This document does not change that key.
 
 ## Flavor flag
 
-Set `GROK_VOICE_FDROID=1` for the whole build. `build.rs` then compiles sherpa-onnx and ONNX Runtime from source, and the Rust crate hides GitHub update checks. Vite reads the same variable and hides the Updates row and the update banner.
+Set `GROKI_FDROID=1` for the whole build. `build.rs` then compiles sherpa-onnx and ONNX Runtime from source, and the Rust crate hides GitHub update checks. Vite reads the same variable and hides the Updates row and the update banner.
 
 The cargo feature `fdroid` is the same switch for the Rust crate and for `build.rs`. Use it when you invoke cargo directly:
 
@@ -25,7 +25,7 @@ export ANDROID_HOME="$HOME/Android/Sdk"
 export ANDROID_SDK_ROOT="$ANDROID_HOME"
 export ANDROID_NDK_HOME="$ANDROID_HOME/ndk/27.1.12297006"
 export NDK_HOME="$ANDROID_NDK_HOME"
-export GROK_VOICE_FDROID=1
+export GROKI_FDROID=1
 
 pnpm install --frozen-lockfile
 pnpm tauri android build --target aarch64 --apk
@@ -115,8 +115,8 @@ SourceCode: https://github.com/Gabo-Tech/grok-voice-android
 IssueTracker: https://github.com/Gabo-Tech/grok-voice-android/issues
 Changelog: https://gabo-tech.github.io/grok-voice-android/changelog.html
 
-Name: Grok Voice
-AutoName: Grok Voice
+Name: Groki
+AutoName: Groki
 Summary: Hey Grok voice assistant for Android, offline or with your own key
 
 RepoType: git
@@ -141,7 +141,7 @@ Builds:
       - export ANDROID_SDK_ROOT=$$SDK$$
       - export ANDROID_NDK_HOME=$$NDK$$
       - export NDK_HOME=$$NDK$$
-      - export GROK_VOICE_FDROID=1
+      - export GROKI_FDROID=1
       - export SHERPA_ONNX_SRC=$$sherpa-onnx$$
       - export ONNXRUNTIME_SRC=$$onnxruntime$$
       - curl -fsSL https://nodejs.org/dist/v26.0.0/node-v26.0.0-linux-x64.tar.xz | tar -xJ -C /opt

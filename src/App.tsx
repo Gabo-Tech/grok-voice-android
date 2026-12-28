@@ -345,7 +345,7 @@ export default function App() {
           <h1 className="text-xl leading-7 font-medium">{t("Secure storage failed to open")}</h1>
           <p className="mt-3 text-sm leading-6 text-muted-foreground">{bootError}</p>
           <p className="mt-3 text-base leading-6 text-foreground">
-            {t("Force-close Grok Voice and open it again. Keys already saved stay in the vault on this phone.")}
+            {t("Force-close Groki and open it again. Keys already saved stay in the vault on this phone.")}
           </p>
         </div>
       </main>
@@ -355,7 +355,7 @@ export default function App() {
   if (previewSearch?.has("boot") || !auth || onboarded === null || setupStep === null) {
     return (
       <main className="grid h-full min-h-0">
-        <Loader size="full" label={t("Opening Grok Voice")} />
+        <Loader size="full" label={t("Opening Groki")} />
       </main>
     );
   }

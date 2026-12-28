@@ -44,7 +44,7 @@ object LocalMusic {
   const val ACTION_STOP = "ai.grokvoice.app.music.STOP"
   const val NOTICE_ID = 91026
 
-  private const val TAG = "GrokVoice"
+  private const val TAG = "Groki"
   private const val CHANNEL = "grok_music"
   private const val MAX_TRACKS = 2500
   private const val MAX_PLAYLISTS = 80
@@ -347,7 +347,7 @@ object LocalMusic {
 
   private fun ensureSession(context: Context) {
     if (session != null) return
-    val created = MediaSession(context, "GrokVoiceMusic")
+    val created = MediaSession(context, "GrokiMusic")
     created.setCallback(object : MediaSession.Callback() {
       override fun onPlay() { control(context, "play") }
       override fun onPause() { control(context, "pause") }
@@ -659,7 +659,7 @@ class LocalMusicService : Service() {
         try {
           ServiceCompat.startForeground(this, LocalMusic.NOTICE_ID, LocalMusic.notification(this), type)
         } catch (t: Exception) {
-          Log.w("GrokVoice", "music could not enter the foreground", t)
+          Log.w("Groki", "music could not enter the foreground", t)
           stopSelf()
         }
       }

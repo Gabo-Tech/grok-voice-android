@@ -1343,7 +1343,7 @@ pub fn blocking_get(url: &str) -> Result<String, String> {
     for _ in 0..2 {
         match client
             .get(url)
-            .header(reqwest::header::USER_AGENT, concat!("GrokVoice/", env!("CARGO_PKG_VERSION")))
+            .header(reqwest::header::USER_AGENT, concat!("Groki/", env!("CARGO_PKG_VERSION")))
             .header(reqwest::header::ACCEPT, "application/json, text/csv, */*")
             .send()
         {

@@ -1,6 +1,6 @@
 //! F-Droid flavor.
 //!
-//! Turn it on with `GROK_VOICE_FDROID=1` or with `--features fdroid`.
+//! Turn it on with `GROKI_FDROID=1` or with `--features fdroid`.
 //! `build.rs` reads the same switch and compiles sherpa-onnx and ONNX Runtime
 //! from source. The release flavor is unchanged.
 
@@ -8,7 +8,7 @@
 pub const REFUSAL: &str = "This build does not offer that model.";
 
 pub fn enabled() -> bool {
-    cfg!(grok_voice_fdroid) || cfg!(feature = "fdroid")
+    cfg!(groki_fdroid) || cfg!(feature = "fdroid")
 }
 
 /// Catalog ids kept out of this flavor. Weights are not in the APK either way.

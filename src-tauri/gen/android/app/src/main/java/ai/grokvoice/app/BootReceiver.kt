@@ -20,7 +20,7 @@ class BootReceiver : BroadcastReceiver() {
       val start = Intent(context, VoiceListenerService::class.java).setAction(VoiceListenerService.ACTION_START)
       ContextCompat.startForegroundService(context, start)
     } catch (e: Exception) {
-      Log.w("GrokVoice", "could not restore wake listening after boot", e)
+      Log.w("Groki", "could not restore wake listening after boot", e)
     }
   }
 }

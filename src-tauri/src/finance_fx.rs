@@ -614,7 +614,7 @@ fn put_leg(book: &mut FxBook, currency: &str, per_eur: f64) {
 fn get(client: &reqwest::blocking::Client, url: &str) -> Result<String, String> {
     client
         .get(url)
-        .header(reqwest::header::USER_AGENT, "GrokVoice/0.1.42")
+        .header(reqwest::header::USER_AGENT, "Groki/0.1.42")
         .header(reqwest::header::ACCEPT, "application/json, text/csv, */*")
         .send()
         .map_err(|_| "Could not refresh rates. Native amounts stay.".to_string())?

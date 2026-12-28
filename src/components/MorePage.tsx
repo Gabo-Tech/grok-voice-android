@@ -892,7 +892,7 @@ function UpdatesSettings({ installed, available }: { installed: string; availabl
   const newer = isNewerVersion(available, installed);
   return (
     <div>
-      <AppMark className="mb-4 w-16" alt="Grok Voice" />
+      <AppMark className="mb-4 w-16" alt="Groki" />
       <h2 className="screen-title">{t("Updates")}</h2>
       <p className="mt-1 mb-4 px-1 text-sm leading-6 text-muted-foreground">
         {t("When a newer version is published, a banner at the top of the app offers the download.")}{" "}

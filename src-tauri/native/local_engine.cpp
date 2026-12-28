@@ -689,14 +689,14 @@ int gv_llm_complete(
         return gv_llm_complete_body(llm, prompt, grammar, max_tokens, out, out_len, err, err_len);
     } catch (const std::exception &ex) {
         const char *what = ex.what() ? ex.what() : "the reply stopped";
-        __android_log_print(ANDROID_LOG_ERROR, "GrokVoice", "on-device grammar failed: %s", what);
+        __android_log_print(ANDROID_LOG_ERROR, "Groki", "on-device grammar failed: %s", what);
         gv_llm_reset(llm);
         char buf[480];
         snprintf(buf, sizeof(buf), "grammar failed: %s", what);
         gv_set_err(err, err_len, buf);
         return -2;
     } catch (...) {
-        __android_log_print(ANDROID_LOG_ERROR, "GrokVoice", "on-device grammar failed");
+        __android_log_print(ANDROID_LOG_ERROR, "Groki", "on-device grammar failed");
         gv_llm_reset(llm);
         gv_set_err(err, err_len, "grammar failed: the on-device model stopped the reply");
         return -2;

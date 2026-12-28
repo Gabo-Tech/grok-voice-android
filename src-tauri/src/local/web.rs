@@ -149,7 +149,7 @@ fn get(url: &str) -> Result<String, String> {
         .map_err(|err| err.to_string())?;
     let response = client
         .get(url)
-        .header("user-agent", "GrokVoice/0.1 (on-device search)")
+        .header("user-agent", "Groki/0.1 (on-device search)")
         .send()
         .map_err(net_err)?;
     if !response.status().is_success() {

@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="app_name">Grok Voice</string>
-    <string name="main_activity_title">Grok Voice</string>
+    <string name="app_name">Groki</string>
+    <string name="main_activity_title">Groki</string>
     <string name="widget_listen_desc">Activa o para la escucha en segundo plano, o empieza ahora</string>
     <string name="widget_reminders_desc">Próximos recordatorios</string>
     <string name="widget_schedule_desc">Eventos, alarmas y cuentas atrás</string>
@@ -12,17 +12,17 @@
     <string name="listener_text">Di «Hey Grok», o toca para abrir</string>
     <string name="listener_stop">Parar</string>
     <string name="listener_channel_name">Escucha de Hey Grok</string>
-    <string name="listener_channel_desc">Visible mientras Grok Voice escucha «Hey Grok»</string>
+    <string name="listener_channel_desc">Visible mientras Groki escucha «Hey Grok»</string>
     <string name="listener_alert_channel_name">Hey Grok</string>
     <string name="listener_alert_title">Hey Grok</string>
     <string name="listener_alert_text">Escuchando</string>
     <string name="update_channel_name">Actualizaciones</string>
-    <string name="update_channel_desc">Cuando hay una versión más nueva de Grok Voice</string>
-    <string name="update_title">Actualización de Grok Voice</string>
+    <string name="update_channel_desc">Cuando hay una versión más nueva de Groki</string>
+    <string name="update_title">Actualización de Groki</string>
     <string name="update_text">La versión %1$s está lista para descargar.</string>
     <string name="update_action">Descargar</string>
 
-    <string name="widget_brand">Grok</string>
+    <string name="widget_brand">Groki</string>
     <string name="widget_listen_on">La escucha en segundo plano está activa</string>
     <string name="widget_listen_off">La escucha en segundo plano está apagada</string>
     <string name="widget_listen_start">Escuchar en segundo plano</string>
@@ -76,9 +76,9 @@
     <string name="channel_listen_health">Escuchar</string>
     <string name="channel_listen_health_desc">Cuando la escucha en segundo plano necesita la app abierta</string>
     <string name="listen_needs_app_title">Escuchar en segundo plano</string>
-    <string name="listen_needs_app_text">Abre Grok Voice para que Hey Grok siga escuchando.</string>
+    <string name="listen_needs_app_text">Abre Groki para que Hey Grok siga escuchando.</string>
     <string name="music_channel_name">Música</string>
-    <string name="music_channel_desc">Visible mientras Grok Voice reproduce música de este teléfono</string>
+    <string name="music_channel_desc">Visible mientras Groki reproduce música de este teléfono</string>
     <string name="music_playing">Reproduciendo</string>
     <string name="music_pause">Pausa</string>
     <string name="music_stop">Parar</string>

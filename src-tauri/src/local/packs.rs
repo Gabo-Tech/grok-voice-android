@@ -822,7 +822,7 @@ fn download_locked(
         .map_err(|err| err.to_string())?;
     let mut response = client
         .get(spec.url)
-        .header("user-agent", "GrokVoice/0.1.14")
+        .header("user-agent", "Groki/0.1.14")
         .send()
         .map_err(|err| format!("download failed: {err}"))?;
     if !response.status().is_success() {
@@ -1256,7 +1256,7 @@ fn download_public(
         let client = pinned_client(&current)?;
         let resp = client
             .get(&current)
-            .header("user-agent", "GrokVoice/0.1.14")
+            .header("user-agent", "Groki/0.1.14")
             .send()
             .map_err(|err| format!("download failed: {err}"))?;
         let status = resp.status();

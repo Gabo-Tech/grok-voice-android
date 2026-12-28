@@ -1,16 +1,16 @@
 [package]
-name = "grok-voice"
+name = "groki"
 version = "0.1.78"
-description = "BYOK Hey Grok voice assistant"
+description = "BYOK Groki voice assistant"
 authors = ["you"]
 edition = "2024"
 
 [features]
-# F-Droid flavor. Same switch as GROK_VOICE_FDROID=1. See docs/FDROID.md.
+# F-Droid flavor. Same switch as GROKI_FDROID=1. See docs/FDROID.md.
 fdroid = []
 
 [lib]
-name = "grok_voice_lib"
+name = "groki_lib"
 crate-type = ["staticlib", "cdylib", "rlib"]
 
 [build-dependencies]

@@ -50,7 +50,7 @@ class VoiceListenerService : Service() {
     private const val ALERT_ID = 4243
     private const val REOPEN_REQUEST = 7
     private const val RESTART_REQUEST = 9
-    private const val TAG = "GrokVoice"
+    private const val TAG = "Groki"
     private const val WAKE_LOCK_TIMEOUT_MS = 12L * 60 * 60 * 1000
     private const val PREFS = "listen"
     private const val KEY_ARMED = "armed"
@@ -607,7 +607,7 @@ class VoiceListenerService : Service() {
   private fun acquireWakeLock() {
     if (wakeLock?.isHeld == true) return
     val pm = getSystemService(POWER_SERVICE) as PowerManager
-    wakeLock = pm.newWakeLock(PowerManager.PARTIAL_WAKE_LOCK, "GrokVoice:listener").apply {
+    wakeLock = pm.newWakeLock(PowerManager.PARTIAL_WAKE_LOCK, "Groki:listener").apply {
       setReferenceCounted(false)
       acquire(WAKE_LOCK_TIMEOUT_MS)
     }

@@ -88,7 +88,7 @@ assert.equal(
   "Check the key in Voice and AI. Create a new one if it was refused, then try Talk again.",
 );
 assert.equal(recoveryFor("no voice key yet")?.go, "voice");
-const mic = recoveryFor("Microphone permission is required for voice. Enable it in Android Settings → Apps → Grok Voice.");
+const mic = recoveryFor("Microphone permission is required for voice. Enable it in Android Settings → Apps → Groki.");
 assert.equal(mic?.openAppSettings, true);
 assert.equal(mic?.go, undefined);
 assert.equal(mic?.hint, "Allow the microphone, then come back to Talk.");

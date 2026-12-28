@@ -314,7 +314,7 @@ fn device_online(app: &AppHandle) -> bool {
 
 fn user_agent() -> String {
     format!(
-        "GrokVoice/{} (https://github.com/Gabo-Tech/grok-voice-android)",
+        "Groki/{} (https://github.com/Gabo-Tech/grok-voice-android)",
         env!("CARGO_PKG_VERSION")
     )
 }
@@ -336,9 +336,14 @@ fn parse_latest_release(body: &[u8]) -> Result<Option<Offer>, String> {
     let Some((tag, version)) = release_names(&release.tag_name) else {
         return Ok(None);
     };
-    let asset = format!("GrokVoice-{version}.apk");
-    let present = release.assets.iter().any(|item| item.name == asset);
-    let url = if present {
+    let assets = [
+        format!("Groki-{version}.apk"),
+        format!("GrokVoice-{version}.apk"),
+    ];
+    let asset = assets
+        .iter()
+        .find(|name| release.assets.iter().any(|item| &item.name == *name));
+    let url = if let Some(asset) = asset {
         format!("https://github.com/Gabo-Tech/grok-voice-android/releases/download/{tag}/{asset}")
     } else {
         format!("https://github.com/Gabo-Tech/grok-voice-android/releases/tag/{tag}")
@@ -394,7 +399,8 @@ fn parse_version(raw: &str) -> Option<[u64; 4]> {
     if count == 0 { None } else { Some(parts) }
 }
 
-/// Tag kept for the download path, and the versionName used in `GrokVoice-<version>.apk`.
+/// Tag kept for the download path, and the versionName used in `Groki-<version>.apk`
+/// (older releases used `GrokVoice-<version>.apk`).
 fn release_names(raw: &str) -> Option<(String, String)> {
     let trimmed = raw.trim();
     if trimmed.is_empty() || trimmed.len() > 32 || trimmed.starts_with('V') {
@@ -527,7 +533,9 @@ pub fn update_url_allowed(raw: &str) -> bool {
         }
         if parts.len() == 6 && parts[3] == "download" {
             if let Some((tag, bare)) = release_names(parts[4]) {
-                return tag == parts[4] && parts[5] == format!("GrokVoice-{bare}.apk");
+                return tag == parts[4]
+                    && (parts[5] == format!("Groki-{bare}.apk")
+                        || parts[5] == format!("GrokVoice-{bare}.apk"));
             }
         }
         return false;
@@ -544,7 +552,7 @@ mod tests {
 
     fn apk(version: &str) -> String {
         format!(
-            "https://github.com/Gabo-Tech/grok-voice-android/releases/download/v{version}/GrokVoice-{version}.apk"
+            "https://github.com/Gabo-Tech/grok-voice-android/releases/download/v{version}/Groki-{version}.apk"
         )
     }
 
@@ -663,8 +671,8 @@ mod tests {
             "prerelease": false,
             "html_url": "https://evil.example/phish",
             "assets": [{
-                "name": "GrokVoice-0.1.25.apk",
-                "browser_download_url": "https://evil.example/GrokVoice.apk"
+                "name": "Groki-0.1.25.apk",
+                "browser_download_url": "https://evil.example/Groki.apk"
             }]
         }"#;
         let offer = parse_latest_release(body).unwrap().unwrap();
@@ -672,7 +680,14 @@ mod tests {
         assert_eq!(offer.tag, "v0.1.25");
         assert_eq!(offer.url, apk("0.1.25"));
         assert!(update_url_allowed(&offer.url));
-        assert!(!update_url_allowed("https://evil.example/GrokVoice.apk"));
+        let legacy = br#"{"tag_name":"v0.1.24","draft":false,"prerelease":false,"assets":[{"name":"GrokVoice-0.1.24.apk"}]}"#;
+        let old = parse_latest_release(legacy).unwrap().unwrap();
+        assert_eq!(
+            old.url,
+            "https://github.com/Gabo-Tech/grok-voice-android/releases/download/v0.1.24/GrokVoice-0.1.24.apk"
+        );
+        assert!(update_url_allowed(&old.url));
+        assert!(!update_url_allowed("https://evil.example/Groki.apk"));
     }
 
     #[test]

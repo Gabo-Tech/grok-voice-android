@@ -24,7 +24,7 @@ object PhoneActions {
   private const val REMINDER_CHANNEL = "grok_reminders"
   private const val SOUND_CHANNEL = "grok_alarm_sound"
 
-  /** Alarms stay in Grok Voice so Time, list_reminders, and spoken alerts can see them. */
+  /** Alarms stay in Groki so Time, list_reminders, and spoken alerts can see them. */
   fun setAlarm(activity: Activity, hour: Int, minute: Int, label: String, id: Int, atMs: Long): String {
     val scheduled = schedule(activity.applicationContext, id, "alarm", label, "", atMs)
     if (!JSONObject(scheduled).optBoolean("ok")) return scheduled
@@ -32,7 +32,7 @@ object PhoneActions {
       .format(hour, minute)
   }
 
-  /** Countdowns stay in Grok Voice so Time, list_reminders, and spoken alerts can see them. */
+  /** Countdowns stay in Groki so Time, list_reminders, and spoken alerts can see them. */
   fun setTimer(activity: Activity, seconds: Int, label: String, id: Int, atMs: Long): String {
     val scheduled = schedule(activity.applicationContext, id, "timer", label, "", atMs)
     if (!JSONObject(scheduled).optBoolean("ok")) return scheduled
@@ -173,7 +173,7 @@ object PhoneActions {
         }
       }
     }
-    val shownTitle = title.ifBlank { "Grok" }
+    val shownTitle = title.ifBlank { "Groki" }
     val open = if (custom != null) {
       AlarmSounds.contentIntent(context, id, shownTitle, custom)
     } else {

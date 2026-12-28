@@ -49,7 +49,7 @@ import java.util.concurrent.atomic.AtomicReference
  * `setShuffleMode` on that session. The in-app file player has no shuffle mode.
  */
 object MusicLaunch {
-  private const val TAG = "GrokVoice"
+  private const val TAG = "Groki"
   private const val MUSIFY_SERVICE = "com.ryanheise.audioservice.AudioService"
   private val MUSIFY_PACKAGES = listOf(
     "com.gokadzev.musify",

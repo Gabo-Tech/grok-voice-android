@@ -1115,8 +1115,8 @@ mod tests {
         assert_eq!(plan_spoken_notice(&spoken("listening"), "Hey Grok is listening", "Listening"), "");
         assert_eq!(plan_spoken_notice(&spoken("pack"), "Downloading", "42%"), "");
         assert_eq!(plan_spoken_notice(&spoken("confirm"), "Turn Listen off", "Say yes"), "");
-        let update = plan_spoken_notice(&spoken("update"), "Grok Voice update", "Version 0.1.29 is ready to download.");
-        assert_eq!(update, "Hey, a new version of Grok Voice is available.");
+        let update = plan_spoken_notice(&spoken("update"), "Groki update", "Version 0.1.29 is ready to download.");
+        assert_eq!(update, "Hey, a new version of Groki is available.");
         assert!(!update.contains("0.1.29"));
         assert!(!update.contains("Reminder:"));
     }
@@ -1151,7 +1151,7 @@ mod tests {
         status["filter"] = json!("priority");
         status["policyKnown"] = json!(true);
         status["allowReminders"] = json!(true);
-        assert_eq!(plan_spoken_notice(&status, "Grok Voice update", "Version 1 is ready."), "");
+        assert_eq!(plan_spoken_notice(&status, "Groki update", "Version 1 is ready."), "");
 
         let mut blocked = spoken("alarm");
         blocked["channelBlocked"] = json!(true);
@@ -1183,8 +1183,8 @@ mod tests {
         assert_eq!(line("alarm", "Standup", "", 0, None), "Hey, it's time for Standup.");
         assert_eq!(line("timer", "Pasta", "Timer", 0, None), "Hey, the Pasta timer is done.");
         assert_eq!(
-            line("update", "Grok Voice update", "Version 0.1.29 is ready to download.", 0, None),
-            "Hey, a new version of Grok Voice is available."
+            line("update", "Groki update", "Version 0.1.29 is ready to download.", 0, None),
+            "Hey, a new version of Groki is available."
         );
         let openers = [
             line("reminder", "renew travel card", "", 0, None),
@@ -1231,7 +1231,7 @@ mod tests {
         );
         assert_eq!(
             spoken_notice_line("ca-ES-valencia", "update", "Actualització", "Versió 1", 0, None, ""),
-            "Ei, hi ha una versió nova de Grok Voice."
+            "Ei, hi ha una versió nova de Groki."
         );
         let mut phone = spoken("reminder");
         phone["locale"] = json!("");

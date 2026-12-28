@@ -38,10 +38,10 @@ import java.util.concurrent.TimeUnit
  * Playback uses the alarm stream from a short foreground service. A background
  * receiver that plays on the media or notification stream is silenced on
  * Android 17 (this app targets SDK 37), which leaves only the notification
- * sound. A failure is written to logcat under GrokVoice.
+ * sound. A failure is written to logcat under Groki.
  */
 object SpokenAlerts {
-  private const val TAG = "GrokVoice"
+  private const val TAG = "Groki"
   private val worker = Executors.newSingleThreadExecutor { runnable ->
     Thread(runnable, "spoken-notice")
   }
@@ -656,7 +656,7 @@ object SpokenAlerts {
   private fun wakeLock(context: Context): PowerManager.WakeLock? {
     val pm = context.getSystemService(PowerManager::class.java) ?: return null
     return try {
-      pm.newWakeLock(PowerManager.PARTIAL_WAKE_LOCK, "GrokVoice:spoken-notice").apply {
+      pm.newWakeLock(PowerManager.PARTIAL_WAKE_LOCK, "Groki:spoken-notice").apply {
         setReferenceCounted(false)
         acquire(90_000L)
       }

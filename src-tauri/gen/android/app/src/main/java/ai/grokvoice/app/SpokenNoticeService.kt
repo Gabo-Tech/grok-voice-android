@@ -79,7 +79,7 @@ class SpokenNoticeService : Service() {
         nm.createNotificationChannel(existing)
       }
     }
-    val title = intent.getStringExtra("title")?.ifBlank { "Grok" } ?: "Grok"
+    val title = intent.getStringExtra("title")?.ifBlank { "Groki" } ?: "Groki"
     val body = intent.getStringExtra("body").orEmpty().ifBlank { localized.getString(R.string.spoken_fallback_body) }
     val category = when (intent.getStringExtra("category")) {
       "alarm" -> Notification.CATEGORY_ALARM
@@ -104,7 +104,7 @@ class SpokenNoticeService : Service() {
   }
 
   companion object {
-    private const val TAG = "GrokVoice"
+    private const val TAG = "Groki"
     private const val CHANNEL_ID = "grok_spoken"
     private const val NOTICE_ID = 91025
     private val pending = AtomicInteger(0)

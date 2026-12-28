@@ -1,6 +1,6 @@
 {
   "$schema": "https://schema.tauri.app/config/2",
-  "productName": "Grok Voice",
+  "productName": "Groki",
   "version": "0.1.78",
   "identifier": "ai.grokvoice.app",
   "build": {
@@ -12,7 +12,7 @@
   "app": {
     "windows": [
       {
-        "title": "Grok Voice",
+        "title": "Groki",
         "width": 800,
         "height": 600
       }

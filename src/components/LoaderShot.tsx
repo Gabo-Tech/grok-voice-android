@@ -58,7 +58,7 @@ export function LoaderShot({ which }: { which: string }) {
   }
   return (
     <main className="grid h-full min-h-0">
-      <Loader size="full" label={t("Opening Grok Voice")} />
+      <Loader size="full" label={t("Opening Groki")} />
     </main>
   );
 }
