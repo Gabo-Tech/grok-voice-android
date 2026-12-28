@@ -13,6 +13,10 @@ A tag push does not replace an asset already on the release. Run the workflow ma
 
 The release certificate SHA-256 is `fd400ffe61c9b18654bc40f567275e5a6e13bab8d311355f389f6e46458aafe9`. The workflow rejects an APK signed by any other certificate.
 
+## After the release
+
+The release is on GitHub only. The other free stores and their requirements are in [docs/DISTRIBUTION.md](docs/DISTRIBUTION.md).
+
 ## Signing key
 
 The key is in these repository secrets:
