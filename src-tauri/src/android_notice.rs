@@ -33,7 +33,7 @@ fn return_string(env: &mut JNIEnv, text: &str) -> jstring {
 }
 
 #[unsafe(no_mangle)]
-pub extern "system" fn Java_ai_grokvoice_app_RustBridge_planSpokenNotice<'local>(
+pub extern "system" fn Java_rocks_gabo_groki_RustBridge_planSpokenNotice<'local>(
     mut env: JNIEnv<'local>,
     _class: JClass<'local>,
     spec: JString<'local>,
@@ -48,7 +48,7 @@ pub extern "system" fn Java_ai_grokvoice_app_RustBridge_planSpokenNotice<'local>
 }
 
 #[unsafe(no_mangle)]
-pub extern "system" fn Java_ai_grokvoice_app_RustBridge_noticePiperPack<'local>(
+pub extern "system" fn Java_rocks_gabo_groki_RustBridge_noticePiperPack<'local>(
     mut env: JNIEnv<'local>,
     _class: JClass<'local>,
     locale: JString<'local>,
@@ -61,7 +61,7 @@ pub extern "system" fn Java_ai_grokvoice_app_RustBridge_noticePiperPack<'local>(
 }
 
 #[unsafe(no_mangle)]
-pub extern "system" fn Java_ai_grokvoice_app_RustBridge_planOnDeviceVoice<'local>(
+pub extern "system" fn Java_rocks_gabo_groki_RustBridge_planOnDeviceVoice<'local>(
     mut env: JNIEnv<'local>,
     _class: JClass<'local>,
     root: JString<'local>,
@@ -98,7 +98,7 @@ pub extern "system" fn Java_ai_grokvoice_app_RustBridge_planOnDeviceVoice<'local
 }
 
 #[unsafe(no_mangle)]
-pub extern "system" fn Java_ai_grokvoice_app_RustBridge_synthesizePhonon<'local>(
+pub extern "system" fn Java_rocks_gabo_groki_RustBridge_synthesizePhonon<'local>(
     mut env: JNIEnv<'local>,
     _class: JClass<'local>,
     root: JString<'local>,
@@ -147,7 +147,7 @@ pub extern "system" fn Java_ai_grokvoice_app_RustBridge_synthesizePhonon<'local>
 }
 
 #[unsafe(no_mangle)]
-pub extern "system" fn Java_ai_grokvoice_app_RustBridge_synthesizeNotice<'local>(
+pub extern "system" fn Java_rocks_gabo_groki_RustBridge_synthesizeNotice<'local>(
     mut env: JNIEnv<'local>,
     _class: JClass<'local>,
     model: JString<'local>,
@@ -181,7 +181,7 @@ pub extern "system" fn Java_ai_grokvoice_app_RustBridge_synthesizeNotice<'local>
 }
 
 #[unsafe(no_mangle)]
-pub extern "system" fn Java_ai_grokvoice_app_RustBridge_noticeSampleRate(
+pub extern "system" fn Java_rocks_gabo_groki_RustBridge_noticeSampleRate(
     _env: JNIEnv<'_>,
     _class: JClass<'_>,
 ) -> jint {
@@ -189,7 +189,7 @@ pub extern "system" fn Java_ai_grokvoice_app_RustBridge_noticeSampleRate(
 }
 
 #[unsafe(no_mangle)]
-pub extern "system" fn Java_ai_grokvoice_app_RustBridge_talkOutputBusy(
+pub extern "system" fn Java_rocks_gabo_groki_RustBridge_talkOutputBusy(
     _env: JNIEnv<'_>,
     _class: JClass<'_>,
 ) -> jboolean {
@@ -197,7 +197,7 @@ pub extern "system" fn Java_ai_grokvoice_app_RustBridge_talkOutputBusy(
 }
 
 #[unsafe(no_mangle)]
-pub extern "system" fn Java_ai_grokvoice_app_RustBridge_setNoticeSpeaking(
+pub extern "system" fn Java_rocks_gabo_groki_RustBridge_setNoticeSpeaking(
     _env: JNIEnv<'_>,
     _class: JClass<'_>,
     on: jboolean,

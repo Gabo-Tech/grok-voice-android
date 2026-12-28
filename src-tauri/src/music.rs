@@ -1028,8 +1028,8 @@ mod tests {
                 assert_ne!(translated, key, "{locale} {key}");
             }
         }
-        let music = include_str!("../gen/android/app/src/main/java/ai/grokvoice/app/LocalMusic.kt");
-        let spoken = include_str!("../gen/android/app/src/main/java/ai/grokvoice/app/SpokenAlerts.kt");
+        let music = include_str!("../gen/android/app/src/main/java/rocks/gabo/groki/LocalMusic.kt");
+        let spoken = include_str!("../gen/android/app/src/main/java/rocks/gabo/groki/SpokenAlerts.kt");
         assert!(music.contains("USAGE_MEDIA"));
         assert!(!music.contains("USAGE_ALARM"));
         assert!(spoken.contains("USAGE_ALARM"));

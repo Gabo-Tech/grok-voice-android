@@ -8,11 +8,11 @@ plugins {
 
 android {
     compileSdk = 37
-    namespace = "ai.grokvoice.app"
+    namespace = "rocks.gabo.groki"
     defaultConfig {
         manifestPlaceholders["usesCleartextTraffic"] = "false"
         manifestPlaceholders["networkSecurityConfig"] = "@xml/network_security_release"
-        applicationId = "ai.grokvoice.app"
+        applicationId = "rocks.gabo.groki"
         minSdk = 26
         targetSdk = 37
         // Literal values. F-Droid Tags mode reads these lines.
