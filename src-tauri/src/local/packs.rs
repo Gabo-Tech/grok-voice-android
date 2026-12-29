@@ -4,10 +4,8 @@ use std::{
     fs::{self, File},
     io::{self, Read, Write},
     path::{Component, Path, PathBuf},
+    sync::atomic::{AtomicBool, Ordering},
 };
-
-#[cfg(not(test))]
-use std::sync::atomic::{AtomicBool, Ordering};
 
 use serde::{Deserialize, Serialize};
 use sha2::{Digest, Sha256};
@@ -722,15 +720,33 @@ fn dir_bytes(path: &Path) -> u64 {
 
 const BUSY_ERROR: &str = "A pack download is already running.";
 
+/// One-holder flag for a download slot.
+struct BusyFlag(AtomicBool);
+
+impl BusyFlag {
+    const fn new() -> Self {
+        BusyFlag(AtomicBool::new(false))
+    }
+
+    /// Returns true when the flag was free and this call now holds it.
+    fn take(&self) -> bool {
+        !self.0.swap(true, Ordering::AcqRel)
+    }
+
+    fn release(&self) {
+        self.0.store(false, Ordering::Release);
+    }
+}
+
 /// One download at a time for the whole process. Cargo runs tests on parallel
 /// threads in one process, so in test builds the slot is per thread and tests
 /// do not fail each other with "already running".
 #[cfg(not(test))]
-static BUSY: AtomicBool = AtomicBool::new(false);
+static BUSY: BusyFlag = BusyFlag::new();
 
 #[cfg(test)]
 std::thread_local! {
-    static BUSY: std::cell::Cell<bool> = const { std::cell::Cell::new(false) };
+    static BUSY: BusyFlag = const { BusyFlag::new() };
 }
 
 /// Holds the one-download slot until it is dropped.
@@ -739,10 +755,10 @@ pub(crate) struct DownloadLock;
 impl DownloadLock {
     pub(crate) fn take() -> Result<Self, String> {
         #[cfg(not(test))]
-        let busy = BUSY.swap(true, Ordering::AcqRel);
+        let taken = BUSY.take();
         #[cfg(test)]
-        let busy = BUSY.with(|busy| busy.replace(true));
-        if busy {
+        let taken = BUSY.with(|busy| busy.take());
+        if !taken {
             return Err(BUSY_ERROR.into());
         }
         Ok(DownloadLock)
@@ -752,9 +768,9 @@ impl DownloadLock {
 impl Drop for DownloadLock {
     fn drop(&mut self) {
         #[cfg(not(test))]
-        BUSY.store(false, Ordering::Release);
+        BUSY.release();
         #[cfg(test)]
-        BUSY.with(|busy| busy.set(false));
+        BUSY.with(|busy| busy.release());
     }
 }
 
@@ -2165,6 +2181,17 @@ mod tests {
         );
         drop(first);
         assert!(DownloadLock::take().is_ok());
+    }
+
+    #[test]
+    fn the_busy_flag_refuses_a_second_thread() {
+        let flag = std::sync::Arc::new(BusyFlag::new());
+        assert!(flag.take());
+        let other = flag.clone();
+        let taken = std::thread::spawn(move || other.take()).join().unwrap();
+        assert!(!taken);
+        flag.release();
+        assert!(flag.take());
     }
 
     #[test]
