@@ -1,8 +1,8 @@
 # F-Droid build
 
-This is the recipe for an F-Droid build of Groki (`rocks.gabo.groki` in `src-tauri/tauri.conf.json`, `src-tauri/gen/android/app/build.gradle.kts`, and `src-tauri/gen/android/app/src/main/java/rocks/gabo/groki/`). It is a draft. It has not been run on the F-Droid build server. The fdroiddata fork is ready at <https://gitlab.com/gaby19971029/fdroiddata>; the merge request is not open yet. It waits for a release that contains the new application ID.
+This is the recipe for an F-Droid build of Groki (`rocks.gabo.groki` in `src-tauri/tauri.conf.json`, `src-tauri/gen/android/app/build.gradle.kts`, and `src-tauri/gen/android/app/src/main/java/rocks/gabo/groki/`). It is a draft. It has not been run on the F-Droid build server. The fdroiddata fork is ready at <https://gitlab.com/gaby19971029/fdroiddata>; the merge request is not open yet. Release 0.1.80 (tag `v0.1.80`) is the first with the new application ID.
 
-The application ID changed from `ai.grokvoice.app` to `rocks.gabo.groki`. The `namespace`, the Tauri `identifier`, the Kotlin package, the JNI symbol names, the plugin name in `register_android_plugin`, the ProGuard rules, the internal action strings, and the Tauri data folder name in Kotlin follow it. Android treats the new ID as a new app, so existing sideload installs cannot update in place; users install the new APK once. Tag a release from `main` with this code before you file the merge request.
+The application ID changed from `ai.grokvoice.app` to `rocks.gabo.groki`. The `namespace`, the Tauri `identifier`, the Kotlin package, the JNI symbol names, the plugin name in `register_android_plugin`, the ProGuard rules, the internal action strings, and the Tauri data folder name in Kotlin follow it. Android treats the new ID as a new app, so existing sideload installs cannot update in place; users install the new APK once. Release 0.1.80 was tagged from `main` with this code.
 
 The release flavor is unchanged. GitHub Actions still builds and signs the sideload APK with the existing key. This document does not change that key.
 
@@ -109,7 +109,7 @@ English offline talk uses Moonshine, SmolLM2, and Phonon 31m. Spanish and German
 
 ## Draft fdroiddata metadata
 
-Package id `rocks.gabo.groki`. Save as `metadata/rocks.gabo.groki.yml` in fdroiddata. Add the srclib next to the other srclib files. The version and `commit` values below are placeholders from 0.1.79: that tag still has the old application ID. Replace them with the first release that has `rocks.gabo.groki` (see [Filing the merge request](#filing-the-merge-request)).
+Package id `rocks.gabo.groki`. Save as `metadata/rocks.gabo.groki.yml` in fdroiddata. Add the srclib next to the other srclib files. The values below are for 0.1.80, the first release with `rocks.gabo.groki`.
 
 ```yaml
 AntiFeatures:
@@ -133,9 +133,9 @@ RepoType: git
 Repo: https://github.com/Gabo-Tech/grok-voice-android.git
 
 Builds:
-  - versionName: 0.1.79
-    versionCode: 1079
-    commit: ac11dbab2124212d8bf87bee05a3cd9806ac18cb
+  - versionName: 0.1.80
+    versionCode: 1080
+    commit: 13b56d1c5097668c9b9cf2e5c5473c0812b6cc83
     timeout: 21600
     sudo:
       - apt-get update
@@ -174,17 +174,17 @@ AutoUpdateMode: Version
 UpdateCheckMode: Tags
 UpdateCheckData: src-tauri/gen/android/app/build.gradle.kts|versionCode = (\d+)|.|versionName
   = "([0-9.]+)"
-CurrentVersion: 0.1.79
-CurrentVersionCode: 1079
+CurrentVersion: 0.1.80
+CurrentVersionCode: 1080
 ```
 
 Notes on the fields:
 
-- Checked on 28 December 2026 with fdroidserver 2.4.6 against a copy of the fork, with the new application ID and `AutoName: Groki`: `fdroid lint` prints no warning for this metadata, yamllint passes, and `fdroid rewritemeta` leaves the file as it is written here. After the next release with `rocks.gabo.groki`, run them again and run `fdroid checkupdates rocks.gabo.groki`; it must leave `AutoName: Groki` and the new `CurrentVersion` unchanged.
-- `AutoName` must be the launcher label of the built APK. The fdroiddata `checkupdates` CI job runs `fdroid checkupdates --auto` and then `git diff --exit-code`, so a label that differs from `AutoName` fails the pipeline. `strings.xml` and `fastlane/metadata/android/en-US/title.txt` say `Groki`, so `AutoName: Groki` matches the renamed build. Tag `v0.1.79` says `Groki`, but it still has the old application ID; point the recipe at the first tag that has `rocks.gabo.groki`.
+- Checked on 28 December 2026 with fdroidserver 2.4.6 against a copy of the fork, with the new application ID and `AutoName: Groki`: `fdroid lint` prints no warning for this metadata, yamllint passes, and `fdroid rewritemeta` leaves the file as it is written here. Run them again on the 0.1.80 metadata and run `fdroid checkupdates rocks.gabo.groki`; it must leave `AutoName: Groki` and the new `CurrentVersion` unchanged.
+- `AutoName` must be the launcher label of the built APK. The fdroiddata `checkupdates` CI job runs `fdroid checkupdates --auto` and then `git diff --exit-code`, so a label that differs from `AutoName` fails the pipeline. `strings.xml` and `fastlane/metadata/android/en-US/title.txt` say `Groki`, so `AutoName: Groki` matches the renamed build. Tag `v0.1.80` says `Groki` and has the new application ID.
 - fdroiddata reads the app name, summary, full description, icon, feature graphic, screenshots, and changelogs from the upstream `fastlane/metadata/android/en-US/` folder (fdroidserver 2.4.6 `update.py`, `insert_localized_app_metadata`). Run fdroiddata's `tools/check-fastlane.py rocks.gabo.groki` on the new tag before you open the merge request. The metadata file leaves out `Name`, `Summary`, and `Description`. Keep the Fastlane files in the app repo current instead.
 - `Categories`: the first draft had `Phone & SMS` and `Multimedia`. `AI Chat` and `Note` describe the app more exactly.
-- `commit` is the full hash, not the tag: the fdroiddata merge request checklist asks for a full hash. `ac11dbab2124212d8bf87bee05a3cd9806ac18cb` is tag `v0.1.79`; it is a placeholder. Set `commit`, `versionName`, `versionCode`, `CurrentVersion`, and `CurrentVersionCode` to the first tag that contains `rocks.gabo.groki`.
+- `commit` is the full hash, not the tag: the fdroiddata merge request checklist asks for a full hash. `13b56d1c5097668c9b9cf2e5c5473c0812b6cc83` is tag `v0.1.80`, the first tag that contains `rocks.gabo.groki`.
 - `prebuild` deletes the debug signing line from `build.gradle.kts`, so Gradle writes the unsigned `app-universal-release-unsigned.apk` named by `output:`. Without it, `fdroid build` stops with "Unsigned APK is not at expected location", and the debug key would sign the APK. The GitHub release workflow does not change: it still re-signs the debug-signed APK with the sideload key.
 - `sudo` installs Node 26.15.1 LTS ("Lithium") into `/usr/local` after a sha256 check, then installs pnpm 10.33.0 with npm. Node 26 no longer ships corepack, so the recipe does not call `corepack`. The F-Droid policy accepts current Node.js binaries. `rustup` comes from Debian; `rustup default 1.94.1` sets the toolchain that `pnpm tauri android build` uses, and `$HOME/.cargo/bin` goes first on `PATH`.
 - `sherpa-onnx@11afbd009a7f8c08f4bcf2fc1b265d0df4670fbf` is tag `v1.13.8` written as a hash. `onnxruntime@33ca9628233dc8f002435e868d4c2e9f82766ca1` uses the `srclibs/onnxruntime.yml` that fdroiddata already has: repo `https://github.com/microsoft/onnxruntime.git`, `Prepare: git submodule update --init --recursive --depth 1`. No new onnxruntime srclib is needed; the app's `ONNXRUNTIME_GIT` still accepts another remote. The merge request adds one new srclib file:
@@ -195,12 +195,12 @@ RepoType: git
 Repo: https://github.com/k2-fsa/sherpa-onnx.git
 ```
 
-- `UpdateCheckMode: Tags` checks tags such as `v0.1.79`. `UpdateCheckData` reads the literal `versionCode = 1079` and `versionName = "0.1.79"` in `src-tauri/gen/android/app/build.gradle.kts`. `AutoUpdateMode: Version` keeps that pair.
+- `UpdateCheckMode: Tags` checks tags such as `v0.1.80`. `UpdateCheckData` reads the literal `versionCode = 1080` and `versionName = "0.1.80"` in `src-tauri/gen/android/app/build.gradle.kts`. `AutoUpdateMode: Version` keeps that pair.
 
 ## Filing the merge request
 
 1. Fork is done: <https://gitlab.com/gaby19971029/fdroiddata> (public, created 28 December 2026). Sync `master` with `fdroid/fdroiddata` before you start.
-2. Release first: merge the new application ID to `main`, tag a release `vX.Y.Z`, and let the Release APK workflow finish. Then sync the fork, create branch `rocks.gabo.groki`, add `metadata/rocks.gabo.groki.yml` and `srclibs/sherpa-onnx.yml`, and commit. In the metadata, set `commit` (full hash of that tag), `versionName`, `versionCode`, `CurrentVersion`, and `CurrentVersionCode` to the release. `AutoName: Groki` and `UpdateCheckData` stay as written, as long as the `versionCode = …` and `versionName = "…"` lines keep that shape.
+2. Release 0.1.80 is out: tag `v0.1.80`, commit `13b56d1c5097668c9b9cf2e5c5473c0812b6cc83`, versionCode 1080. Sync the fork, create branch `rocks.gabo.groki`, add `metadata/rocks.gabo.groki.yml` and `srclibs/sherpa-onnx.yml` from the draft above, and commit. `AutoName: Groki` and `UpdateCheckData` stay as written, as long as the `versionCode = …` and `versionName = "…"` lines keep that shape.
 3. Open the merge request against `fdroid/fdroiddata` `master`. Title: `New app: Groki`. Fill in the default template (`.gitlab/merge_request_templates/Default.md`), tick the policy and metadata boxes, and add `/label ~"New App"`. Check [fdroid/rfp](https://gitlab.com/fdroid/rfp/-/issues) for an existing request or open one, and cite it in the merge request.
 4. In the description, state: reproducible builds are not enabled yet (the GitHub APK comes from a different toolchain; the native sherpa-onnx and ONNX Runtime build is long). Also state how long the app has been public and any user numbers.
 5. F-Droid CI runs `fdroid lint`, `yamllint`, and the build on the merge request. Their runners run the jobs; if GitLab asks your account for a phone number or a card, do not submit it. Leave a note in the MR instead.
@@ -211,7 +211,7 @@ To start over locally with the same tooling: `pip install fdroidserver` and run 
 
 Check these against the [F-Droid inclusion policy](https://f-droid.org/en/docs/Inclusion_Policy/) (read 28 December 2026):
 
-- **Application ID (changed; waits for the release).** The policy says: "Any application with a duplicate android application ID matching another domain name will receive automatic rejection." The old ID `ai.grokvoice.app` matched `grokvoice.app`, another company's "Grok Voice 3.0" speech service (checked 28 December 2026). The code now uses `rocks.gabo.groki`, under the author's domain `gabo.rocks`. Do not open the merge request until a release with this ID exists; `v0.1.79` was built before the ID change. The fdroiddata file name, the branch name, and the package ID in the APK must all agree.
+- **Application ID (changed; 0.1.80 has the new ID).** The policy says: "Any application with a duplicate android application ID matching another domain name will receive automatic rejection." The old ID `ai.grokvoice.app` matched `grokvoice.app`, another company's "Grok Voice 3.0" speech service (checked 28 December 2026). The code now uses `rocks.gabo.groki`, under the author's domain `gabo.rocks`. Release 0.1.80 (tag `v0.1.80`) is the first build with `rocks.gabo.groki`; `v0.1.79` was built before the ID change. The fdroiddata file name, the branch name, and the package ID in the APK must all agree.
 - **Name (partly open).** The policy also says: "Applications must not infringe third party rights, including third party intellectual property rights such as copyright and trade marks." The rename to Groki is on `main`: launcher label, title, full description, docs, and the release APK name. The wake word and several Android strings still say "Hey Grok", the Fastlane short description still reads `Hey Grok voice assistant for Android, offline or with your own key`, and phone screenshot 2 still reads "or ask Grok to remember something". The short description shows in the F-Droid listing. Decide whether "Hey Grok" in the listing and the wake word is acceptable for this rule, and update the screenshot before filing.
 - **Time in public (risk, not a hard rule).** The quality rules ask for at least 6 months of public development, unless the app has proven users, the author maintains other F-Droid apps, or it was built for an event. The repository became public on 3 November 2026. Reviewers may ask to wait until about 3 May 2027, or ask for evidence of users.
 - **Reproducible builds.** Not enabled. The F-Droid build is long (sherpa-onnx and ONNX Runtime from source) and the GitHub Actions APK is not yet proven to match it. F-Droid then signs the APK with its own key, so people who installed the GitHub APK cannot update to the F-Droid package in place. Reproducible builds are hard to enable after signing starts.

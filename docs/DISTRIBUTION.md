@@ -6,13 +6,13 @@ and at [groki.gabo.rocks](https://groki.gabo.rocks/). This page lists the
 other places that take a free, open source Android app, the files each one
 needs, and the steps that only the account owner can do.
 
-Checked on 28 December 2026.
+Checked on 29 December 2026.
 
 ## What is ready
 
 | Asset | Path | Notes |
 | --- | --- | --- |
-| Signed APK | `Groki-X.Y.Z.apk` on the latest GitHub release | arm64-v8a, Android 8 (API 26) and newer. Signed with the sideload key, certificate SHA-256 `fd400ffe61c9b18654bc40f567275e5a6e13bab8d311355f389f6e46458aafe9`. The in-app update check matches this file name (and the older `GrokVoice-X.Y.Z.apk`), so do not rename the APK asset without updating `src-tauri/src/updates.rs`. The first release after the ID change (for example 0.1.80) has application ID `rocks.gabo.groki`; v0.1.79 and older use `ai.grokvoice.app`. |
+| Signed APK | `Groki-X.Y.Z.apk` on the latest GitHub release | arm64-v8a, Android 8 (API 26) and newer. Signed with the sideload key, certificate SHA-256 `fd400ffe61c9b18654bc40f567275e5a6e13bab8d311355f389f6e46458aafe9`. The in-app update check matches this file name (and the older `GrokVoice-X.Y.Z.apk`), so do not rename the APK asset without updating `src-tauri/src/updates.rs`. Release 0.1.80 and newer use application ID `rocks.gabo.groki`; v0.1.79 and older use `ai.grokvoice.app`. |
 | App icon | `fastlane/metadata/android/en-US/images/icon.png` | 1024 × 1024 PNG. Use the same file at 512 × 512 if a store asks for that size. |
 | Feature graphic | `fastlane/metadata/android/en-US/images/featureGraphic.png` | 1024 × 500 PNG. Made for the name Groki. |
 | Phone screenshots | `fastlane/metadata/android/en-US/images/phoneScreenshots/1.png` to `4.png` | 390 × 844. **Regenerate screenshot 2 from the renamed build.** It still reads "or ask Grok to remember something" in the Notes empty state. |
@@ -60,7 +60,7 @@ Checked on 28 December 2026.
 | Store | Cost | Account | Status |
 | --- | --- | --- | --- |
 | Obtainium and other APK updaters | None | None | Already works. Users add the GitHub Releases URL. |
-| F-Droid | None | GitLab account (connected) | Fork created: [gaby19971029/fdroiddata](https://gitlab.com/gaby19971029/fdroiddata). Recipe is ready for `rocks.gabo.groki` in [FDROID.md](FDROID.md); the merge request waits for the first release with the new application ID. |
+| F-Droid | None | GitLab account (connected) | Fork created: [gaby19971029/fdroiddata](https://gitlab.com/gaby19971029/fdroiddata). Recipe is ready for `rocks.gabo.groki` in [FDROID.md](FDROID.md); release 0.1.80 has the new application ID, so the merge request can open. |
 | Uptodown | None | Account at [uptodown.dev](https://uptodown.dev/) (Google sign-in or organization name, email, password; confirm by email) | Developer account `Gabo Tech` exists (email confirmed). No app uploaded yet. |
 | APKPure | None | Account at [developer.apkpure.com](https://developer.apkpure.com/) | Developer account `Gabo Tech` exists (email verified). No app uploaded yet. Wants a privacy policy URL. |
 | Huawei AppGallery | None | HUAWEI ID with verified developer identity (ID document plus bank document) | Open. |
@@ -68,9 +68,9 @@ Checked on 28 December 2026.
 
 ### F-Droid
 
-The fork is ready at [gaby19971029/fdroiddata](https://gitlab.com/gaby19971029/fdroiddata). The merge request is not open: no release with the new application ID `rocks.gabo.groki` exists yet, and the wake word and short description still say "Hey Grok" (item 2).
+The fork is ready at [gaby19971029/fdroiddata](https://gitlab.com/gaby19971029/fdroiddata). The merge request is not open yet. Release 0.1.80 is the first release with `rocks.gabo.groki`, but the wake word and short description still say "Hey Grok" (item 2).
 
-1. After the Groki release with the new ID exists, add `metadata/rocks.gabo.groki.yml` and `srclibs/sherpa-onnx.yml` on a branch of the fork, with `commit`, version, and `CurrentVersion` from that release. The recipe, the fields to change, and the policy notes are in [FDROID.md](FDROID.md).
+1. Add `metadata/rocks.gabo.groki.yml` and `srclibs/sherpa-onnx.yml` on a branch of the fork. The draft in [FDROID.md](FDROID.md) already names release 0.1.80 (commit `13b56d1c5097668c9b9cf2e5c5473c0812b6cc83`), and its notes explain the fields and policy.
 2. Open the merge request against `fdroid/fdroiddata` `master`: title `New app: Groki`, label `New App`, template filled. F-Droid CI lints and builds it there.
 3. The recipe is not yet tested on their server. The 6-month rule is a risk: the repo is public only since 3 November 2026.
 4. After merge, `UpdateCheckMode: Tags` builds each new `v*` tag.
