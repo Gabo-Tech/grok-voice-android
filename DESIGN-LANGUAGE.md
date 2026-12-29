@@ -98,7 +98,7 @@ Squint test: if a region collapses into one gold or pastel blob, the accent or a
 
 ## Type
 
-UI face: the system sans (`--font-sans`). Do not import a display serif to look expensive.
+App header titles use the brand display face, Archivo (`--font-display`), the same family as the landing page and the wordmark. Body, controls, sheets, and section titles stay on the system sans (`--font-sans`). Do not import another display face.
 
 | Class | Token | Role |
 | --- | --- | --- |
@@ -112,7 +112,7 @@ UI face: the system sans (`--font-sans`). Do not import a display serif to look 
 | `.t-overline` | caption + wide tracking | A real group name, rare |
 | `.t-num` | tabular numerals | Amounts |
 
-Screen titles are sentence case, weight 500, tight tracking. Not condensed all-caps. Section labels are uppercase only when they name a real group.
+App header titles are sentence case, weight 900, 108% width, tight tracking (-0.025em), and shrink to stay on one line. Section and sheet titles are sentence case, weight 500, tight tracking. Not condensed all-caps. Section labels are uppercase only when they name a real group.
 
 Sizes are rem so WebView `textZoom` follows the Android font scale. Layouts grow with the text. Do not clip a label, a bubble, or a control at 130% or 200%. Words do not break mid-word. A region that would shrink to nothing keeps enough height to stay readable, and scrolls inside itself if it must.
 

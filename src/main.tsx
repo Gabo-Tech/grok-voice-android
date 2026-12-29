@@ -5,12 +5,14 @@ import { ShotPage } from "./shot/ShotPage";
 import { bootAppearance, normalizeAppearance, rememberAppearance } from "@/lib/appearance";
 import { installHistory } from "@/lib/history";
 import { installKeyboardInset } from "@/lib/keyboard";
+import { installTitleFit } from "@/lib/titleFit";
 import "./index.css";
 const askedAppearance = new URLSearchParams(window.location.search).get("appearance");
 if (askedAppearance) rememberAppearance(normalizeAppearance(askedAppearance));
 bootAppearance();
 installKeyboardInset();
 installHistory();
+installTitleFit();
 
 const previewZoom = Number(new URLSearchParams(window.location.search).get("textZoom") || "0");
 if (previewZoom > 100 && previewZoom <= 300) {
