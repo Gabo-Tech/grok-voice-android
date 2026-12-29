@@ -630,17 +630,17 @@ p, li, dd { font-size: 1rem; }
   width: 100%;
   max-width: 15ch;
   color: #fbfaf7;
-  font-size: clamp(2rem, 4.3vw, 3.65rem);
+  font-size: clamp(2rem, 3.9vw, 3.5rem);
   line-height: 0.92;
   letter-spacing: -0.03em;
-  hyphens: auto;
+  hyphens: manual;
   overflow-wrap: break-word;
 }
 
 :lang(de) .hero-stack h1,
 :lang(nl) .hero-stack h1 {
   max-width: 18ch;
-  font-size: clamp(1.68rem, 3.5vw, 2.95rem);
+  font-size: clamp(1.6rem, 3.1vw, 2.85rem);
   letter-spacing: -0.035em;
 }
 
@@ -840,11 +840,11 @@ button.quiet:hover { background: var(--btn-bg); color: var(--btn-text); }
 
 .hero-stack > .phone {
   grid-area: phone;
-  justify-self: start;
+  justify-self: center;
   align-self: start;
-  width: clamp(126px, 9vw, 156px);
-  max-width: 156px;
-  margin: 0 0 0 clamp(2px, 0.6vw, 10px);
+  width: clamp(180px, 12vw, 360px);
+  max-width: 360px;
+  margin: 0;
   background: #f2f1ed;
   box-shadow: 7px 7px 0 rgba(255, 255, 255, 0.18);
 }
@@ -862,7 +862,12 @@ button.quiet:hover { background: var(--btn-bg); color: var(--btn-text); }
   box-shadow: 6px 6px 0 rgba(255, 255, 255, 0.15);
 }
 
-.hero-stack .intro figcaption { color: var(--muted-on-dark); }
+.hero-stack .intro figcaption {
+  color: #f2f1ed;
+  font-size: clamp(1.1rem, 1.15vw, 1.25rem);
+  font-weight: 800;
+  letter-spacing: -0.01em;
+}
 
 .intro { display: block; width: 100%; max-width: 100%; min-width: 0; margin: 0; }
 
@@ -1061,7 +1066,7 @@ button.quiet:hover { background: var(--btn-bg); color: var(--btn-text); }
 .badge-row img {
   display: block;
   width: auto;
-  height: 40px;
+  height: clamp(40px, 2.2vw, 84px);
   max-width: 100%;
   object-fit: contain;
 }
@@ -1379,7 +1384,7 @@ button.quiet:hover { background: var(--btn-bg); color: var(--btn-text); }
   color: #fbfaf7;
   font-size: clamp(2.05rem, 5vw, 4rem);
   line-height: 0.92;
-  hyphens: auto;
+  hyphens: manual;
 }
 
 .page-head .lead { margin: 18px 0 0; max-width: 56ch; color: #c8ccd4; }
@@ -1438,7 +1443,7 @@ button.quiet:hover { background: var(--btn-bg); color: var(--btn-text); }
   padding-top: 26px;
   border-top: 2px solid var(--line-soft);
   color: var(--text);
-  font-size: clamp(1.45rem, 2.8vw, 2rem);
+  font-size: clamp(1.4rem, 2.8vw, 2rem);
   line-height: 1;
   letter-spacing: -0.02em;
 }
@@ -1997,7 +2002,7 @@ body.ph-lock { overflow: hidden; }
   }
 
   .hero-stack h1 { max-width: 18ch; }
-  .hero-stack > .phone { width: min(200px, 58vw); max-width: 200px; justify-self: start; align-self: start; margin-left: clamp(4px, 2vw, 16px); transform: rotate(1.6deg); }
+  .hero-stack > .phone { width: min(220px, 60vw); max-width: 220px; justify-self: center; align-self: start; margin: 0; transform: none; }
   .hero-stack .intro { align-self: start; }
 
   .feature,
@@ -2085,10 +2090,9 @@ body.ph-lock { overflow: hidden; }
 
   .hero { padding-top: 16px; }
   .hero > .wrap.hero-stack { padding: 22px 18px; box-shadow: 5px 5px 0 var(--shadow); }
-  .hero-stack h1 { font-size: clamp(2rem, 8.6vw, 2.9rem); }
+  .hero-stack h1 { font-size: clamp(1.8rem, 8.4vw, 2.9rem); }
   :lang(de) .hero-stack h1,
-  :lang(nl) .hero-stack h1 { font-size: clamp(1.35rem, 6.6vw, 2.4rem); }
-  .hero-stack > .phone { width: min(168px, 54vw); max-width: 168px; margin-left: 2px; }
+  :lang(nl) .hero-stack h1 { font-size: clamp(1.3rem, 6.1vw, 2.4rem); }
 
   .hero-grid > div { gap: 14px; }
 
@@ -2222,6 +2226,7 @@ body.ph-lock { overflow: hidden; }
 
 @media (min-width: 1800px) {
   .hero > .wrap.hero-stack { grid-template-columns: minmax(0, 0.8fr) minmax(0, 1.2fr); }
+  .badge-row { gap: clamp(8px, 0.55vw, 20px); }
 
   #features .wrap {
     display: grid;
