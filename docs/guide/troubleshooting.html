@@ -3,10 +3,12 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="theme-color" content="#0e0f11" />
     <title>Groki troubleshooting</title>
     <meta name="description" content="Install, key, pack, microphone, and money problems for Groki on Android." />
     <link rel="canonical" href="https://groki.gabo.rocks/guide/troubleshooting.html" />
-    <link rel="stylesheet" href="../styles.css?v=0.1.76-2" />
+    <script>try{if(localStorage.getItem("gv-theme")==="light")document.documentElement.dataset.theme="light"}catch(e){}</script>
+    <link rel="stylesheet" href="../styles.css?v=0.1.79-3" />
       <link rel="icon" href="../favicon.png" type="image/png" />
     <link rel="apple-touch-icon" href="../apple-touch-icon.png" />
 </head>
@@ -22,14 +24,18 @@
           <li><a href="../changelog.html">Changelog</a></li>
           <li><a href="../develop.html">Develop</a></li>
           <li><a href="https://github.com/Gabo-Tech/grok-voice-android">Source</a></li>
+          <li class="theme"><button type="button" class="theme-toggle" aria-label="Switch to light mode" title="Switch to light mode"><svg class="icon-sun" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4.2"/><path d="M12 2.8v2.4M12 18.8v2.4M2.8 12h2.4M18.8 12h2.4M5.5 5.5l1.7 1.7M16.8 16.8l1.7 1.7M18.5 5.5l-1.7 1.7M7.2 16.8l-1.7 1.7"/></svg><svg class="icon-moon" viewBox="0 0 24 24" aria-hidden="true"><path d="M20.2 14.6A8.4 8.4 0 0 1 9.4 3.8 8.4 8.4 0 1 0 20.2 14.6z"/></svg></button></li>
         </ul>
       </nav>
     </header>
     <main id="content">
       <section class="hero">
         <div class="wrap narrow">
+          <header class="page-head">
           <p class="chapter">Troubleshooting</p>
           <h1>When a step stops.</h1>
+        </header>
+        <div class="page-body">
 
           <h2>The APK will not install</h2>
           <ul>
@@ -75,12 +81,20 @@
             <li>Opening the dialer does not place the call. <code>place_call</code> says the number and dials after yes. Answer, decline, and hang up happen only when you say so.</li>
           </ul>
           <p>Back to the <a href="./index.html">guide</a>.</p>
+          </div>
         </div>
       </section>
     </main>
     <footer>
       <div class="wrap narrow"><p><a href="./index.html">Guide</a></p></div>
     </footer>
-    <script src="../main.js?v=0.1.76-3"></script>
+    <nav class="mobile-nav" aria-label="Mobile">
+      <a href="./index.html" class="is-active" aria-current="page"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 6.5C10.3 5.2 8.2 4.7 5 4.7v12.6c3.2 0 5.3.5 7 1.8 1.7-1.3 3.8-1.8 7-1.8V4.7c-3.2 0-5.3.5-7 1.8z"/><path d="M12 6.5v12.6"/></svg><span>Guide</span></a>
+      <a href="./commands.html"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="4.5" width="17" height="15" rx="2.5"/><path d="m7.5 9.5 3 2.5-3 2.5M12.5 15h4"/></svg><span>Commands</span></a>
+      <a href="../changelog.html"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 6.5h14M5 12h14M5 17.5h9"/><circle cx="3" cy="6.5" r=".7" fill="currentColor" stroke="none"/><circle cx="3" cy="12" r=".7" fill="currentColor" stroke="none"/><circle cx="3" cy="17.5" r=".7" fill="currentColor" stroke="none"/></svg><span>Changelog</span></a>
+      <a href="../develop.html"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m8.5 8-4 4 4 4M15.5 8l4 4-4 4M13.5 5.5l-3 13"/></svg><span>Develop</span></a>
+      <a href="https://github.com/Gabo-Tech/grok-voice-android"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="6.5" cy="5.5" r="2"/><circle cx="6.5" cy="18.5" r="2"/><circle cx="17.5" cy="8" r="2"/><path d="M6.5 7.5v9M17.5 10v1.5c0 2.5-2 3.5-5 3.5H8.5"/></svg><span>Source</span></a>
+    </nav>
+    <script src="../main.js?v=0.1.76-7"></script>
   </body>
 </html>

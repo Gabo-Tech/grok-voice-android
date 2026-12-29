@@ -4,6 +4,7 @@
    The English home page loads this file from the head, so a redirect
    runs before the body paints. */
 const GV_LANG_KEY = "gv-lang";
+const GV_THEME_KEY = "gv-theme";
 
 const GV_LANGS = [
   { id: "en", htmlLang: "en", hreflang: "en", name: "English", path: "/", available: true },
@@ -18,6 +19,8 @@ const GV_LANGS = [
 const GV_UI = {
   en: {
     language: "Language",
+    themeLight: "Switch to light mode",
+    themeDark: "Switch to dark mode",
     play: "Play",
     pause: "Pause",
     mute: "Mute",
@@ -40,6 +43,8 @@ const GV_UI = {
   },
   es: {
     language: "Idioma",
+    themeLight: "Cambiar al modo claro",
+    themeDark: "Cambiar al modo oscuro",
     play: "Reproducir",
     pause: "Pausar",
     mute: "Silenciar",
@@ -62,6 +67,8 @@ const GV_UI = {
   },
   "de-CH": {
     language: "Sprache",
+    themeLight: "Zum hellen Modus wechseln",
+    themeDark: "Zum dunklen Modus wechseln",
     play: "Wiedergeben",
     pause: "Pause",
     mute: "Stumm",
@@ -84,6 +91,8 @@ const GV_UI = {
   },
   nl: {
     language: "Taal",
+    themeLight: "Naar de lichte modus",
+    themeDark: "Naar de donkere modus",
     play: "Afspelen",
     pause: "Pauzeren",
     mute: "Dempen",
@@ -106,6 +115,8 @@ const GV_UI = {
   },
   "ca-ES-valencia": {
     language: "Llengua",
+    themeLight: "Canviar al mode clar",
+    themeDark: "Canviar al mode fosc",
     play: "Reproduir",
     pause: "Pausa",
     mute: "Silencia",
@@ -128,6 +139,8 @@ const GV_UI = {
   },
   it: {
     language: "Lingua",
+    themeLight: "Passa alla modalità chiara",
+    themeDark: "Passa alla modalità scura",
     play: "Riproduci",
     pause: "Pausa",
     mute: "Silenzia",
@@ -150,6 +163,8 @@ const GV_UI = {
   },
   "pt-BR": {
     language: "Idioma",
+    themeLight: "Mudar para o modo claro",
+    themeDark: "Mudar para o modo escuro",
     play: "Reproduzir",
     pause: "Pausar",
     mute: "Silenciar",
@@ -187,7 +202,8 @@ function gvUi() {
   const exact = Object.keys(GV_UI).find((key) => key.toLowerCase() === lower);
   if (exact) return GV_UI[exact];
   const base = lower.split("-")[0];
-  return GV_UI[base] || GV_UI.en;
+  const alias = { de: "de-CH", pt: "pt-BR", ca: "ca-ES-valencia" }[base];
+  return GV_UI[base] || (alias && GV_UI[alias]) || GV_UI.en;
 }
 
 function gvLabel(key, node) {
@@ -251,6 +267,44 @@ function gvCurrentLang() {
     GV_LANGS.find((lang) => gvMatches(lang, tag)) ||
     GV_LANGS[0]
   );
+}
+
+/* Theme. Dark is the default. A saved "light" choice sets
+   data-theme="light" on <html>; the head script does that before paint,
+   and styles.css swaps the tokens. */
+function gvTheme() {
+  return document.documentElement.dataset.theme === "light" ? "light" : "dark";
+}
+
+function gvSyncTheme() {
+  const theme = gvTheme();
+  const ui = gvUi();
+  const label = theme === "light"
+    ? (ui.themeDark || GV_UI.en.themeDark)
+    : (ui.themeLight || GV_UI.en.themeLight);
+  document.querySelectorAll(".theme-toggle").forEach((button) => {
+    button.setAttribute("aria-label", label);
+    button.setAttribute("title", label);
+  });
+  const meta = document.querySelector('meta[name="theme-color"]');
+  if (meta) meta.setAttribute("content", getComputedStyle(document.body).backgroundColor);
+}
+
+function mountThemeToggle() {
+  gvSyncTheme();
+  document.querySelectorAll(".theme-toggle").forEach((button) => {
+    button.addEventListener("click", () => {
+      const next = gvTheme() === "light" ? "dark" : "light";
+      if (next === "light") document.documentElement.dataset.theme = "light";
+      else document.documentElement.removeAttribute("data-theme");
+      try {
+        localStorage.setItem(GV_THEME_KEY, next);
+      } catch {
+        /* the switch still works for this page */
+      }
+      gvSyncTheme();
+    });
+  });
 }
 
 function mountLangSwitch() {
@@ -354,6 +408,7 @@ function boot() {
   });
 
   mountLangSwitch();
+  mountThemeToggle();
 
   const copy = document.querySelector("#copy-cmd");
   const command = document.querySelector("#install-cmd");
