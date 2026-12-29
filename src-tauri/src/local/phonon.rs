@@ -335,10 +335,8 @@ pub fn download_model(
     if let Some(reason) = gate_error(model, token) {
         return Err(reason.into());
     }
-    packs::begin_download()?;
-    let result = download_model_locked(root, model, token, &mut progress);
-    packs::end_download();
-    result
+    let _lock = packs::DownloadLock::take()?;
+    download_model_locked(root, model, token, &mut progress)
 }
 
 fn download_model_locked(
@@ -408,35 +406,31 @@ pub fn download_voice(
     if !crate::http::https_url_allowed(&url, &["huggingface.co", "*.huggingface.co", "*.hf.co"]) {
         return Err("download address was not https".into());
     }
-    packs::begin_download()?;
+    let _lock = packs::DownloadLock::take()?;
     let dest = voice_path(root, id);
-    let result = (|| {
-        if let Some(parent) = dest.parent() {
-            fs::create_dir_all(parent).map_err(|err| err.to_string())?;
-        }
-        let spec = AssetFile {
-            name: "voice.safetensors",
-            bytes: 0,
-            sha256: "",
-        };
-        download_file(
-            &dest,
-            &url,
-            &spec,
-            model_by_id("phonon-31m-en").expect("public model"),
-            "",
-            0,
-            0,
-            &mut progress,
-        )?;
-        if !safetensors_header(&dest) || file_len(&dest) < 1_000 {
-            let _ = fs::remove_file(&dest);
-            return Err("That voice file could not be read.".into());
-        }
-        Ok(())
-    })();
-    packs::end_download();
-    result
+    if let Some(parent) = dest.parent() {
+        fs::create_dir_all(parent).map_err(|err| err.to_string())?;
+    }
+    let spec = AssetFile {
+        name: "voice.safetensors",
+        bytes: 0,
+        sha256: "",
+    };
+    download_file(
+        &dest,
+        &url,
+        &spec,
+        model_by_id("phonon-31m-en").expect("public model"),
+        "",
+        0,
+        0,
+        &mut progress,
+    )?;
+    if !safetensors_header(&dest) || file_len(&dest) < 1_000 {
+        let _ = fs::remove_file(&dest);
+        return Err("That voice file could not be read.".into());
+    }
+    Ok(())
 }
 
 pub fn delete_voice(root: &Path, id: &str) -> Result<(), String> {

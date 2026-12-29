@@ -4,8 +4,10 @@ use std::{
     fs::{self, File},
     io::{self, Read, Write},
     path::{Component, Path, PathBuf},
-    sync::atomic::{AtomicBool, Ordering},
 };
+
+#[cfg(not(test))]
+use std::sync::atomic::{AtomicBool, Ordering};
 
 use serde::{Deserialize, Serialize};
 use sha2::{Digest, Sha256};
@@ -718,18 +720,42 @@ fn dir_bytes(path: &Path) -> u64 {
     total
 }
 
+const BUSY_ERROR: &str = "A pack download is already running.";
+
+/// One download at a time for the whole process. Cargo runs tests on parallel
+/// threads in one process, so in test builds the slot is per thread and tests
+/// do not fail each other with "already running".
+#[cfg(not(test))]
 static BUSY: AtomicBool = AtomicBool::new(false);
 
-pub(crate) fn begin_download() -> Result<(), String> {
-    if BUSY.swap(true, Ordering::AcqRel) {
-        Err("A pack download is already running.".into())
-    } else {
-        Ok(())
+#[cfg(test)]
+std::thread_local! {
+    static BUSY: std::cell::Cell<bool> = const { std::cell::Cell::new(false) };
+}
+
+/// Holds the one-download slot until it is dropped.
+pub(crate) struct DownloadLock;
+
+impl DownloadLock {
+    pub(crate) fn take() -> Result<Self, String> {
+        #[cfg(not(test))]
+        let busy = BUSY.swap(true, Ordering::AcqRel);
+        #[cfg(test)]
+        let busy = BUSY.with(|busy| busy.replace(true));
+        if busy {
+            return Err(BUSY_ERROR.into());
+        }
+        Ok(DownloadLock)
     }
 }
 
-pub(crate) fn end_download() {
-    BUSY.store(false, Ordering::Release);
+impl Drop for DownloadLock {
+    fn drop(&mut self) {
+        #[cfg(not(test))]
+        BUSY.store(false, Ordering::Release);
+        #[cfg(test)]
+        BUSY.with(|busy| busy.set(false));
+    }
 }
 
 pub fn piper_ready(root: &Path, lang: &str) -> bool {
@@ -780,27 +806,19 @@ pub fn download_pack_with_token(
     token: &str,
     mut progress: impl FnMut(PackProgress),
 ) -> Result<(), String> {
+    if !crate::fdroid::asset_allowed(id) {
+        return Err(crate::fdroid::REFUSAL.into());
+    }
     if id == crate::local::voxnexus::ID {
-        if BUSY.swap(true, Ordering::AcqRel) {
-            return Err("A pack download is already running.".into());
-        }
-        let result = crate::local::voxnexus::download(root, token, &mut progress);
-        BUSY.store(false, Ordering::Release);
-        return result;
+        let _lock = DownloadLock::take()?;
+        return crate::local::voxnexus::download(root, token, &mut progress);
     }
     let spec = PACKS
         .iter()
         .find(|spec| spec.id == id)
         .ok_or_else(|| format!("unknown pack {id}"))?;
-    if !crate::fdroid::asset_allowed(spec.id) {
-        return Err(crate::fdroid::REFUSAL.into());
-    }
-    if BUSY.swap(true, Ordering::AcqRel) {
-        return Err("A pack download is already running.".into());
-    }
-    let result = download_locked(root, spec, &mut progress);
-    BUSY.store(false, Ordering::Release);
-    result
+    let _lock = DownloadLock::take()?;
+    download_locked(root, spec, &mut progress)
 }
 
 fn download_locked(
@@ -921,11 +939,8 @@ fn read_hearing_choice(root: &Path) -> String {
 }
 
 pub fn import_custom_file(root: &Path, src: &Path, name: &str, family: &str) -> Result<(), String> {
-    if BUSY.swap(true, Ordering::AcqRel) {
-        return Err("A pack download is already running.".into());
-    }
+    let _lock = DownloadLock::take()?;
     let result = install_custom(root, src, name, family, "file", "", "", false);
-    BUSY.store(false, Ordering::Release);
     if result.is_err() && src.file_name().and_then(|name| name.to_str()) == Some(INCOMING_FILE) {
         let _ = fs::remove_file(src);
     }
@@ -942,24 +957,18 @@ pub fn download_custom_model(
 ) -> Result<(), String> {
     let sha = normalize_sha(sha256)?;
     crate::http::custom_download_url(url)?;
-    if BUSY.swap(true, Ordering::AcqRel) {
-        return Err("A pack download is already running.".into());
+    let _lock = DownloadLock::take()?;
+    let dir = root.join(CUSTOM_LLM);
+    fs::create_dir_all(&dir).map_err(|err| err.to_string())?;
+    let partial = dir.join("download.partial");
+    download_public(&partial, url, sha.as_deref(), &mut progress)?;
+    let checked = sha.is_some();
+    let sha_hex = sha.unwrap_or_default();
+    let installed = install_custom(root, &partial, name, family, "url", url, &sha_hex, checked);
+    if installed.is_err() {
+        let _ = fs::remove_file(&partial);
     }
-    let result = (|| {
-        let dir = root.join(CUSTOM_LLM);
-        fs::create_dir_all(&dir).map_err(|err| err.to_string())?;
-        let partial = dir.join("download.partial");
-        download_public(&partial, url, sha.as_deref(), &mut progress)?;
-        let checked = sha.is_some();
-        let sha_hex = sha.unwrap_or_default();
-        let installed = install_custom(root, &partial, name, family, "url", url, &sha_hex, checked);
-        if installed.is_err() {
-            let _ = fs::remove_file(&partial);
-        }
-        installed
-    })();
-    BUSY.store(false, Ordering::Release);
-    result
+    installed
 }
 
 fn spec_by_id(id: &str) -> Option<&'static Spec> {
@@ -2144,6 +2153,18 @@ mod tests {
             "The checksum must be a SHA-256 hex string."
         );
         let _ = fs::remove_dir_all(&root);
+    }
+
+    #[test]
+    fn only_one_download_runs_at_a_time() {
+        let first = DownloadLock::take();
+        assert!(first.is_ok());
+        assert_eq!(
+            DownloadLock::take().err().unwrap(),
+            "A pack download is already running."
+        );
+        drop(first);
+        assert!(DownloadLock::take().is_ok());
     }
 
     #[test]
