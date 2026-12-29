@@ -3,10 +3,12 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="theme-color" content="#0e0f11" />
     <title>Privacy policy · Groki</title>
     <meta name="description" content="How Groki, the free Android voice assistant, handles your data. No account, no ads, no analytics, and no server of its own." />
     <link rel="canonical" href="https://groki.gabo.rocks/privacy.html" />
-    <link rel="stylesheet" href="./styles.css?v=0.1.76-2" />
+    <script>try{if(localStorage.getItem("gv-theme")==="light")document.documentElement.dataset.theme="light"}catch(e){}</script>
+    <link rel="stylesheet" href="./styles.css?v=0.1.79-3" />
     <link rel="icon" href="./favicon.png" type="image/png" />
     <link rel="apple-touch-icon" href="./apple-touch-icon.png" />
   </head>
@@ -22,100 +24,112 @@
           <li><a href="guide/commands.html">Commands</a></li>
           <li><a href="./develop.html">Develop</a></li>
           <li><a href="https://github.com/Gabo-Tech/grok-voice-android">Source</a></li>
+          <li class="theme"><button type="button" class="theme-toggle" aria-label="Switch to light mode" title="Switch to light mode"><svg class="icon-sun" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4.2"/><path d="M12 2.8v2.4M12 18.8v2.4M2.8 12h2.4M18.8 12h2.4M5.5 5.5l1.7 1.7M16.8 16.8l1.7 1.7M18.5 5.5l-1.7 1.7M7.2 16.8l-1.7 1.7"/></svg><svg class="icon-moon" viewBox="0 0 24 24" aria-hidden="true"><path d="M20.2 14.6A8.4 8.4 0 0 1 9.4 3.8 8.4 8.4 0 1 0 20.2 14.6z"/></svg></button></li>
         </ul>
       </nav>
     </header>
     <main id="content">
       <section class="hero">
         <div class="wrap narrow">
-          <img class="mark" src="./icon.png" width="1024" height="1024" alt="Groki app icon" />
-          <p class="chapter">Privacy policy</p>
-          <h1>Your phone holds your data.</h1>
-          <p class="lead">Groki is a free, open source voice assistant for Android. It has no account, no ads, no analytics, and no server of its own. This policy says what stays on your phone and when the app uses the network.</p>
-          <p class="fine">Last updated: 28 December 2026</p>
+          <header class="page-head">
+            <img class="mark" src="./icon.png" width="1024" height="1024" alt="Groki app icon" />
+            <p class="chapter">Privacy policy</p>
+            <h1>Your phone holds your data.</h1>
+            <p class="lead">Groki is a free, open source voice assistant for Android. It has no account, no ads, no analytics, and no server of its own. This policy says what stays on your phone and when the app uses the network.</p>
+          </header>
+          <div class="page-body">
+            <p class="fine">Last updated: 28 December 2026</p>
 
-          <h2 id="short">In short</h2>
-          <ul>
-            <li>Notes, reminders, alarms, calendar events, People, Finance, pinned facts, settings, and Talk history are stored on your phone.</li>
-            <li>The developer runs no server and collects no personal data. The app has no analytics and no tracking tools.</li>
-            <li>Out of the box, a new install talks on the phone, in English, with no account and no key. Speech recognition, the reply, and the voice all run on the phone.</li>
-            <li>The app uses the network only for the features listed below. A cloud voice is used only if you add your own API key for it.</li>
-            <li>Your data is not sold or shared by the developer. Nothing is uploaded in the background.</li>
-          </ul>
+            <h2 id="short">In short</h2>
+            <ul>
+              <li>Notes, reminders, alarms, calendar events, People, Finance, pinned facts, settings, and Talk history are stored on your phone.</li>
+              <li>The developer runs no server and collects no personal data. The app has no analytics and no tracking tools.</li>
+              <li>Out of the box, a new install talks on the phone, in English, with no account and no key. Speech recognition, the reply, and the voice all run on the phone.</li>
+              <li>The app uses the network only for the features listed below. A cloud voice is used only if you add your own API key for it.</li>
+              <li>Your data is not sold or shared by the developer. Nothing is uploaded in the background.</li>
+            </ul>
 
-          <h2 id="who">Who is responsible</h2>
-          <p>Groki is made by Gabriel Clemente, an individual developer. The source code is published under the MIT license at <a href="https://github.com/Gabo-Tech/grok-voice-android">github.com/Gabo-Tech/grok-voice-android</a>. Questions about this policy can go to the <a href="https://github.com/Gabo-Tech/grok-voice-android/issues">issue tracker</a>.</p>
+            <h2 id="who">Who is responsible</h2>
+            <p>Groki is made by Gabriel Clemente, an individual developer. The source code is published under the MIT license at <a href="https://github.com/Gabo-Tech/grok-voice-android">github.com/Gabo-Tech/grok-voice-android</a>. Questions about this policy can go to the <a href="https://github.com/Gabo-Tech/grok-voice-android/issues">issue tracker</a>.</p>
 
-          <h2 id="on-device">What stays on your phone</h2>
-          <ul>
-            <li><strong>Your records.</strong> Notes, calendar events, reminders, alarms, countdowns, People, Finance (accounts, cards, transactions, budgets, investments, manual rates), and pinned facts.</li>
-            <li><strong>Talk.</strong> Conversation text and voice-time counters.</li>
-            <li><strong>Settings and keys.</strong> Your choices, and the API keys you add for xAI, OpenAI, 1min.ai, or Hugging Face. Keys live in an encrypted on-device vault; on Android the vault key is held by the Android Keystore.</li>
-            <li><strong>Wake word.</strong> The recordings you make to teach the wake word, and the model built from them. The wake word is matched on the phone. The recordings are not uploaded.</li>
-            <li><strong>Offline models.</strong> Speech, language, and voice packs are downloaded to the phone during setup or later, when you choose. They are not in the app package.</li>
-            <li><strong>Files you pick.</strong> Alarm sounds, music already on the phone, and backups.</li>
-          </ul>
-          <p>Clearing the app's storage or uninstalling the app removes this data from the phone. Downloaded music files and audio files are not touched.</p>
+            <h2 id="on-device">What stays on your phone</h2>
+            <ul>
+              <li><strong>Your records.</strong> Notes, calendar events, reminders, alarms, countdowns, People, Finance (accounts, cards, transactions, budgets, investments, manual rates), and pinned facts.</li>
+              <li><strong>Talk.</strong> Conversation text and voice-time counters.</li>
+              <li><strong>Settings and keys.</strong> Your choices, and the API keys you add for xAI, OpenAI, 1min.ai, or Hugging Face. Keys live in an encrypted on-device vault; on Android the vault key is held by the Android Keystore.</li>
+              <li><strong>Wake word.</strong> The recordings you make to teach the wake word, and the model built from them. The wake word is matched on the phone. The recordings are not uploaded.</li>
+              <li><strong>Offline models.</strong> Speech, language, and voice packs are downloaded to the phone during setup or later, when you choose. They are not in the app package.</li>
+              <li><strong>Files you pick.</strong> Alarm sounds, music already on the phone, and backups.</li>
+            </ul>
+            <p>Clearing the app's storage or uninstalling the app removes this data from the phone. Downloaded music files and audio files are not touched.</p>
 
-          <h2 id="network">When Groki uses the network</h2>
-          <ul>
-            <li><strong>Cloud voice you turn on.</strong> If you paste your own key for xAI or OpenAI and pick it, your speech and text for that conversation are sent to that provider, and its reply comes back. If you add a key for 1min.ai, only the text is sent there and it writes the reply; hearing and the voice stay on the phone. The provider's own privacy policy applies to what it receives. If you never add a key, none of this happens.</li>
-            <li><strong>Web search.</strong> When you ask Groki to search the web, it sends the query to DuckDuckGo. In the on-device path the query comes from the model on your phone, not from xAI.</li>
-            <li><strong>Exchange rates and prices.</strong> Finance fetches the day's reference rates and asset prices from public sources, such as Frankfurter and other rate hosts, CoinGecko, Coinbase, Kraken, CoinPaprika, and a few other market data providers. A request names only the currencies or tickers needed. It carries no account or contact details.</li>
-            <li><strong>Model downloads.</strong> Offline packs come from GitHub and Hugging Face. A Hugging Face token is optional, is used only for gated models you choose, and is sent only to Hugging Face.</li>
-            <li><strong>Update check.</strong> The GitHub build asks the GitHub API whether a newer release exists. If one does, the app opens the download page in your browser. It never installs an APK by itself. The F-Droid build does not check for updates and makes no such request.</li>
-            <li><strong>YouTube and other apps.</strong> An alarm can play a YouTube video, and a request "on YouTube" opens a search or a link in YouTube or your browser. The app does not download that video. Playing music uses your phone's player. Calls, messages, and shares open your phone's dialer or the share sheet, and nothing is sent until you confirm in that app.</li>
-          </ul>
+            <h2 id="network">When Groki uses the network</h2>
+            <ul>
+              <li><strong>Cloud voice you turn on.</strong> If you paste your own key for xAI or OpenAI and pick it, your speech and text for that conversation are sent to that provider, and its reply comes back. If you add a key for 1min.ai, only the text is sent there and it writes the reply; hearing and the voice stay on the phone. The provider's own privacy policy applies to what it receives. If you never add a key, none of this happens.</li>
+              <li><strong>Web search.</strong> When you ask Groki to search the web, it sends the query to DuckDuckGo. In the on-device path the query comes from the model on your phone, not from xAI.</li>
+              <li><strong>Exchange rates and prices.</strong> Finance fetches the day's reference rates and asset prices from public sources, such as Frankfurter and other rate hosts, CoinGecko, Coinbase, Kraken, CoinPaprika, and a few other market data providers. A request names only the currencies or tickers needed. It carries no account or contact details.</li>
+              <li><strong>Model downloads.</strong> Offline packs come from GitHub and Hugging Face. A Hugging Face token is optional, is used only for gated models you choose, and is sent only to Hugging Face.</li>
+              <li><strong>Update check.</strong> The GitHub build asks the GitHub API whether a newer release exists. If one does, the app opens the download page in your browser. It never installs an APK by itself. The F-Droid build does not check for updates and makes no such request.</li>
+              <li><strong>YouTube and other apps.</strong> An alarm can play a YouTube video, and a request "on YouTube" opens a search or a link in YouTube or your browser. The app does not download that video. Playing music uses your phone's player. Calls, messages, and shares open your phone's dialer or the share sheet, and nothing is sent until you confirm in that app.</li>
+            </ul>
 
-          <h2 id="permissions">Permissions and why Groki asks for them</h2>
-          <p>Android grants these only after you allow them. Groki uses them on the phone to do what you ask:</p>
-          <ul>
-            <li><strong>Microphone.</strong> Talk, hands-free listening, and wake-word training. The microphone is in use while Talk is active or Listen is on, and the notification says so.</li>
-            <li><strong>Notifications and battery.</strong> Reminders, alarms, spoken notices, and the hands-free microphone service. Unrestricted battery use is optional and only keeps listening alive with the screen off.</li>
-            <li><strong>Calendar and contacts.</strong> To read your calendar and answer questions about people, and to save events you ask for. Contacts are read, never changed.</li>
-            <li><strong>Do Not Disturb access.</strong> To turn Do Not Disturb on or off when you ask.</li>
-            <li><strong>Phone, SMS, call log, and notification access.</strong> Used only for the spoken alerts features you turn on under Settings, Spoken alerts. Message reading is off until you turn it on. Text is kept on the phone and reaches a cloud model only if you are talking with that model. A call or message happens only after you confirm, or when you tap in the opened app.</li>
-            <li><strong>Music and audio files.</strong> To play songs and alarm sounds already on your phone.</li>
-          </ul>
+            <h2 id="permissions">Permissions and why Groki asks for them</h2>
+            <p>Android grants these only after you allow them. Groki uses them on the phone to do what you ask:</p>
+            <ul>
+              <li><strong>Microphone.</strong> Talk, hands-free listening, and wake-word training. The microphone is in use while Talk is active or Listen is on, and the notification says so.</li>
+              <li><strong>Notifications and battery.</strong> Reminders, alarms, spoken notices, and the hands-free microphone service. Unrestricted battery use is optional and only keeps listening alive with the screen off.</li>
+              <li><strong>Calendar and contacts.</strong> To read your calendar and answer questions about people, and to save events you ask for. Contacts are read, never changed.</li>
+              <li><strong>Do Not Disturb access.</strong> To turn Do Not Disturb on or off when you ask.</li>
+              <li><strong>Phone, SMS, call log, and notification access.</strong> Used only for the spoken alerts features you turn on under Settings, Spoken alerts. Message reading is off until you turn it on. Text is kept on the phone and reaches a cloud model only if you are talking with that model. A call or message happens only after you confirm, or when you tap in the opened app.</li>
+              <li><strong>Music and audio files.</strong> To play songs and alarm sounds already on your phone.</li>
+            </ul>
 
-          <h2 id="backups">Backups and sharing</h2>
-          <p>Backup is started by you and writes a file on your phone. It holds your saved records, settings, and the keys you added. Talk history and voice-time counters stay on the phone and are not in the backup. If you set a passphrase, the file is encrypted with AES-256-GCM; if you leave the passphrase blank, the file is not encrypted. The app opens the system share sheet so you decide where the file goes. The developer never receives it. Sharing a note or PDF works the same way.</p>
+            <h2 id="backups">Backups and sharing</h2>
+            <p>Backup is started by you and writes a file on your phone. It holds your saved records, settings, and the keys you added. Talk history and voice-time counters stay on the phone and are not in the backup. If you set a passphrase, the file is encrypted with AES-256-GCM; if you leave the passphrase blank, the file is not encrypted. The app opens the system share sheet so you decide where the file goes. The developer never receives it. Sharing a note or PDF works the same way.</p>
 
-          <h2 id="third-parties">Third-party services</h2>
-          <p>These services receive data only in the cases named above. Each has its own privacy policy:</p>
-          <ul>
-            <li><a href="https://x.ai/legal/privacy-policy">xAI</a> — optional cloud voice with your key.</li>
-            <li><a href="https://openai.com/policies/privacy-policy">OpenAI</a> — optional cloud voice with your key.</li>
-            <li><a href="https://1min.ai/privacy">1min.ai</a> — optional cloud reply with your key (text only).</li>
-            <li><a href="https://duckduckgo.com/privacy">DuckDuckGo</a> — web search you ask for.</li>
-            <li><a href="https://huggingface.co/privacy">Hugging Face</a> — model downloads, including gated models with your token.</li>
-            <li><a href="https://docs.github.com/en/site-policy/privacy-policies/github-general-privacy-statement">GitHub</a> — app updates and some model downloads.</li>
-            <li><a href="https://policies.google.com/privacy">Google and YouTube</a> — YouTube links and searches you ask for.</li>
-          </ul>
-          <p>Exchange-rate and price providers are listed in the <a href="guide/commands.html">command guide</a> under Finance. As with any internet request, these hosts see your IP address and normal connection details.</p>
+            <h2 id="third-parties">Third-party services</h2>
+            <p>These services receive data only in the cases named above. Each has its own privacy policy:</p>
+            <ul>
+              <li><a href="https://x.ai/legal/privacy-policy">xAI</a> — optional cloud voice with your key.</li>
+              <li><a href="https://openai.com/policies/privacy-policy">OpenAI</a> — optional cloud voice with your key.</li>
+              <li><a href="https://1min.ai/privacy">1min.ai</a> — optional cloud reply with your key (text only).</li>
+              <li><a href="https://duckduckgo.com/privacy">DuckDuckGo</a> — web search you ask for.</li>
+              <li><a href="https://huggingface.co/privacy">Hugging Face</a> — model downloads, including gated models with your token.</li>
+              <li><a href="https://docs.github.com/en/site-policy/privacy-policies/github-general-privacy-statement">GitHub</a> — app updates and some model downloads.</li>
+              <li><a href="https://policies.google.com/privacy">Google and YouTube</a> — YouTube links and searches you ask for.</li>
+            </ul>
+            <p>Exchange-rate and price providers are listed in the <a href="guide/commands.html">command guide</a> under Finance. As with any internet request, these hosts see your IP address and normal connection details.</p>
 
-          <h2 id="not">What Groki does not do</h2>
-          <ul>
-            <li>No account, no sign-in, no cloud sync.</li>
-            <li>No ads, no analytics, no crash reporting to the developer, no tracking IDs.</li>
-            <li>No selling or renting of personal data.</li>
-            <li>No upload of your notes, calendar, contacts, messages, or Finance records to the developer.</li>
-          </ul>
+            <h2 id="not">What Groki does not do</h2>
+            <ul>
+              <li>No account, no sign-in, no cloud sync.</li>
+              <li>No ads, no analytics, no crash reporting to the developer, no tracking IDs.</li>
+              <li>No selling or renting of personal data.</li>
+              <li>No upload of your notes, calendar, contacts, messages, or Finance records to the developer.</li>
+            </ul>
 
-          <h2 id="children">Children</h2>
-          <p>Groki is a general-purpose tool intended for adults. It is not directed to children under 13, and the developer does not knowingly collect personal information from children.</p>
+            <h2 id="children">Children</h2>
+            <p>Groki is a general-purpose tool intended for adults. It is not directed to children under 13, and the developer does not knowingly collect personal information from children.</p>
 
-          <h2 id="changes">Changes to this policy</h2>
-          <p>When the app changes how it handles data, this page changes too. The date at the top says when it last changed. The history of this file is public in the source repository.</p>
+            <h2 id="changes">Changes to this policy</h2>
+            <p>When the app changes how it handles data, this page changes too. The date at the top says when it last changed. The history of this file is public in the source repository.</p>
 
-          <h2 id="contact">Contact</h2>
-          <p>Open an issue at <a href="https://github.com/Gabo-Tech/grok-voice-android/issues">github.com/Gabo-Tech/grok-voice-android/issues</a>.</p>
+            <h2 id="contact">Contact</h2>
+            <p>Open an issue at <a href="https://github.com/Gabo-Tech/grok-voice-android/issues">github.com/Gabo-Tech/grok-voice-android/issues</a>.</p>
+          </div>
         </div>
       </section>
     </main>
     <footer>
       <div class="wrap narrow"><p><a href="./index.html">Groki</a> · <a href="guide/index.html">Guide</a> · <a href="./privacy.html">Privacy</a> · <a href="https://github.com/Gabo-Tech/grok-voice-android">GitHub</a></p></div>
     </footer>
-    <script src="./main.js?v=0.1.76-2"></script>
+    <nav class="mobile-nav" aria-label="Mobile">
+      <a href="guide/index.html"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 6.5C10.3 5.2 8.2 4.7 5 4.7v12.6c3.2 0 5.3.5 7 1.8 1.7-1.3 3.8-1.8 7-1.8V4.7c-3.2 0-5.3.5-7 1.8z"/><path d="M12 6.5v12.6"/></svg><span>Guide</span></a>
+      <a href="guide/commands.html"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="4.5" width="17" height="15" rx="2.5"/><path d="m7.5 9.5 3 2.5-3 2.5M12.5 15h4"/></svg><span>Commands</span></a>
+      <a href="changelog.html"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 6.5h14M5 12h14M5 17.5h9"/><circle cx="3" cy="6.5" r=".7" fill="currentColor" stroke="none"/><circle cx="3" cy="12" r=".7" fill="currentColor" stroke="none"/><circle cx="3" cy="17.5" r=".7" fill="currentColor" stroke="none"/></svg><span>Changelog</span></a>
+      <a href="develop.html"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m8.5 8-4 4 4 4M15.5 8l4 4-4 4M13.5 5.5l-3 13"/></svg><span>Develop</span></a>
+      <a href="https://github.com/Gabo-Tech/grok-voice-android"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="6.5" cy="5.5" r="2"/><circle cx="6.5" cy="18.5" r="2"/><circle cx="17.5" cy="8" r="2"/><path d="M6.5 7.5v9M17.5 10v1.5c0 2.5-2 3.5-5 3.5H8.5"/></svg><span>Source</span></a>
+    </nav>
+    <script src="./main.js?v=0.1.76-7"></script>
   </body>
 </html>
