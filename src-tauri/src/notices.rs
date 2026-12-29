@@ -1267,7 +1267,7 @@ mod tests {
             plan_spoken_notice(&spoken("countdown"), "Check EURUSD price", "Countdown"),
             "Hey, the check EURUSD price timer is done."
         );
-        let phone = include_str!("../gen/android/app/src/main/java/ai/grokvoice/app/PhoneActions.kt");
+        let phone = include_str!("../gen/android/app/src/main/java/rocks/gabo/groki/PhoneActions.kt");
         let notify = phone.split("fun notify").nth(1).unwrap().split("fun listEvents").next().unwrap();
         assert!(notify.contains("SpokenAlerts.enqueue"));
         assert!(notify.contains("\"event\""));
@@ -1353,16 +1353,16 @@ mod tests {
         missing["delivery"] = json!("");
         assert_eq!(plan_spoken_notice(&missing, "Check EURUSD price", "Reminder"), "");
 
-        let spoken = include_str!("../gen/android/app/src/main/java/ai/grokvoice/app/SpokenAlerts.kt");
-        let service = include_str!("../gen/android/app/src/main/java/ai/grokvoice/app/SpokenNoticeService.kt");
+        let spoken = include_str!("../gen/android/app/src/main/java/rocks/gabo/groki/SpokenAlerts.kt");
+        let service = include_str!("../gen/android/app/src/main/java/rocks/gabo/groki/SpokenNoticeService.kt");
         let manifest = include_str!("../gen/android/app/src/main/AndroidManifest.xml");
-        let phone = include_str!("../gen/android/app/src/main/java/ai/grokvoice/app/PhoneActions.kt");
+        let phone = include_str!("../gen/android/app/src/main/java/rocks/gabo/groki/PhoneActions.kt");
         let notify = phone.split("fun notify").nth(1).unwrap().split("fun listEvents").next().unwrap();
         let posted = notify.find("nm.notify").unwrap();
         let enqueued = notify.find("SpokenAlerts.enqueue").unwrap();
         assert!(posted < enqueued, "the banner is posted before speech is attempted");
         assert!(spoken.contains("\"notificationDelivery\""));
-        assert!(spoken.contains("ai.grokvoice.app"));
+        assert!(spoken.contains("rocks.gabo.groki"));
         assert!(spoken.contains("dataDir"));
         let quiet = spoken.find("spoken notice quiet").unwrap();
         let service_start = spoken.find("startForegroundService").unwrap();
@@ -1403,11 +1403,11 @@ mod tests {
 
     #[test]
     fn callers_leave_status_chrome_alone() {
-        let phone = include_str!("../gen/android/app/src/main/java/ai/grokvoice/app/PhoneActions.kt");
-        let updates = include_str!("../gen/android/app/src/main/java/ai/grokvoice/app/UpdateNotice.kt");
-        let listener = include_str!("../gen/android/app/src/main/java/ai/grokvoice/app/VoiceListenerService.kt");
-        let handoff = include_str!("../gen/android/app/src/main/java/ai/grokvoice/app/HandOff.kt");
-        let spoken = include_str!("../gen/android/app/src/main/java/ai/grokvoice/app/SpokenAlerts.kt");
+        let phone = include_str!("../gen/android/app/src/main/java/rocks/gabo/groki/PhoneActions.kt");
+        let updates = include_str!("../gen/android/app/src/main/java/rocks/gabo/groki/UpdateNotice.kt");
+        let listener = include_str!("../gen/android/app/src/main/java/rocks/gabo/groki/VoiceListenerService.kt");
+        let handoff = include_str!("../gen/android/app/src/main/java/rocks/gabo/groki/HandOff.kt");
+        let spoken = include_str!("../gen/android/app/src/main/java/rocks/gabo/groki/SpokenAlerts.kt");
         assert!(phone.contains("SpokenAlerts.enqueue"));
         assert!(updates.contains("SpokenAlerts.enqueue"));
         assert!(!listener.contains("SpokenAlerts"));

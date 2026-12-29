@@ -4357,7 +4357,7 @@ mod tests {
         assert!(hint.contains("inMinutes"));
         assert!(hint.contains("create_calendar_event"));
         assert!(hint.contains("phone Clock"));
-        let phone = include_str!("../gen/android/app/src/main/java/ai/grokvoice/app/PhoneActions.kt");
+        let phone = include_str!("../gen/android/app/src/main/java/rocks/gabo/groki/PhoneActions.kt");
         assert!(!phone.contains("ACTION_SET_TIMER"));
         assert!(!phone.contains("ACTION_SET_ALARM"));
         assert!(!phone.contains("openClock"));
@@ -4852,11 +4852,11 @@ mod tests {
         assert!(lookup_hint().contains("play_music"));
         assert!(lookup_hint().contains("play_local_music"));
         assert!(lookup_hint().contains("open_youtube"));
-        let handoff = include_str!("../gen/android/app/src/main/java/ai/grokvoice/app/HandOff.kt");
+        let handoff = include_str!("../gen/android/app/src/main/java/rocks/gabo/groki/HandOff.kt");
         assert!(handoff.contains("www.youtube.com/results?search_query="));
         assert!(handoff.contains("com.google.android.youtube"));
         assert!(handoff.contains("LocalMusic.control"));
-        let launch = include_str!("../gen/android/app/src/main/java/ai/grokvoice/app/MusicLaunch.kt");
+        let launch = include_str!("../gen/android/app/src/main/java/rocks/gabo/groki/MusicLaunch.kt");
         assert!(launch.contains("com.gokadzev.musify"));
         assert!(launch.contains("com.gokadzev.musify.fdroid"));
         assert!(launch.contains("playFromSearch"));

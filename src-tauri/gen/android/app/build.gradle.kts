@@ -8,17 +8,17 @@ plugins {
 
 android {
     compileSdk = 37
-    namespace = "ai.grokvoice.app"
+    namespace = "rocks.gabo.groki"
     defaultConfig {
         manifestPlaceholders["usesCleartextTraffic"] = "false"
         manifestPlaceholders["networkSecurityConfig"] = "@xml/network_security_release"
-        applicationId = "ai.grokvoice.app"
+        applicationId = "rocks.gabo.groki"
         minSdk = 26
         targetSdk = 37
         // Literal values. F-Droid Tags mode reads these lines.
         // Keep them equal to tauri.conf.json version and bundle.android.versionCode.
-        versionCode = 1079
-        versionName = "0.1.79"
+        versionCode = 1080
+        versionName = "0.1.80"
     }
     buildTypes {
         getByName("debug") {

@@ -662,13 +662,13 @@ mod tests {
     #[test]
     fn youtube_playback_uses_the_official_player_and_speech_still_runs() {
         let activity =
-            include_str!("../gen/android/app/src/main/java/ai/grokvoice/app/AlarmSoundActivity.kt");
+            include_str!("../gen/android/app/src/main/java/rocks/gabo/groki/AlarmSoundActivity.kt");
         let sounds =
-            include_str!("../gen/android/app/src/main/java/ai/grokvoice/app/AlarmSounds.kt");
+            include_str!("../gen/android/app/src/main/java/rocks/gabo/groki/AlarmSounds.kt");
         let spoken =
-            include_str!("../gen/android/app/src/main/java/ai/grokvoice/app/SpokenAlerts.kt");
+            include_str!("../gen/android/app/src/main/java/rocks/gabo/groki/SpokenAlerts.kt");
         let phone =
-            include_str!("../gen/android/app/src/main/java/ai/grokvoice/app/PhoneActions.kt");
+            include_str!("../gen/android/app/src/main/java/rocks/gabo/groki/PhoneActions.kt");
         assert!(activity.contains("https://www.youtube.com/iframe_api"));
         assert!(!activity.contains("youtubei/v1"));
         assert!(!activity.contains("yt-dlp"));
