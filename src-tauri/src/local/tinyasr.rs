@@ -168,17 +168,18 @@ pub fn ready(root: &Path, id: &str) -> bool {
 
 pub fn pack_info(root: &Path, id: &str, selected: bool) -> PackInfo {
     let spec = spec_for(id).expect("tinyasr pack");
+    let is_ready = ready(root, id);
     PackInfo {
         id: spec.id.into(),
         label: spec.label.into(),
         detail: spec.detail.into(),
         download_bytes: download_bytes(id).unwrap_or(0),
-        installed_bytes: if ready(root, id) {
+        installed_bytes: if is_ready {
             unpacked_bytes(id)
         } else {
             installed_bytes(root, id)
         },
-        ready: ready(root, id),
+        ready: is_ready,
         note: String::new(),
         kind: "speech".into(),
         selected,

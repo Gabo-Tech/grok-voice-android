@@ -90,6 +90,7 @@ No model weights are inside the APK, in either flavor. Optional packs are downlo
 
 Still offered, and still downloaded only when the person asks:
 
+- TinyASR English and Spanish (`stt-tinyasr`) and TinyASR German (`stt-tinyasr-de`), Apache-2.0. The runtime is the Apache-2.0 `tinyasr` crate, vendored in `src-tauri/vendor/tinyasr` at commit `c2e03f26`; the Hugging Face weights are Apache-2.0. The crates.io `tinyasr` 0.1.0 package is still GPL-3.0-or-later, so it is not used.
 - Moonshine Base English, MIT.
 - SmolLM2 135M Instruct, Qwen2.5 0.5B, Qwen3.5 0.8B, Qwen3.5 2B, Qwen3.5 4B, and Gemma 4 E2B, Apache-2.0.
 - Phonon 31m English, Apache-2.0. Extra Phonon voices from `gradium/phonon-voices` are Apache-2.0 and are for that 31m model.
@@ -97,7 +98,7 @@ Still offered, and still downloaded only when the person asks:
 - Piper `es_ES-davefx-medium` and `de_DE-thorsten-low`. The voice datasets are CC0.
 - A `.gguf` the person already has. The catalog does not name a non-free file for that slot.
 
-English offline talk uses Moonshine, SmolLM2, and Phonon 31m. Spanish and German can use the NeMo packs and Piper. Portuguese and Valencian use the Android voice. The 40m Phonon models are not offered. VoxNexus English is not offered.
+English offline talk uses TinyASR, SmolLM2, and Phonon 31m. Spanish uses the same TinyASR pack and Piper. German uses its own TinyASR pack and Piper. Moonshine and the NeMo packs stay as other choices. Portuguese and Valencian use the Android voice. The 40m Phonon models are not offered. VoxNexus English is not offered.
 
 ## Anti-features
 

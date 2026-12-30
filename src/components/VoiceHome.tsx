@@ -102,12 +102,26 @@ export function VoiceHome({
   const speech = settings.localSpeech || "en";
   const engine = pairValue(settings.speechEngines, speech, "auto");
   const tinyId = speech === "de" ? "stt-tinyasr-de" : "stt-tinyasr";
+  const tinyPack = packs.find((pack) => pack.id === "stt-tinyasr");
+  const moonshine = packs.find((pack) => pack.id === "stt");
   const tinyReady = packs.some((pack) => pack.id === tinyId && pack.ready);
   // TinyASR is the main model: English uses it once its pack is on the phone,
   // unless another model was chosen. Spanish and German use it when it is ready.
-  const tinyMain = speech === "es" || speech === "de" ? tinyReady : packs.some((pack) => pack.id === "stt-tinyasr" && pack.selected && pack.ready);
+  const tinyMain = speech === "es" || speech === "de" ? tinyReady : Boolean(tinyPack?.selected && tinyPack.ready);
   const voxnexus = speech !== "es" && speech !== "de" && packs.some((pack) => pack.id === "stt-en-voxnexus" && pack.selected && pack.ready);
-  const hearingHow = tinyMain ? "TinyASR" : speech === "es" || speech === "de" ? "NeMo" : voxnexus ? "VoxNexus" : "Moonshine";
+  // With no speech pack on the phone, the header names TinyASR, the main model.
+  const hearingHow =
+    speech === "es" || speech === "de"
+      ? tinyReady
+        ? "TinyASR"
+        : "NeMo"
+      : voxnexus
+        ? "VoxNexus"
+        : tinyMain
+          ? "TinyASR"
+          : moonshine?.ready
+            ? "Moonshine"
+            : "TinyASR";
   const brainName = packs.find((pack) => (pack.kind === "llm" || pack.kind === "custom") && pack.selected)?.label || "SmolLM2";
   const voiceName =
     primary === "openai"
@@ -122,7 +136,7 @@ export function VoiceHome({
               ? "Phonon"
               : "Phonon";
   const sttId = speech === "es" ? "stt-es" : speech === "de" ? "stt-de" : "stt";
-  const sttReady = tinyReady || packs.some((pack) => pack.id === sttId && pack.ready);
+  const sttReady = tinyReady || voxnexus || packs.some((pack) => pack.id === sttId && pack.ready);
   const llmReady = packs.some((pack) => (pack.kind === "llm" || pack.kind === "custom") && pack.selected && pack.ready);
   const langStatus = voiceStatus?.langs.find((item) => item.id === speech);
   const voiceReady = Boolean(langStatus?.phononReady || langStatus?.piperReady || engine === "android");

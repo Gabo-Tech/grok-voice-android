@@ -160,12 +160,11 @@ export function LocalPacks({
     return true;
   });
   const models = packs.filter((pack) => pack.kind === "llm" || pack.kind === "custom");
-  const bulk = packs.filter((pack) => {
-    if (pack.id === "stt-en-voxnexus") return false;
-    if (part === "stt") return pack.id.startsWith("stt");
-    return pack.kind === "speech" || pack.id === "llm" || (pack.kind === undefined && pack.id !== "llm-custom");
-  });
-  const needed = [...speech.filter((pack) => pack.id !== "stt-en-voxnexus"), ...models.filter((pack) => pack.selected)];
+  // Packs Talk needs: the hearing model in use (the selected speech packs) and
+  // the selected language model. The other speech packs stay as choices.
+  const neededSpeech = speech.filter((pack) => pack.selected);
+  const needed = [...neededSpeech, ...models.filter((pack) => pack.selected)];
+  const bulk = part === "stt" ? neededSpeech : needed;
   const readyCount = needed.filter((pack) => pack.ready).length;
   const ready = needed.length > 0 && needed.every((pack) => pack.ready);
   const anyReady = bulk.some((pack) => pack.ready);

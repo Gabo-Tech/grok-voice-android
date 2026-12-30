@@ -460,6 +460,15 @@ fn base_model_paths(root: &Path, lang: &str) -> ModelPaths {
 pub fn pack_status(root: &Path) -> Vec<PackInfo> {
     let selected = selected_id(root);
     let hearing = selected_hearing(root);
+    // Moonshine is in use only when it is on the phone and is the English
+    // hearing model. A fresh phone selects TinyASR, the main model, even
+    // before its pack is downloaded. A phone that still has only Moonshine
+    // keeps Moonshine until TinyASR is downloaded.
+    let moonshine_in_use = hearing == "stt" && pack_ready(root, "stt");
+    let tiny_selected = match chosen_hearing(root) {
+        Some(choice) => choice == crate::local::tinyasr::ID,
+        None => !moonshine_in_use,
+    };
     let mut packs: Vec<PackInfo> = PACKS
         .iter()
         .filter(|spec| crate::fdroid::asset_allowed(spec.id))
@@ -473,7 +482,7 @@ pub fn pack_status(root: &Path) -> Vec<PackInfo> {
             note: pack_note(root, spec.id),
             kind: spec.kind.into(),
             selected: (spec.kind == "llm" && spec.id == selected)
-                || (spec.id == "stt" && hearing == "stt"),
+                || (spec.id == "stt" && moonshine_in_use),
             license: pack_license(spec.id).into(),
             min_ram_gb: pack_floor(spec.id).0,
             strength: pack_floor(spec.id).1,
@@ -491,7 +500,7 @@ pub fn pack_status(root: &Path) -> Vec<PackInfo> {
             // English and Spanish share the first pack. German has its own pack
             // and is in use as soon as it is on the phone.
             let selected = if id == crate::local::tinyasr::ID {
-                hearing == id
+                tiny_selected
             } else {
                 crate::local::tinyasr::ready(root, id)
             };
@@ -552,12 +561,11 @@ pub fn packs_ready_for(root: &Path, lang: &str) -> bool {
     if !pack_ready(root, &selected_id(root)) {
         return false;
     }
-    // English Piper is not free for F-Droid, so that flavor does not ask for it.
-    let voice_en = !crate::fdroid::asset_allowed("tts") || pack_ready(root, "tts");
+    // English voice is Phonon or Piper, so hearing is the English requirement.
     match lang {
         "de" => hearing_ready(root, "de") && pack_ready(root, "tts-de"),
         "es" => hearing_ready(root, "es") && pack_ready(root, "tts-es"),
-        _ => hearing_ready(root, "en") && voice_en,
+        _ => hearing_ready(root, "en"),
     }
 }
 
@@ -2329,11 +2337,13 @@ mod tests {
             crate::local::voxnexus::download_bytes()
         );
         assert!(listed.detail.contains("English only"));
+        let fresh = pack_status(&root);
         assert!(
-            pack_status(&root)
+            fresh
                 .iter()
-                .any(|pack| pack.id == "stt" && pack.selected)
+                .any(|pack| pack.id == crate::local::tinyasr::ID && pack.selected && !pack.ready)
         );
+        assert!(fresh.iter().any(|pack| pack.id == "stt" && !pack.selected));
         let token = download_pack(&root, crate::local::voxnexus::ID, |_| {}).unwrap_err();
         assert!(token.contains("Hugging Face token"), "{token}");
         install_voxnexus_placeholder(&root);
@@ -2360,11 +2370,13 @@ mod tests {
         );
         delete_pack(&root, crate::local::voxnexus::ID).unwrap();
         assert_eq!(model_paths_for(&root, "en").asr, "moonshine");
+        let after = pack_status(&root);
         assert!(
-            pack_status(&root)
+            after
                 .iter()
-                .any(|pack| pack.id == "stt" && pack.selected && !pack.ready)
+                .any(|pack| pack.id == crate::local::tinyasr::ID && pack.selected && !pack.ready)
         );
+        assert!(after.iter().any(|pack| pack.id == "stt" && !pack.selected));
         let _ = fs::remove_dir_all(&root);
     }
 
@@ -2375,8 +2387,8 @@ mod tests {
         fs::create_dir_all(&root).unwrap();
         let tiny = crate::local::tinyasr::ID;
         let tiny_de = crate::local::tinyasr::ID_DE;
-        // A fresh phone has Moonshine as the English default. TinyASR is the
-        // first speech pack in the list, with the German pack right after it.
+        // A fresh phone selects TinyASR, the main model. It is the first
+        // speech pack in the list, with the German pack right after it.
         assert_eq!(model_paths_for(&root, "en").asr, "moonshine");
         let status = pack_status(&root);
         let speech: Vec<&str> = status
@@ -2386,14 +2398,19 @@ mod tests {
             .collect();
         assert_eq!(speech[0], tiny);
         assert_eq!(speech[1], tiny_de);
-        assert!(status.iter().any(|pack| pack.id == "stt" && pack.selected));
+        assert!(
+            status
+                .iter()
+                .any(|pack| pack.id == tiny && pack.selected && !pack.ready)
+        );
+        assert!(status.iter().any(|pack| pack.id == "stt" && !pack.selected));
         assert_eq!(download_size(tiny), Some(34_138_702));
         assert_eq!(download_size(tiny_de), Some(34_211_454));
         assert_eq!(pack_label(tiny), "TinyASR");
         assert_eq!(pack_label(tiny_de), "TinyASR German");
         let listed = status.iter().find(|pack| pack.id == tiny).unwrap();
         assert_eq!(listed.license, "Apache-2.0");
-        assert!(!listed.ready && !listed.selected);
+        assert!(!listed.ready && listed.selected);
         assert!(
             pack_status(&root)
                 .iter()
@@ -2495,6 +2512,11 @@ mod tests {
         assert_eq!(model_paths_for(&root, "en").asr, "tinyasr");
         assert!(hearing_ready(&root, "en"));
         assert!(!root.join(SELECTED_STT).exists());
+        assert!(
+            pack_status(&root)
+                .iter()
+                .any(|pack| pack.id == tiny && pack.selected && pack.ready)
+        );
         let _ = fs::remove_dir_all(&root);
     }
 
