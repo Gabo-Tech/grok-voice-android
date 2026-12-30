@@ -66,7 +66,7 @@
               <tr><td data-label="Path"><code>src-tauri/src/lib.rs</code></td><td data-label="What it is">Rust crate root. Commands are registered from here.</td></tr>
               <tr><td data-label="Path"><code>src-tauri/src/actions.rs</code></td><td data-label="What it is">Notes, Time, Calendar, People, music, settings, calls, and messages.</td></tr>
               <tr><td data-label="Path"><code>src-tauri/src/finance.rs</code></td><td data-label="What it is">Money tools, including colors, <code>save_budget</code>, and the PDF. <code>suggest</code> fills a month only when Talk is asked to set up or fill the budget. A budget delete waits for <code>confirmed</code>.</td></tr>
-              <tr><td data-label="Path"><code>src-tauri/src/local/</code></td><td data-label="What it is">Packs, llama.cpp, Moonshine, Piper, Phonon, and the on-device turn.</td></tr>
+              <tr><td data-label="Path"><code>src-tauri/src/local/</code></td><td data-label="What it is">Packs, llama.cpp, TinyASR, Moonshine, Piper, Phonon, and the on-device turn.</td></tr>
               <tr><td data-label="Path"><code>src-tauri/src/realtime.rs</code></td><td data-label="What it is">xAI and OpenAI voice sessions.</td></tr>
               <tr><td data-label="Path"><code>src-tauri/src/onemin.rs</code></td><td data-label="What it is">1min.ai text provider.</td></tr>
               <tr><td data-label="Path"><code>src-tauri/gen/android/</code></td><td data-label="What it is">The generated Android project, plus the voice service, widgets, and permissions. Do not re-init over it.</td></tr>
@@ -134,7 +134,9 @@ pnpm tauri android build --target aarch64 --apk</code></pre>
           <table class="stack">
             <thead><tr><th>Pack</th><th>Bytes</th><th>Minimum RAM</th></tr></thead>
             <tbody>
-              <tr><td data-label="Pack">Moonshine Base English, int8</td><td data-label="Bytes">250,807,309</td><td data-label="Minimum RAM">First-run speech</td></tr>
+              <tr><td data-label="Pack">TinyASR English and Spanish</td><td data-label="Bytes">34,138,702</td><td data-label="Minimum RAM">First-run speech</td></tr>
+              <tr><td data-label="Pack">TinyASR German</td><td data-label="Bytes">34,211,454</td><td data-label="Minimum RAM">Optional speech</td></tr>
+              <tr><td data-label="Pack">Moonshine Base English, int8</td><td data-label="Bytes">250,807,309</td><td data-label="Minimum RAM">Other English speech</td></tr>
               <tr><td data-label="Pack">SmolLM2 135M Instruct Q8_0</td><td data-label="Bytes">144,811,360</td><td data-label="Minimum RAM">2 GB</td></tr>
               <tr><td data-label="Pack">Phonon 31m English</td><td data-label="Bytes">65,051,089</td><td data-label="Minimum RAM">First-run voice</td></tr>
               <tr><td data-label="Pack">Piper en_US lessac, low</td><td data-label="Bytes">67,097,098</td><td data-label="Minimum RAM">Other English voice</td></tr>
