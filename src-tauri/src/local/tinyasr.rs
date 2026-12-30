@@ -287,7 +287,7 @@ fn download_gz(
         .map_err(|err| err.to_string())?;
     let mut response = client
         .get(url)
-        .header("user-agent", "Groki/0.1.80")
+        .header("user-agent", "Groki/0.1.81")
         .send()
         .map_err(|err| format!("download failed: {err}"))?;
     let status = response.status();

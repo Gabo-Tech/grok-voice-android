@@ -1,0 +1,1 @@
+0.1.81 makes TinyASR the main on-device speech model for English, Spanish, and German. Existing 0.1.80 installs now get the in-app update notice. The app ID stays rocks.gabo.groki, so 0.1.80 updates in place. Phones on 0.1.79 or older need the one-time fresh install from 0.1.80. Moonshine, NeMo, and VoxNexus stay as other choices.

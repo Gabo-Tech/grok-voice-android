@@ -116,15 +116,15 @@ pnpm tauri android build --target aarch64 --apk</code></pre>
           <p>Verify checks versionName, versionCode, minSdk 26, the arm64-v8a ABI, v2 signing, the certificate, and <code>libptts_ffi.so</code>. The 0.1.80 release asset is 59,322,650 bytes, sha256 <code>5dede920677cc08734f9c333eeb8ffc5ab0e4f9b41bf38f5876b6332fc5797da</code>.</p>
 
           <h2 id="versioning">Versioning</h2>
-          <p><code>versionName</code> is the version string. <code>versionCode</code> is <code>major * 1000000 + minor * 1000 + patch</code>. For 0.1.80 that is 1080. The workflow computes it the same way and compares it to <code>aapt dump badging</code>. The same numbers are written in <code>src-tauri/tauri.conf.json</code> (<code>version</code> and <code>bundle.android.versionCode</code>) and as literals in <code>src-tauri/gen/android/app/build.gradle.kts</code>, which is what F-Droid reads.</p>
-          <p>The 0.1.80 bump changed these files:</p>
+          <p><code>versionName</code> is the version string. <code>versionCode</code> is <code>major * 1000000 + minor * 1000 + patch</code>. For 0.1.81 that is 1081. The workflow computes it the same way and compares it to <code>aapt dump badging</code>. The same numbers are written in <code>src-tauri/tauri.conf.json</code> (<code>version</code> and <code>bundle.android.versionCode</code>) and as literals in <code>src-tauri/gen/android/app/build.gradle.kts</code>, which is what F-Droid reads.</p>
+          <p>The 0.1.81 bump changed these files:</p>
           <ul>
             <li><code>package.json</code></li>
             <li><code>src-tauri/tauri.conf.json</code></li>
             <li><code>src-tauri/Cargo.toml</code> and <code>src-tauri/Cargo.lock</code></li>
             <li><code>src-tauri/gen/android/app/build.gradle.kts</code> (<code>versionCode</code> and <code>versionName</code> literals)</li>
-            <li><code>src-tauri/src/local/phonon.rs</code> and <code>src-tauri/src/local/voxnexus.rs</code> (the download user-agent <code>Groki/0.1.80</code>)</li>
-            <li><code>fastlane/metadata/android/en-US/changelogs/1080.txt</code></li>
+            <li><code>src-tauri/src/local/phonon.rs</code>, <code>src-tauri/src/local/voxnexus.rs</code>, and <code>src-tauri/src/local/tinyasr.rs</code> (the download user-agent <code>Groki/0.1.81</code>)</li>
+            <li><code>fastlane/metadata/android/en-US/changelogs/1081.txt</code></li>
             <li><code>README.md</code>, <code>docs/index.html</code>, the six localized landing pages, <code>docs/changelog.html</code>, <code>docs/guide/index.html</code>, <code>docs/guide/install.html</code>, <code>docs/guide/troubleshooting.html</code>, and <code>docs/FDROID.md</code>, where user-facing copy names the version</li>
           </ul>
           <p>Merge the bump to <code>main</code>, tag that commit <code>vX.Y.Z</code>, and push the tag. See <a href="https://github.com/Gabo-Tech/grok-voice-android/blob/main/RELEASING.md">RELEASING.md</a>.</p>

@@ -492,7 +492,7 @@ fn download_file(
         .redirect(crate::http::pack_redirect())
         .build()
         .map_err(|err| err.to_string())?;
-    let mut request = client.get(url).header("user-agent", "Groki/0.1.80");
+    let mut request = client.get(url).header("user-agent", "Groki/0.1.81");
     if let Some(header) = auth_header(model, token) {
         request = request.header("authorization", header);
     }

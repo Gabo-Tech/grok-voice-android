@@ -201,7 +201,7 @@ fn download_one(
         .map_err(|err| err.to_string())?;
     let mut response = client
         .get(url)
-        .header("user-agent", "Groki/0.1.80")
+        .header("user-agent", "Groki/0.1.81")
         .header("authorization", format!("Bearer {token}"))
         .send()
         .map_err(|err| format!("download failed: {err}"))?;

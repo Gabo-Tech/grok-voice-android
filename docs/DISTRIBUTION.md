@@ -17,7 +17,7 @@ Checked on 29 December 2026.
 | Feature graphic | `fastlane/metadata/android/en-US/images/featureGraphic.png` | 1024 × 500 PNG. Made for the name Groki. |
 | Phone screenshots | `fastlane/metadata/android/en-US/images/phoneScreenshots/1.png` to `4.png` | 390 × 844. **Regenerate screenshot 2 from the renamed build.** It still reads "or ask Grok to remember something" in the Notes empty state. |
 | Title, short description, full description | `fastlane/metadata/android/en-US/title.txt`, `short_description.txt`, `full_description.txt` | Short description is limited to 80 characters. The rename set the title to `Groki` and updated the full description, but both the short description (`Hey Grok voice assistant for Android, offline or with your own key`, checked by the release workflow) and the wake word "Hey Grok" still name Grok. |
-| What's new | `fastlane/metadata/android/en-US/changelogs/<versionCode>.txt` | 1079 is 0.1.79 and 1080 is 0.1.80. Keep it under 500 characters. |
+| What's new | `fastlane/metadata/android/en-US/changelogs/<versionCode>.txt` | 1079 is 0.1.79, 1080 is 0.1.80, and 1081 is 0.1.81. Keep it under 500 characters. |
 | Privacy policy | https://groki.gabo.rocks/privacy.html | Source: `docs/privacy.html`. Live (HTTP 200, checked 28 December 2026). |
 | Source code | https://github.com/Gabo-Tech/grok-voice-android | MIT license. |
 | Website | https://groki.gabo.rocks/ | |
