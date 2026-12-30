@@ -113,7 +113,7 @@ pnpm tauri android build --target aarch64 --apk</code></pre>
           </ul>
           <p>Before the native build, the job runs:</p>
           <pre><code>node --experimental-strip-types --test src/lib/setupGuide.test.ts src/lib/i18nCoverage.test.ts</code></pre>
-          <p>Verify checks versionName, versionCode, minSdk 26, the arm64-v8a ABI, v2 signing, the certificate, and <code>libptts_ffi.so</code>. The 0.1.80 release asset is 58,765,594 bytes, sha256 <code>3a323a2f2a187a168c59d0bfce2f78d841e469424e468ef5315540c4d9527ac8</code>.</p>
+          <p>Verify checks versionName, versionCode, minSdk 26, the arm64-v8a ABI, v2 signing, the certificate, and <code>libptts_ffi.so</code>. The 0.1.80 release asset is 59,322,650 bytes, sha256 <code>5dede920677cc08734f9c333eeb8ffc5ab0e4f9b41bf38f5876b6332fc5797da</code>.</p>
 
           <h2 id="versioning">Versioning</h2>
           <p><code>versionName</code> is the version string. <code>versionCode</code> is <code>major * 1000000 + minor * 1000 + patch</code>. For 0.1.80 that is 1080. The workflow computes it the same way and compares it to <code>aapt dump badging</code>. The same numbers are written in <code>src-tauri/tauri.conf.json</code> (<code>version</code> and <code>bundle.android.versionCode</code>) and as literals in <code>src-tauri/gen/android/app/build.gradle.kts</code>, which is what F-Droid reads.</p>
