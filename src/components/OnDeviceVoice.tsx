@@ -427,7 +427,7 @@ export function OnDeviceVoice({
       {embedded ? null : (
       <div className="space-y-3 border-t border-border pt-4">
         <p className="px-1 text-sm leading-6 text-muted-foreground">
-          {t("Speech to text and the language model are below. Moonshine, SmolLM2, and the Piper packs still download the same way.")}
+          {t("Speech to text and the language model are below. TinyASR, SmolLM2, and the Piper packs still download the same way.")}
         </p>
         <LocalPacks showHeading />
       </div>

@@ -147,7 +147,7 @@ const catalogs: Record<Exclude<LocaleId, "en">, Record<string, string>> = {
     "Download the missing packs, or put a cloud key above On device. Talk tries the list in order.": "Descarga los paquetes que faltan, o pon una clave en la nube por encima de En el teléfono. Talk prueba la lista en orden.",
     "Edit": "Editar",
     "Encrypted notes, People, Finance, and memory": "Notas, Personas, Finanzas y memoria cifradas",
-    "English uses Moonshine Base. Spanish and German each use a separate download. Moonshine does not understand Spanish or German.": "El inglés usa Moonshine Base. El español y el alemán son descargas aparte. Moonshine no entiende español ni alemán.",
+    "English and Spanish share one TinyASR download. German uses a second TinyASR download. Moonshine and NeMo stay as other choices.": "El inglés y el español comparten una descarga de TinyASR. El alemán usa una segunda descarga de TinyASR. Moonshine y NeMo siguen como otras opciones.",
     "Speech to text": "Voz a texto",
     "Language model": "Modelo de lenguaje",
     "German speech to text": "Voz alemana a texto",
@@ -156,7 +156,8 @@ const catalogs: Record<Exclude<LocaleId, "en">, Record<string, string>> = {
     "Spanish voice": "Voz en español",
     "NeMo FastConformer Spanish, int8": "NeMo FastConformer español, int8",
     "Piper es_ES davefx, medium": "Piper es_ES davefx, media",
-    "Spanish on-device speech is not downloaded. English Moonshine Base does not understand Spanish. Download the Spanish packs in Settings.": "La voz en español del teléfono no está descargada. Moonshine Base en inglés no entiende español. Descarga los paquetes de español en Ajustes.",
+    "Spanish on-device speech is not downloaded. Download TinyASR in Settings.": "La voz en español del teléfono no está descargada. Descarga TinyASR en Ajustes.",
+    "German on-device speech is not downloaded. Download TinyASR German in Settings.": "La voz en alemán del teléfono no está descargada. Descarga TinyASR alemán en Ajustes.",
     "could not load the speech model": "No se pudo cargar el modelo de voz a texto",
     "On this phone": "En el teléfono",
     "On this phone…": "En este teléfono…",
@@ -168,10 +169,14 @@ const catalogs: Record<Exclude<LocaleId, "en">, Record<string, string>> = {
     "Re-download all": "Volver a descargar todo",
     "Delete all": "Borrar todo",
     "Replaces the previous pack. Download it again.": "Sustituye al paquete anterior. Descárgalo otra vez.",
-    "Speech to text is Moonshine Base. Choose a language model below. SmolLM2 135M Instruct stays the default until you switch. Spanish speech, German speech, and the Piper voices stay as they are.":
-      "La voz a texto es Moonshine Base. Elige un modelo de lenguaje abajo. SmolLM2 135M Instruct sigue siendo el predeterminado hasta que cambies. El español, el alemán y las voces Piper siguen igual.",
-    "VoxNexus is an optional English-only speech model. Moonshine Base stays in use until you download it and choose it.":
-      "VoxNexus es un modelo de voz opcional solo en inglés. Moonshine Base sigue en uso hasta que lo descargues y lo elijas.",
+    "TinyASR is the main speech to text model. Choose a language model below. SmolLM2 135M Instruct stays the default until you switch. Moonshine, NeMo, and Piper stay as other choices.":
+      "TinyASR es el modelo principal de voz a texto. Elige un modelo de lenguaje abajo. SmolLM2 135M Instruct sigue siendo el predeterminado hasta que cambies. Moonshine, NeMo y Piper siguen como otras opciones.",
+    "VoxNexus is an optional English-only speech model. TinyASR stays in use until you download VoxNexus and choose it.":
+      "VoxNexus es un modelo de voz opcional solo en inglés. TinyASR sigue en uso hasta que descargues VoxNexus y lo elijas.",
+    "TinyASR": "TinyASR",
+    "TinyASR German": "TinyASR alemán",
+    "Streaming speech to text for English and Spanish.": "Voz a texto en streaming para inglés y español.",
+    "Streaming speech to text for German.": "Voz a texto en streaming para alemán.",
     "VoxNexus English": "VoxNexus inglés",
     "Streaming Zipformer2, int8. English only. Powered by VoxNexus.":
       "Zipformer2 en streaming, int8. Solo inglés. Powered by VoxNexus.",
@@ -1522,7 +1527,7 @@ const catalogs: Record<Exclude<LocaleId, "en">, Record<string, string>> = {
     "Download the missing packs, or put a cloud key above On device. Talk tries the list in order.": "Lade die fehlenden Pakete oder setze einen Cloud-Schlüssel über Auf dem Gerät. Sprechen probiert die Liste der Reihe nach.",
     "Edit": "Bearbeiten",
     "Encrypted notes, People, Finance, and memory": "Verschlüsselte Notizen, Personen, Finanzen und Gedächtnis",
-    "English uses Moonshine Base. Spanish and German each use a separate download. Moonshine does not understand Spanish or German.": "Englisch nutzt Moonshine Base. Spanisch und Deutsch sind eigene Downloads. Moonshine versteht kein Spanisch und kein Deutsch.",
+    "English and Spanish share one TinyASR download. German uses a second TinyASR download. Moonshine and NeMo stay as other choices.": "Englisch und Spanisch teilen sich einen TinyASR-Download. Deutsch nutzt einen zweiten TinyASR-Download. Moonshine und NeMo bleiben als andere Optionen.",
     "Speech to text": "Sprache zu Text",
     "Language model": "Sprachmodell",
     "German speech to text": "Deutsch, Sprache zu Text",
@@ -1531,7 +1536,8 @@ const catalogs: Record<Exclude<LocaleId, "en">, Record<string, string>> = {
     "Spanish voice": "Spanische Stimme",
     "NeMo FastConformer Spanish, int8": "NeMo FastConformer Spanisch, int8",
     "Piper es_ES davefx, medium": "Piper es_ES davefx, mittel",
-    "Spanish on-device speech is not downloaded. English Moonshine Base does not understand Spanish. Download the Spanish packs in Settings.": "Spanische Sprache auf dem Gerät ist nicht heruntergeladen. Moonshine Base für Englisch versteht kein Spanisch. Lade die spanischen Pakete in den Einstellungen herunter.",
+    "Spanish on-device speech is not downloaded. Download TinyASR in Settings.": "Spanische Sprache auf dem Gerät ist nicht heruntergeladen. Lade TinyASR in den Einstellungen herunter.",
+    "German on-device speech is not downloaded. Download TinyASR German in Settings.": "Deutsche Sprache auf dem Gerät ist nicht heruntergeladen. Lade TinyASR Deutsch in den Einstellungen herunter.",
     "could not load the speech model": "Das Sprache-zu-Text-Modell konnte nicht geladen werden",
     "On this phone": "Auf dem Telefon",
     "On this phone…": "Auf diesem Telefon…",
@@ -1543,10 +1549,14 @@ const catalogs: Record<Exclude<LocaleId, "en">, Record<string, string>> = {
     "Re-download all": "Alles erneut herunterladen",
     "Delete all": "Alles löschen",
     "Replaces the previous pack. Download it again.": "Ersetzt das bisherige Paket. Lade es erneut herunter.",
-    "Speech to text is Moonshine Base. Choose a language model below. SmolLM2 135M Instruct stays the default until you switch. Spanish speech, German speech, and the Piper voices stay as they are.":
-      "Sprache zu Text ist Moonshine Base. Wähle unten ein Sprachmodell. SmolLM2 135M Instruct bleibt die Vorgabe, bis du wechselst. Spanisch, Deutsch und die Piper-Stimmen bleiben gleich.",
-    "VoxNexus is an optional English-only speech model. Moonshine Base stays in use until you download it and choose it.":
-      "VoxNexus ist ein optionales Sprachmodell nur für Englisch. Moonshine Base bleibt in Gebrauch, bis du es herunterlädst und auswählst.",
+    "TinyASR is the main speech to text model. Choose a language model below. SmolLM2 135M Instruct stays the default until you switch. Moonshine, NeMo, and Piper stay as other choices.":
+      "Sprache zu Text ist TinyASR. Wähle unten ein Sprachmodell. SmolLM2 135M Instruct bleibt die Vorgabe, bis du wechselst. Moonshine, NeMo und Piper bleiben als andere Optionen.",
+    "VoxNexus is an optional English-only speech model. TinyASR stays in use until you download VoxNexus and choose it.":
+      "VoxNexus ist ein optionales Sprachmodell nur für Englisch. TinyASR bleibt in Gebrauch, bis du VoxNexus herunterlädst und auswählst.",
+    "TinyASR": "TinyASR",
+    "TinyASR German": "TinyASR Deutsch",
+    "Streaming speech to text for English and Spanish.": "Sprache zu Text im Stream für Englisch und Spanisch.",
+    "Streaming speech to text for German.": "Sprache zu Text im Stream für Deutsch.",
     "VoxNexus English": "VoxNexus Englisch",
     "Streaming Zipformer2, int8. English only. Powered by VoxNexus.":
       "Streaming-Zipformer2, int8. Nur Englisch. Powered by VoxNexus.",
@@ -2897,7 +2907,7 @@ const catalogs: Record<Exclude<LocaleId, "en">, Record<string, string>> = {
     "Download the missing packs, or put a cloud key above On device. Talk tries the list in order.": "Baixe os pacotes que faltam, ou ponha uma chave na nuvem acima de No telefone. Falar tenta a lista em ordem.",
     "Edit": "Editar",
     "Encrypted notes, People, Finance, and memory": "Notas, Pessoas, Finanças e memória criptografadas",
-    "English uses Moonshine Base. Spanish and German each use a separate download. Moonshine does not understand Spanish or German.": "O inglês usa Moonshine Base. O espanhol e o alemão são downloads separados. Moonshine não entende espanhol nem alemão.",
+    "English and Spanish share one TinyASR download. German uses a second TinyASR download. Moonshine and NeMo stay as other choices.": "O inglês e o espanhol compartilham um download do TinyASR. O alemão usa um segundo download do TinyASR. Moonshine e NeMo continuam como outras opções.",
     "Speech to text": "Fala para texto",
     "Language model": "Modelo de linguagem",
     "German speech to text": "Fala alemã para texto",
@@ -2906,7 +2916,8 @@ const catalogs: Record<Exclude<LocaleId, "en">, Record<string, string>> = {
     "Spanish voice": "Voz em espanhol",
     "NeMo FastConformer Spanish, int8": "NeMo FastConformer espanhol, int8",
     "Piper es_ES davefx, medium": "Piper es_ES davefx, médio",
-    "Spanish on-device speech is not downloaded. English Moonshine Base does not understand Spanish. Download the Spanish packs in Settings.": "A fala em espanhol no telefone não está baixada. Moonshine Base em inglês não entende espanhol. Baixe os pacotes de espanhol em Ajustes.",
+    "Spanish on-device speech is not downloaded. Download TinyASR in Settings.": "A fala em espanhol no telefone não está baixada. Baixe o TinyASR em Ajustes.",
+    "German on-device speech is not downloaded. Download TinyASR German in Settings.": "A fala em alemão no telefone não está baixada. Baixe o TinyASR alemão em Ajustes.",
     "could not load the speech model": "Não foi possível carregar o modelo de fala para texto",
     "On this phone": "No telefone",
     "On this phone…": "Neste telefone…",
@@ -2918,10 +2929,14 @@ const catalogs: Record<Exclude<LocaleId, "en">, Record<string, string>> = {
     "Re-download all": "Baixar tudo de novo",
     "Delete all": "Apagar tudo",
     "Replaces the previous pack. Download it again.": "Substitui o pacote anterior. Baixe de novo.",
-    "Speech to text is Moonshine Base. Choose a language model below. SmolLM2 135M Instruct stays the default until you switch. Spanish speech, German speech, and the Piper voices stay as they are.":
-      "A fala para texto é Moonshine Base. Escolha um modelo de linguagem abaixo. SmolLM2 135M Instruct continua o padrão até você trocar. O espanhol, o alemão e as vozes Piper continuam iguais.",
-    "VoxNexus is an optional English-only speech model. Moonshine Base stays in use until you download it and choose it.":
-      "VoxNexus é um modelo de fala opcional só em inglês. Moonshine Base continua em uso até você baixar e escolher.",
+    "TinyASR is the main speech to text model. Choose a language model below. SmolLM2 135M Instruct stays the default until you switch. Moonshine, NeMo, and Piper stay as other choices.":
+      "A fala para texto principal é o TinyASR. Escolha um modelo de linguagem abaixo. SmolLM2 135M Instruct continua o padrão até você trocar. Moonshine, NeMo e Piper continuam como outras opções.",
+    "VoxNexus is an optional English-only speech model. TinyASR stays in use until you download VoxNexus and choose it.":
+      "VoxNexus é um modelo de fala opcional só em inglês. O TinyASR continua em uso até você baixar o VoxNexus e escolher.",
+    "TinyASR": "TinyASR",
+    "TinyASR German": "TinyASR alemão",
+    "Streaming speech to text for English and Spanish.": "Fala para texto em streaming para inglês e espanhol.",
+    "Streaming speech to text for German.": "Fala para texto em streaming para alemão.",
     "VoxNexus English": "VoxNexus inglês",
     "Streaming Zipformer2, int8. English only. Powered by VoxNexus.":
       "Zipformer2 em streaming, int8. Só inglês. Powered by VoxNexus.",
@@ -4272,7 +4287,7 @@ const catalogs: Record<Exclude<LocaleId, "en">, Record<string, string>> = {
     "Download the missing packs, or put a cloud key above On device. Talk tries the list in order.": "Descarrega els paquets que falten, o posa una clau al núvol per damunt d'En el telèfon. Parlar prova la llista en ordre.",
     "Edit": "Edita",
     "Encrypted notes, People, Finance, and memory": "Notes, Persones, Finances i memòria xifrades",
-    "English uses Moonshine Base. Spanish and German each use a separate download. Moonshine does not understand Spanish or German.": "L'anglés usa Moonshine Base. L'espanyol i l'alemany són descàrregues a part. Moonshine no entén l'espanyol ni l'alemany.",
+    "English and Spanish share one TinyASR download. German uses a second TinyASR download. Moonshine and NeMo stay as other choices.": "L'anglés i l'espanyol comparteixen una descàrrega de TinyASR. L'alemany usa una segona descàrrega de TinyASR. Moonshine i NeMo continuen com a altres opcions.",
     "Speech to text": "Veu a text",
     "Language model": "Model de llengua",
     "German speech to text": "Veu alemanya a text",
@@ -4281,7 +4296,8 @@ const catalogs: Record<Exclude<LocaleId, "en">, Record<string, string>> = {
     "Spanish voice": "Veu en espanyol",
     "NeMo FastConformer Spanish, int8": "NeMo FastConformer espanyol, int8",
     "Piper es_ES davefx, medium": "Piper es_ES davefx, mitjana",
-    "Spanish on-device speech is not downloaded. English Moonshine Base does not understand Spanish. Download the Spanish packs in Settings.": "La veu en espanyol del telèfon no està descarregada. Moonshine Base en anglés no entén l'espanyol. Descarrega els paquets d'espanyol a Configuració.",
+    "Spanish on-device speech is not downloaded. Download TinyASR in Settings.": "La veu en espanyol del telèfon no està descarregada. Descarrega TinyASR a Configuració.",
+    "German on-device speech is not downloaded. Download TinyASR German in Settings.": "La veu en alemany del telèfon no està descarregada. Descarrega TinyASR alemany a Configuració.",
     "could not load the speech model": "No s'ha pogut carregar el model de veu a text",
     "On this phone": "En el telèfon",
     "On this phone…": "En este telèfon…",
@@ -4293,10 +4309,14 @@ const catalogs: Record<Exclude<LocaleId, "en">, Record<string, string>> = {
     "Re-download all": "Torna a descarregar-ho tot",
     "Delete all": "Esborra-ho tot",
     "Replaces the previous pack. Download it again.": "Substitueix el paquet anterior. Descarrega'l una altra vegada.",
-    "Speech to text is Moonshine Base. Choose a language model below. SmolLM2 135M Instruct stays the default until you switch. Spanish speech, German speech, and the Piper voices stay as they are.":
-      "La veu a text és Moonshine Base. Tria un model de llengua més avall. SmolLM2 135M Instruct continua sent el predeterminat fins que canvies. L'espanyol, l'alemany i les veus Piper continuen igual.",
-    "VoxNexus is an optional English-only speech model. Moonshine Base stays in use until you download it and choose it.":
-      "VoxNexus és un model de veu opcional només en anglés. Moonshine Base continua en ús fins que el descarregues i el tries.",
+    "TinyASR is the main speech to text model. Choose a language model below. SmolLM2 135M Instruct stays the default until you switch. Moonshine, NeMo, and Piper stay as other choices.":
+      "La veu a text principal és TinyASR. Tria un model de llengua més avall. SmolLM2 135M Instruct continua sent el predeterminat fins que canvies. Moonshine, NeMo i Piper continuen com a altres opcions.",
+    "VoxNexus is an optional English-only speech model. TinyASR stays in use until you download VoxNexus and choose it.":
+      "VoxNexus és un model de veu opcional només en anglés. TinyASR continua en ús fins que descarregues VoxNexus i el tries.",
+    "TinyASR": "TinyASR",
+    "TinyASR German": "TinyASR alemany",
+    "Streaming speech to text for English and Spanish.": "Veu a text en streaming per a anglés i espanyol.",
+    "Streaming speech to text for German.": "Veu a text en streaming per a alemany.",
     "VoxNexus English": "VoxNexus anglés",
     "Streaming Zipformer2, int8. English only. Powered by VoxNexus.":
       "Zipformer2 en streaming, int8. Només anglés. Powered by VoxNexus.",

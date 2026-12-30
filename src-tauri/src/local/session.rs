@@ -39,10 +39,10 @@ use super::{
 fn optional_speech_missing(speech: &str) -> Option<&'static str> {
     match speech {
         "de" => Some(
-            "German on-device speech is not downloaded. English Moonshine Base does not understand German. Download the German packs in Settings.",
+            "German on-device speech is not downloaded. Download TinyASR German in Settings.",
         ),
         "es" => Some(
-            "Spanish on-device speech is not downloaded. English Moonshine Base does not understand Spanish. Download the Spanish packs in Settings.",
+            "Spanish on-device speech is not downloaded. Download TinyASR in Settings.",
         ),
         _ => None,
     }

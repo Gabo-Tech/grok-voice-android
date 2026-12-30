@@ -512,7 +512,7 @@ export function Onboarding({
     <>
       <p>{t("Use Wi-Fi. If the download stops, what is already here stays, and setup continues from this screen.")}</p>
       {cellular ? <p className="text-foreground">{t("You appear to be on mobile data. Wi-Fi is a better way to download this.")}</p> : null}
-      <p className="text-base text-foreground">{fill("The first download is about {size}. It is Moonshine, SmolLM2, and Phonon.", { size: formatBytes(totalBytes || advice.storageBytes) })}</p>
+      <p className="text-base text-foreground">{fill("The first download is about {size}. It is TinyASR, SmolLM2, and Phonon.", { size: formatBytes(totalBytes || advice.storageBytes) })}</p>
       <PackList pieces={pieces} ready={ready} />
       {totalBytes > 0 ? <Loader size="block" value={ratio} label={t("Downloading")} /> : null}
       {failed ? (
@@ -662,7 +662,7 @@ export function Onboarding({
               <h2 className="text-2xl font-medium tracking-tight">{t("On this phone")}</h2>
               <Step n={1} title="What it needs" quiet>
                 <p>{t("Nothing to buy. The files download into this phone. No account and no token.")}</p>
-                <p>{t("Moonshine turns speech into text. llama.cpp runs the chat model. Phonon or Piper speaks.")}</p>
+                <p>{t("TinyASR turns speech into text. llama.cpp runs the chat model. Phonon or Piper speaks.")}</p>
               </Step>
               <Step n={2} title="Memory" quiet>
                 <p className="text-foreground">{memoryLine}</p>
@@ -675,7 +675,7 @@ export function Onboarding({
                 <p>{t("Play the voice. Then open Talk and say hello with the network off. A reply means the phone can answer alone.")}</p>
               </Step>
               <Step n={5} title="If this fails" quiet>
-                <p>{t("If the download stops, try it again. What is already on the phone stays. If a model does not fit, keep SmolLM2 or add a cloud key. If there is no reply, check that Moonshine, the chat model, and Phonon or Piper are on this phone.")}</p>
+                <p>{t("If the download stops, try it again. What is already on the phone stays. If a model does not fit, keep SmolLM2 or add a cloud key. If there is no reply, check that TinyASR, the chat model, and Phonon or Piper are on this phone.")}</p>
               </Step>
             </>
           )}
@@ -782,7 +782,7 @@ export function Onboarding({
               <Step n={1} title="If this fails" quiet>
                 <p>
                   {path === "local"
-                    ? t("If the download stops, try it again. What is already on the phone stays. If a model does not fit, keep SmolLM2 or add a cloud key. If there is no reply, check that Moonshine, the chat model, and Phonon or Piper are on this phone.")
+                    ? t("If the download stops, try it again. What is already on the phone stays. If a model does not fit, keep SmolLM2 or add a cloud key. If there is no reply, check that TinyASR, the chat model, and Phonon or Piper are on this phone.")
                     : path === "mixed"
                       ? t("If the phone is silent, finish the download. If the cloud key is silent, check that key and the network. The order in Voice and AI is the order Talk uses.")
                       : t(KEY_GUIDES[path === "openai" || path === "onemin" ? path : "xai"].error)}

@@ -86,6 +86,7 @@ struct Spec {
     sha256: &'static str,
     archive: bool,
     /// English speech. German and Spanish packs and extra language models are optional.
+    #[cfg_attr(not(test), allow(dead_code))]
     required: bool,
     /// `speech` or `llm`.
     kind: &'static str,
@@ -352,9 +353,14 @@ pub struct PackProgress {
 
 #[derive(Clone)]
 pub struct ModelPaths {
-    /// `moonshine` or `transducer`. Read by the Android speech loader.
+    /// `moonshine`, `transducer`, `online`, or `tinyasr`. Read by the Android
+    /// speech loader and by the TinyASR engine.
     #[cfg_attr(not(target_os = "android"), allow(dead_code))]
     pub asr: &'static str,
+    /// TinyASR language code (`en`, `es`, or `de`). Empty for the other engines.
+    #[cfg_attr(not(target_os = "android"), allow(dead_code))]
+    pub tiny_lang: &'static str,
+    /// For `tinyasr`, the Silero voice detector. Moonshine reads preprocess.onnx.
     pub preprocess: PathBuf,
     pub encoder: PathBuf,
     pub uncached: PathBuf,
@@ -384,6 +390,10 @@ pub fn model_paths(root: &Path) -> ModelPaths {
 
 pub fn model_paths_for(root: &Path, lang: &str) -> ModelPaths {
     let mut paths = base_model_paths(root, lang);
+    if tinyasr_main(root, lang) {
+        crate::local::tinyasr::apply_paths(&mut paths, root, lang);
+        return paths;
+    }
     if !matches!(lang, "de" | "es") && selected_hearing(root) == crate::local::voxnexus::ID {
         crate::local::voxnexus::apply_paths(&mut paths, root);
     }
@@ -404,6 +414,7 @@ fn base_model_paths(root: &Path, lang: &str) -> ModelPaths {
             cached: stt.join("unused"),
             joiner: stt.join("joiner.int8.onnx"),
             stt_tokens: stt.join("tokens.txt"),
+            tiny_lang: "",
             llm,
             tts_model: tts.join("de_DE-thorsten-low.onnx"),
             tts_tokens: tts.join("tokens.txt"),
@@ -421,6 +432,7 @@ fn base_model_paths(root: &Path, lang: &str) -> ModelPaths {
             cached: stt.join("unused"),
             joiner: stt.join("joiner.int8.onnx"),
             stt_tokens: stt.join("tokens.txt"),
+            tiny_lang: "",
             llm,
             tts_model: tts.join("es_ES-davefx-medium.onnx"),
             tts_tokens: tts.join("tokens.txt"),
@@ -437,6 +449,7 @@ fn base_model_paths(root: &Path, lang: &str) -> ModelPaths {
         cached: stt.join("cached_decode.int8.onnx"),
         joiner: stt.join("unused"),
         stt_tokens: stt.join("tokens.txt"),
+        tiny_lang: "",
         llm,
         tts_model: tts.join("en_US-lessac-low.onnx"),
         tts_tokens: tts.join("tokens.txt"),
@@ -469,6 +482,23 @@ pub fn pack_status(root: &Path) -> Vec<PackInfo> {
             gate: "allow".into(),
         })
         .collect();
+    if let Some(at) = packs.iter().position(|pack| pack.id == "stt") {
+        let mut tiny = Vec::new();
+        for id in [crate::local::tinyasr::ID, crate::local::tinyasr::ID_DE] {
+            if !crate::fdroid::asset_allowed(id) {
+                continue;
+            }
+            // English and Spanish share the first pack. German has its own pack
+            // and is in use as soon as it is on the phone.
+            let selected = if id == crate::local::tinyasr::ID {
+                hearing == id
+            } else {
+                crate::local::tinyasr::ready(root, id)
+            };
+            tiny.push(crate::local::tinyasr::pack_info(root, id, selected));
+        }
+        packs.splice(at..at, tiny);
+    }
     if crate::fdroid::asset_allowed(crate::local::voxnexus::ID) {
         let at = packs
             .iter()
@@ -519,22 +549,28 @@ pub fn packs_ready(root: &Path) -> bool {
 }
 
 pub fn packs_ready_for(root: &Path, lang: &str) -> bool {
-    if !PACKS
-        .iter()
-        .filter(|spec| {
-            spec.kind == "speech" && spec.required && crate::fdroid::asset_allowed(spec.id)
-        })
-        .all(|spec| pack_ready(root, spec.id))
-    {
+    if !pack_ready(root, &selected_id(root)) {
         return false;
     }
-    if lang == "de" && !(pack_ready(root, "stt-de") && pack_ready(root, "tts-de")) {
-        return false;
+    // English Piper is not free for F-Droid, so that flavor does not ask for it.
+    let voice_en = !crate::fdroid::asset_allowed("tts") || pack_ready(root, "tts");
+    match lang {
+        "de" => hearing_ready(root, "de") && pack_ready(root, "tts-de"),
+        "es" => hearing_ready(root, "es") && pack_ready(root, "tts-es"),
+        _ => hearing_ready(root, "en") && voice_en,
     }
-    if lang == "es" && !(pack_ready(root, "stt-es") && pack_ready(root, "tts-es")) {
-        return false;
+}
+
+/// On-device hearing for a language. English follows the saved choice, with
+/// TinyASR as the main model; Spanish and German use TinyASR when it is on the
+/// phone and keep NeMo as the other choice.
+pub fn hearing_ready(root: &Path, lang: &str) -> bool {
+    match lang {
+        "en" => pack_ready(root, &selected_hearing(root)),
+        "es" => tinyasr_main(root, "es") || pack_ready(root, "stt-es"),
+        "de" => tinyasr_main(root, "de") || pack_ready(root, "stt-de"),
+        _ => false,
     }
-    pack_ready(root, &selected_id(root))
 }
 
 pub fn active_model(root: &Path) -> ActiveModel {
@@ -566,11 +602,13 @@ pub fn active_model(root: &Path) -> ActiveModel {
 }
 
 pub fn is_hearing_id(id: &str) -> bool {
-    id == "stt" || id == crate::local::voxnexus::ID
+    id == "stt" || id == crate::local::voxnexus::ID || id == crate::local::tinyasr::ID
 }
 
-/// English speech model. `stt` is Moonshine. VoxNexus is used only after it is
-/// downloaded and chosen. Spanish and German packs are chosen by the hearing language.
+/// English speech model. TinyASR is the main model: it is used when it is on
+/// the phone and no other model was chosen. `stt` is Moonshine. VoxNexus is used
+/// only after it is downloaded and chosen. Spanish and German packs are chosen
+/// by the hearing language.
 pub fn select_hearing(root: &Path, id: &str) -> Result<(), String> {
     if !is_hearing_id(id) {
         return Err(format!("unknown speech model {id}"));
@@ -585,18 +623,48 @@ pub fn select_hearing(root: &Path, id: &str) -> Result<(), String> {
     Ok(())
 }
 
-fn selected_hearing(root: &Path) -> String {
-    let Ok(raw) = fs::read_to_string(root.join(SELECTED_STT)) else {
-        return "stt".into();
+/// Saved English hearing choice, when that model is on the phone and offered.
+fn chosen_hearing(root: &Path) -> Option<String> {
+    let choice = read_hearing_choice(root);
+    let ok = match choice.as_str() {
+        "stt" => pack_ready(root, "stt"),
+        crate::local::tinyasr::ID => crate::local::tinyasr::ready(root, &choice),
+        crate::local::voxnexus::ID => {
+            crate::fdroid::asset_allowed(&choice) && crate::local::voxnexus::ready(root)
+        }
+        _ => false,
     };
-    let id = raw.trim();
-    if id == crate::local::voxnexus::ID
-        && crate::fdroid::asset_allowed(id)
-        && crate::local::voxnexus::ready(root)
-    {
-        id.to_string()
+    ok.then_some(choice)
+}
+
+/// English hearing model in use: the saved choice when it is ready, else
+/// TinyASR when its pack is on the phone, else Moonshine.
+fn selected_hearing(root: &Path) -> String {
+    if let Some(choice) = chosen_hearing(root) {
+        return choice;
+    }
+    if crate::local::tinyasr::ready(root, crate::local::tinyasr::ID) {
+        return crate::local::tinyasr::ID.into();
+    }
+    "stt".into()
+}
+
+/// True when TinyASR is the hearing model in use for this language. The saved
+/// choice only decides English. Spanish and German use TinyASR when ready.
+fn tinyasr_main(root: &Path, lang: &str) -> bool {
+    let Some(id) = crate::local::tinyasr::pack_for(lang) else {
+        return false;
+    };
+    if !crate::local::tinyasr::ready(root, id) {
+        return false;
+    }
+    if lang == "en" {
+        match chosen_hearing(root) {
+            None => true,
+            Some(choice) => choice == crate::local::tinyasr::ID,
+        }
     } else {
-        "stt".into()
+        true
     }
 }
 
@@ -651,6 +719,9 @@ fn pack_ready(root: &Path, id: &str) -> bool {
                 && file_ok(&spanish.stt_tokens)
         }
         crate::local::voxnexus::ID => crate::local::voxnexus::ready(root),
+        crate::local::tinyasr::ID | crate::local::tinyasr::ID_DE => {
+            crate::local::tinyasr::ready(root, id)
+        }
         "tts-es" => {
             file_ok(&spanish.tts_model) && file_ok(&spanish.tts_tokens) && dir_ok(&spanish.tts_data)
         }
@@ -783,6 +854,7 @@ pub fn piper_ready(root: &Path, lang: &str) -> bool {
     }
 }
 
+#[cfg(test)]
 pub(crate) fn pack_ready_public(root: &Path, id: &str) -> bool {
     pack_ready(root, id)
 }
@@ -828,6 +900,10 @@ pub fn download_pack_with_token(
     if id == crate::local::voxnexus::ID {
         let _lock = DownloadLock::take()?;
         return crate::local::voxnexus::download(root, token, &mut progress);
+    }
+    if crate::local::tinyasr::is_pack(id) {
+        let _lock = DownloadLock::take()?;
+        return crate::local::tinyasr::download(root, id, &mut progress);
     }
     let spec = PACKS
         .iter()
@@ -925,9 +1001,12 @@ fn download_locked(
 pub fn delete_pack(root: &Path, id: &str) -> Result<(), String> {
     if id == crate::local::voxnexus::ID {
         crate::local::voxnexus::delete(root)?;
-        if selected_hearing(root) == id || read_hearing_choice(root) == id {
-            let _ = fs::write(root.join(SELECTED_STT), "stt");
-        }
+        clear_hearing_choice(root, id);
+        return Ok(());
+    }
+    if crate::local::tinyasr::is_pack(id) {
+        crate::local::tinyasr::delete(root, id)?;
+        clear_hearing_choice(root, id);
         return Ok(());
     }
     if id != CUSTOM_LLM && spec_by_id(id).is_none() {
@@ -940,18 +1019,25 @@ pub fn delete_pack(root: &Path, id: &str) -> Result<(), String> {
     if selected_id(root) == id {
         let _ = fs::write(root.join(SELECTED_FILE), DEFAULT_LLM);
     }
-    if id == "stt" && read_hearing_choice(root) == "stt" {
-        let _ = fs::write(root.join(SELECTED_STT), "stt");
-    }
+    clear_hearing_choice(root, id);
     Ok(())
 }
 
+/// Drop a saved English hearing choice that points at a removed model, so the
+/// main model (TinyASR when present, else Moonshine) takes over.
+fn clear_hearing_choice(root: &Path, id: &str) {
+    if read_hearing_choice(root) == id {
+        let _ = fs::remove_file(root.join(SELECTED_STT));
+    }
+}
+
+/// Saved hearing choice, or empty when there is none or it is not a hearing id.
 fn read_hearing_choice(root: &Path) -> String {
     fs::read_to_string(root.join(SELECTED_STT))
         .ok()
         .map(|raw| raw.trim().to_string())
         .filter(|id| is_hearing_id(id))
-        .unwrap_or_else(|| "stt".into())
+        .unwrap_or_default()
 }
 
 pub fn import_custom_file(root: &Path, src: &Path, name: &str, family: &str) -> Result<(), String> {
@@ -996,13 +1082,17 @@ pub fn pack_label(id: &str) -> String {
     if id == CUSTOM_LLM {
         return "Custom model".into();
     }
+    if let Some(label) = crate::local::tinyasr::label(id) {
+        return label.into();
+    }
     spec_by_id(id)
         .map(|spec| spec.label.to_string())
         .unwrap_or_else(|| id.to_string())
 }
 
 pub fn download_size(id: &str) -> Option<u64> {
-    spec_by_id(id).map(|spec| spec.download_bytes)
+    crate::local::tinyasr::download_bytes(id)
+        .or_else(|| spec_by_id(id).map(|spec| spec.download_bytes))
 }
 
 fn known_llm(id: &str) -> bool {
@@ -1095,6 +1185,7 @@ fn pack_license(id: &str) -> &'static str {
         "llm-gemma3-1b" => "Gemma",
         "llm-llama32-1b" => "Llama 3.2",
         "llm-lfm25-350m" => "LFM1.0",
+        crate::local::tinyasr::ID | crate::local::tinyasr::ID_DE => crate::local::tinyasr::LICENSE,
         _ => "",
     }
 }
@@ -1500,7 +1591,13 @@ mod tests {
                     pack.kind == "speech"
                         && !matches!(
                             pack.id.as_str(),
-                            "stt-de" | "tts-de" | "stt-es" | "tts-es" | "stt-en-voxnexus"
+                            "stt-de"
+                                | "tts-de"
+                                | "stt-es"
+                                | "tts-es"
+                                | "stt-en-voxnexus"
+                                | "stt-tinyasr"
+                                | "stt-tinyasr-de"
                         )
                 })
                 .all(|pack| pack.ready)
@@ -1895,13 +1992,18 @@ mod tests {
             "Spanish voice",
             "NeMo FastConformer Spanish, int8",
             "Piper es_ES davefx, medium",
-            "English uses Moonshine Base. Spanish and German each use a separate download. Moonshine does not understand Spanish or German.",
-            "Speech to text is Moonshine Base. Choose a language model below. SmolLM2 135M Instruct stays the default until you switch. Spanish speech, German speech, and the Piper voices stay as they are.",
-            "Spanish on-device speech is not downloaded. English Moonshine Base does not understand Spanish. Download the Spanish packs in Settings.",
+            "English and Spanish share one TinyASR download. German uses a second TinyASR download. Moonshine and NeMo stay as other choices.",
+            "TinyASR is the main speech to text model. Choose a language model below. SmolLM2 135M Instruct stays the default until you switch. Moonshine, NeMo, and Piper stay as other choices.",
+            "Spanish on-device speech is not downloaded. Download TinyASR in Settings.",
+            "German on-device speech is not downloaded. Download TinyASR German in Settings.",
             "could not load the speech model",
+            "TinyASR",
+            "TinyASR German",
+            "Streaming speech to text for English and Spanish.",
+            "Streaming speech to text for German.",
             "VoxNexus English",
             "Streaming Zipformer2, int8. English only. Powered by VoxNexus.",
-            "VoxNexus is an optional English-only speech model. Moonshine Base stays in use until you download it and choose it.",
+            "VoxNexus is an optional English-only speech model. TinyASR stays in use until you download VoxNexus and choose it.",
             "This model needs a Hugging Face token. Accept its license on the model page, then save the token in Settings.",
         ] {
             assert!(
@@ -2264,6 +2366,159 @@ mod tests {
                 .any(|pack| pack.id == "stt" && pack.selected && !pack.ready)
         );
         let _ = fs::remove_dir_all(&root);
+    }
+
+    #[test]
+    fn tinyasr_is_the_main_hearing_model_and_moonshine_stays_a_choice() {
+        let root = std::env::temp_dir().join(format!("gv-tiny-main-{}", std::process::id()));
+        let _ = fs::remove_dir_all(&root);
+        fs::create_dir_all(&root).unwrap();
+        let tiny = crate::local::tinyasr::ID;
+        let tiny_de = crate::local::tinyasr::ID_DE;
+        // A fresh phone has Moonshine as the English default. TinyASR is the
+        // first speech pack in the list, with the German pack right after it.
+        assert_eq!(model_paths_for(&root, "en").asr, "moonshine");
+        let status = pack_status(&root);
+        let speech: Vec<&str> = status
+            .iter()
+            .filter(|pack| pack.kind == "speech")
+            .map(|pack| pack.id.as_str())
+            .collect();
+        assert_eq!(speech[0], tiny);
+        assert_eq!(speech[1], tiny_de);
+        assert!(status.iter().any(|pack| pack.id == "stt" && pack.selected));
+        assert_eq!(download_size(tiny), Some(34_138_702));
+        assert_eq!(download_size(tiny_de), Some(34_211_454));
+        assert_eq!(pack_label(tiny), "TinyASR");
+        assert_eq!(pack_label(tiny_de), "TinyASR German");
+        let listed = status.iter().find(|pack| pack.id == tiny).unwrap();
+        assert_eq!(listed.license, "Apache-2.0");
+        assert!(!listed.ready && !listed.selected);
+        assert!(
+            pack_status(&root)
+                .iter()
+                .any(|pack| pack.id == tiny_de && !pack.ready)
+        );
+        assert_eq!(
+            download_pack(&root, "stt-tinyasr-other", |_| {}).unwrap_err(),
+            "unknown pack stt-tinyasr-other"
+        );
+        // With no saved choice, TinyASR is the main model for English,
+        // Spanish, and German as soon as the packs are on the phone.
+        write_min_talk(&root, "en");
+        install_tiny_placeholder(&root, tiny);
+        install_tiny_placeholder(&root, tiny_de);
+        assert!(pack_ready(&root, tiny));
+        assert!(pack_ready(&root, tiny_de));
+        assert!(hearing_ready(&root, "en"));
+        assert!(hearing_ready(&root, "es"));
+        assert!(hearing_ready(&root, "de"));
+        let english = model_paths_for(&root, "en");
+        assert_eq!(english.asr, "tinyasr");
+        assert_eq!(english.tiny_lang, "en");
+        assert!(english.encoder.ends_with("stt-tinyasr/model.tzf"));
+        assert!(english.preprocess.ends_with("stt-tinyasr/silero_vad.onnx"));
+        let spanish = model_paths_for(&root, "es");
+        assert_eq!(spanish.asr, "tinyasr");
+        assert_eq!(spanish.tiny_lang, "es");
+        assert!(spanish.encoder.ends_with("stt-tinyasr/model.tzf"));
+        let german = model_paths_for(&root, "de");
+        assert_eq!(german.asr, "tinyasr");
+        assert_eq!(german.tiny_lang, "de");
+        assert!(german.encoder.ends_with("stt-tinyasr-de/model.tzf"));
+        assert_eq!(model_paths_for(&root, "pt").asr, "moonshine");
+        let status = pack_status(&root);
+        assert!(
+            status
+                .iter()
+                .any(|pack| pack.id == tiny && pack.ready && pack.selected)
+        );
+        assert!(
+            status
+                .iter()
+                .any(|pack| pack.id == tiny_de && pack.ready && pack.selected)
+        );
+        assert!(status.iter().any(|pack| pack.id == "stt" && !pack.selected));
+        // Choosing Moonshine keeps TinyASR for Spanish and leaves it as the
+        // other English choice.
+        select_hearing(&root, "stt").unwrap();
+        assert_eq!(model_paths_for(&root, "en").asr, "moonshine");
+        assert_eq!(model_paths_for(&root, "es").asr, "tinyasr");
+        assert_eq!(model_paths_for(&root, "de").asr, "tinyasr");
+        assert!(hearing_ready(&root, "en"));
+        let status = pack_status(&root);
+        assert!(
+            status
+                .iter()
+                .any(|pack| pack.id == "stt" && pack.selected && pack.ready)
+        );
+        assert!(
+            status
+                .iter()
+                .any(|pack| pack.id == tiny && pack.ready && !pack.selected)
+        );
+        // Choosing TinyASR again makes it the first choice.
+        select_hearing(&root, tiny).unwrap();
+        assert_eq!(model_paths_for(&root, "en").asr, "tinyasr");
+        assert!(
+            pack_status(&root)
+                .iter()
+                .any(|pack| pack.id == tiny && pack.selected)
+        );
+        // German cannot be chosen with an English hearing id.
+        assert!(select_hearing(&root, tiny_de).is_err());
+        // Deleting TinyASR falls back to Moonshine and clears the saved choice.
+        delete_pack(&root, tiny).unwrap();
+        assert_eq!(model_paths_for(&root, "en").asr, "moonshine");
+        assert!(hearing_ready(&root, "en"));
+        assert!(!hearing_ready(&root, "es"));
+        assert!(hearing_ready(&root, "de"));
+        assert!(!root.join(SELECTED_STT).exists());
+        assert!(
+            pack_status(&root)
+                .iter()
+                .any(|pack| pack.id == "stt" && pack.selected)
+        );
+        delete_pack(&root, tiny_de).unwrap();
+        assert_eq!(model_paths_for(&root, "de").asr, "transducer");
+        assert!(!hearing_ready(&root, "de"));
+        assert!(
+            !pack_status(&root)
+                .iter()
+                .any(|pack| pack.id == tiny_de && pack.ready)
+        );
+        // Moonshine removed while TinyASR is on the phone: TinyASR is the main
+        // model again, even if Moonshine was the saved choice.
+        install_tiny_placeholder(&root, tiny);
+        select_hearing(&root, "stt").unwrap();
+        delete_pack(&root, "stt").unwrap();
+        assert_eq!(model_paths_for(&root, "en").asr, "tinyasr");
+        assert!(hearing_ready(&root, "en"));
+        assert!(!root.join(SELECTED_STT).exists());
+        let _ = fs::remove_dir_all(&root);
+    }
+
+    fn install_tiny_placeholder(root: &Path, id: &str) {
+        let folder = root.join(id);
+        fs::create_dir_all(&folder).unwrap();
+        let model_bytes = if id == crate::local::tinyasr::ID_DE {
+            37_013_290u64
+        } else {
+            36_923_569
+        };
+        fs::File::create(folder.join("model.tzf"))
+            .unwrap()
+            .set_len(model_bytes)
+            .unwrap();
+        fs::File::create(folder.join("silero_vad.onnx"))
+            .unwrap()
+            .set_len(2_204_103)
+            .unwrap();
+        fs::write(
+            folder.join("LICENSE"),
+            include_str!("../../../docs/licenses/tinyasr-apache-2.0.txt"),
+        )
+        .unwrap();
     }
 
     fn install_voxnexus_placeholder(root: &Path) {

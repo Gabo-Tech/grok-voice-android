@@ -640,6 +640,12 @@ mod tests {
         let moonshine =
             edit_settings(&store.get(), &json!({"modelChoice": "use Moonshine"})).unwrap();
         assert_eq!(moonshine.local_model.as_deref(), Some("stt"));
+        let tiny = edit_settings(&store.get(), &json!({"modelChoice": "use TinyASR"})).unwrap();
+        assert_eq!(tiny.local_model.as_deref(), Some("stt-tinyasr"));
+        assert_eq!(
+            canonical_local_model("tiny asr").as_deref(),
+            Some("stt-tinyasr")
+        );
         let vox = edit_settings(&store.get(), &json!({"modelChoice": "use VoxNexus"}));
         if crate::fdroid::enabled() {
             assert!(vox.is_err());
@@ -1257,6 +1263,7 @@ pub fn canonical_local_model(raw: &str) -> Option<String> {
             | "llm-gemma4-e2b"
             | "stt"
             | "stt-en-voxnexus"
+            | "stt-tinyasr"
     ) {
         return crate::fdroid::asset_allowed(trimmed).then(|| trimmed.to_string());
     }
@@ -1298,6 +1305,9 @@ fn published_local(id: &'static str) -> Option<&'static str> {
 fn local_phrase(folded: &str) -> Option<&'static str> {
     if folded.contains("voxnexus") {
         return published_local("stt-en-voxnexus");
+    }
+    if folded.contains("tinyasr") || folded.contains("tiny asr") {
+        return published_local("stt-tinyasr");
     }
     if folded.contains("moonshine") {
         return Some("stt");

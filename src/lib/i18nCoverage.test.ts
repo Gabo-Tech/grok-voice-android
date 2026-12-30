@@ -108,6 +108,7 @@ for (const locale of locales) {
 const sameSpelling = new Set([
   "grok",
   "Moonshine",
+  "TinyASR",
   "VoxNexus",
   "Phonon",
   "Piper",

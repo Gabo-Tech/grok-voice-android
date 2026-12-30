@@ -85,6 +85,8 @@ mod tests {
             "tts-de",
             "stt-es",
             "stt-de",
+            "stt-tinyasr",
+            "stt-tinyasr-de",
             "llm-qwen25-05b",
             "llm-qwen35-08b",
             "llm-qwen35-2b",

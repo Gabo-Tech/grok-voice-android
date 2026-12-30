@@ -1,6 +1,6 @@
 //! Offline-first defaults and the setup tour.
 //!
-//! A new install hears English with Moonshine, thinks with SmolLM2, and speaks
+//! A new install hears English with TinyASR, thinks with SmolLM2, and speaks
 //! with Phonon 31m. The setup tour downloads that pack only. Other languages,
 //! Piper, and gated Phonon models stay optional in Settings. An existing file
 //! keeps its voice, model, engine, and provider preference.
@@ -40,7 +40,7 @@ pub struct PlanPiece {
 pub struct OfflinePlan {
     pub lang: String,
     pub ui_locale: String,
-    /// `moonshine`, `nemo`, or `none`.
+    /// `tinyasr`, `moonshine`, `nemo`, or `none`.
     pub hearing: String,
     pub brain: String,
     /// `phonon`, `piper`, or `android`.
@@ -100,7 +100,7 @@ pub fn setup_pack() -> OfflinePlan {
     plan.hf_model.clear();
     plan.optional = None;
     plan.note =
-        "The offline pack is English: Moonshine, SmolLM2, and Phonon. No account and no token."
+        "The offline pack is English: TinyASR, SmolLM2, and Phonon. No account and no token."
             .into();
     plan
 }
@@ -118,34 +118,34 @@ pub fn offline_plan(raw: &str) -> OfflinePlan {
     let (hearing, voice, engine, phonon_model, mut offer_hf, mut hf_model, mut note, pack_ids) =
         match lang {
             "en" => (
-                "moonshine",
+                "tinyasr",
                 "phonon",
                 "phonon",
                 "phonon-31m-en",
                 false,
                 "",
-                "English uses Moonshine and Phonon. No account and no token.",
-                vec!["stt", "llm"],
+                "English uses TinyASR and Phonon. No account and no token.",
+                vec!["stt-tinyasr", "llm"],
             ),
             "es" => (
-                "nemo",
+                "tinyasr",
                 "piper",
                 "piper",
                 "",
                 true,
                 "phonon-40m-es",
                 "Spanish and German listen on this phone and speak with Piper. A Hugging Face token adds Phonon.",
-                vec!["stt-es", "llm", "tts-es"],
+                vec!["stt-tinyasr", "llm", "tts-es"],
             ),
             "de" => (
-                "nemo",
+                "tinyasr",
                 "piper",
                 "piper",
                 "",
                 true,
                 "phonon-40m-de",
                 "Spanish and German listen on this phone and speak with Piper. A Hugging Face token adds Phonon.",
-                vec!["stt-de", "llm", "tts-de"],
+                vec!["stt-tinyasr-de", "llm", "tts-de"],
             ),
             "pt" => (
                 "none",
@@ -231,6 +231,8 @@ pub fn offline_plan(raw: &str) -> OfflinePlan {
 
 fn pack_label(id: &str) -> &'static str {
     match id {
+        "stt-tinyasr" => "TinyASR",
+        "stt-tinyasr-de" => "TinyASR German",
         "stt" => "Speech to text",
         "stt-es" => "Spanish speech to text",
         "stt-de" => "German speech to text",
@@ -275,7 +277,7 @@ mod tests {
     #[test]
     fn setup_downloads_the_english_pack_for_every_screen_language() {
         let english = setup_pack();
-        assert_eq!(english.hearing, "moonshine");
+        assert_eq!(english.hearing, "tinyasr");
         assert_eq!(english.brain, "smollm2");
         assert_eq!(english.voice, "phonon");
         assert_eq!(english.engine, "phonon");
@@ -289,8 +291,28 @@ mod tests {
             .iter()
             .map(|piece| piece.id.as_str())
             .collect();
-        assert_eq!(ids, vec!["stt", "llm", "phonon-31m-en"]);
-        assert!(english.bytes > 400_000_000);
+        assert_eq!(ids, vec!["stt-tinyasr", "llm", "phonon-31m-en"]);
+        assert_eq!(english.bytes, 244_001_151);
+        assert_eq!(english.pieces[0].bytes, 34_138_702);
+        assert_eq!(english.pieces[0].label, "TinyASR");
+        let spanish = offline_plan("es");
+        assert_eq!(spanish.hearing, "tinyasr");
+        let spanish_ids: Vec<&str> = spanish
+            .pieces
+            .iter()
+            .map(|piece| piece.id.as_str())
+            .collect();
+        assert_eq!(spanish_ids, vec!["stt-tinyasr", "llm", "tts-es"]);
+        let german = offline_plan("de");
+        assert_eq!(german.hearing, "tinyasr");
+        let german_ids: Vec<&str> = german
+            .pieces
+            .iter()
+            .map(|piece| piece.id.as_str())
+            .collect();
+        assert_eq!(german_ids, vec!["stt-tinyasr-de", "llm", "tts-de"]);
+        assert_eq!(german.pieces[0].label, "TinyASR German");
+        assert_eq!(offline_plan("pt").hearing, "none");
         let phonon = phonon::model_by_id("phonon-31m-en")
             .unwrap()
             .download_bytes();
@@ -460,12 +482,13 @@ mod tests {
                 "Not offline yet",
                 "Use Wi-Fi if you can. These files stay on the phone. If the download stops, setup continues from here.",
                 "On-device voice packs are not downloaded yet. Download them in Settings, under Voice and AI.",
-                "The offline pack is English: Moonshine, SmolLM2, and Phonon. No account and no token.",
+                "The offline pack is English: TinyASR, SmolLM2, and Phonon. No account and no token.",
+                "English uses TinyASR and Phonon. No account and no token.",
                 "This chooses the screen language. The offline voice stays English. Other languages can be added later in Voice and AI.",
                 "How should Talk answer?",
                 "Open the xAI console and create an API key. Copy the whole key. It usually starts with xai-.",
                 "Sign in at 1min.ai, open Settings, then API, and copy the key.",
-                "Moonshine turns speech into text. llama.cpp runs the chat model. Phonon or Piper speaks.",
+                "TinyASR turns speech into text. llama.cpp runs the chat model. Phonon or Piper speaks.",
                 "{model} is recommended for this phone ({fit}). It needs about {ram} GB. The first download is still SmolLM2, about {size}, so Talk can answer before that larger file. You can switch in Voice and AI.",
                 "Phone, then a cloud key",
             ] {

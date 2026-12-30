@@ -1,6 +1,6 @@
 import type { OfflinePlan, PlanPiece } from "@/lib/api";
 
-const STT = 250_807_309;
+const TINYASR = 34_138_702;
 const LLM = 144_811_360;
 const PHONON_EN = 65_051_089;
 
@@ -8,17 +8,17 @@ function piece(id: string, kind: string, bytes: number, label: string): PlanPiec
   return { id, kind, bytes, label };
 }
 
-/** The first-run pack. Always English Moonshine, SmolLM2, and Phonon 31m. */
+/** The first-run pack. Always English TinyASR, SmolLM2, and Phonon 31m. */
 export function englishSetupPlan(): OfflinePlan {
   const pieces = [
-    piece("stt", "pack", STT, "Speech to text"),
+    piece("stt-tinyasr", "pack", TINYASR, "TinyASR"),
     piece("llm", "pack", LLM, "SmolLM2 135M Instruct"),
     piece("phonon-31m-en", "phonon", PHONON_EN, "Phonon 31m English"),
   ];
   return plan(
     "en",
     "en",
-    "moonshine",
+    "tinyasr",
     "phonon",
     "phonon",
     "phonon-31m-en",
@@ -26,7 +26,7 @@ export function englishSetupPlan(): OfflinePlan {
     "",
     pieces,
     null,
-    "The offline pack is English: Moonshine, SmolLM2, and Phonon. No account and no token.",
+    "The offline pack is English: TinyASR, SmolLM2, and Phonon. No account and no token.",
   );
 }
 

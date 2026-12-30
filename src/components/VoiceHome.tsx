@@ -17,9 +17,9 @@ import { OPENAI_VOICES, XAI_VOICES, voiceLabel } from "@/lib/voices";
 import { cn } from "@/lib/utils";
 
 const HEARING = [
-  { id: "en", label: "English", how: "Moonshine" },
-  { id: "es", label: "Spanish", how: "NeMo" },
-  { id: "de", label: "German", how: "NeMo" },
+  { id: "en", label: "English", how: "TinyASR" },
+  { id: "es", label: "Spanish", how: "TinyASR" },
+  { id: "de", label: "German", how: "TinyASR" },
 ] as const;
 
 async function openGuideLink(url: string) {
@@ -101,8 +101,13 @@ export function VoiceHome({
   const primary = first?.provider ?? "local";
   const speech = settings.localSpeech || "en";
   const engine = pairValue(settings.speechEngines, speech, "auto");
+  const tinyId = speech === "de" ? "stt-tinyasr-de" : "stt-tinyasr";
+  const tinyReady = packs.some((pack) => pack.id === tinyId && pack.ready);
+  // TinyASR is the main model: English uses it once its pack is on the phone,
+  // unless another model was chosen. Spanish and German use it when it is ready.
+  const tinyMain = speech === "es" || speech === "de" ? tinyReady : packs.some((pack) => pack.id === "stt-tinyasr" && pack.selected && pack.ready);
   const voxnexus = speech !== "es" && speech !== "de" && packs.some((pack) => pack.id === "stt-en-voxnexus" && pack.selected && pack.ready);
-  const hearingHow = speech === "es" || speech === "de" ? "NeMo" : voxnexus ? "VoxNexus" : "Moonshine";
+  const hearingHow = tinyMain ? "TinyASR" : speech === "es" || speech === "de" ? "NeMo" : voxnexus ? "VoxNexus" : "Moonshine";
   const brainName = packs.find((pack) => (pack.kind === "llm" || pack.kind === "custom") && pack.selected)?.label || "SmolLM2";
   const voiceName =
     primary === "openai"
@@ -117,7 +122,7 @@ export function VoiceHome({
               ? "Phonon"
               : "Phonon";
   const sttId = speech === "es" ? "stt-es" : speech === "de" ? "stt-de" : "stt";
-  const sttReady = packs.some((pack) => pack.id === sttId && pack.ready);
+  const sttReady = tinyReady || packs.some((pack) => pack.id === sttId && pack.ready);
   const llmReady = packs.some((pack) => (pack.kind === "llm" || pack.kind === "custom") && pack.selected && pack.ready);
   const langStatus = voiceStatus?.langs.find((item) => item.id === speech);
   const voiceReady = Boolean(langStatus?.phononReady || langStatus?.piperReady || engine === "android");
@@ -355,7 +360,7 @@ export function VoiceHome({
               ))}
             </div>
             <p className="mt-2 text-sm leading-6 text-muted-foreground">
-              {t("English uses Moonshine Base. Spanish and German each use a separate download. Moonshine does not understand Spanish or German.")}
+              {t("English and Spanish share one TinyASR download. German uses a second TinyASR download. Moonshine and NeMo stay as other choices.")}
             </p>
             <p className="mt-2 text-sm leading-6 text-muted-foreground">
               {t("Setup downloads the English voice. Add Spanish, German, Piper, or a token model later in Voice and AI.")}

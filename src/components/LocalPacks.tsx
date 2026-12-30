@@ -207,12 +207,12 @@ export function LocalPacks({
         <p className="mt-1 text-sm leading-6 text-muted-foreground">{summary}</p>
         <p className="mt-1 text-sm leading-6 text-muted-foreground">
           {t(
-            "Speech to text is Moonshine Base. Choose a language model below. SmolLM2 135M Instruct stays the default until you switch. Spanish speech, German speech, and the Piper voices stay as they are.",
+            "TinyASR is the main speech to text model. Choose a language model below. SmolLM2 135M Instruct stays the default until you switch. Moonshine, NeMo, and Piper stay as other choices.",
           )}
         </p>
         <p className="mt-1 text-sm leading-6 text-muted-foreground">
           {t(
-            "VoxNexus is an optional English-only speech model. Moonshine Base stays in use until you download it and choose it.",
+            "VoxNexus is an optional English-only speech model. TinyASR stays in use until you download VoxNexus and choose it.",
           )}
         </p>
       </div>
@@ -225,7 +225,7 @@ export function LocalPacks({
             busy={busy}
             onDownload={download}
             onRemove={remove}
-            onUse={pack.id === "stt" || pack.id === "stt-en-voxnexus" ? useModel : undefined}
+            onUse={pack.id === "stt" || pack.id === "stt-tinyasr" || pack.id === "stt-en-voxnexus" ? useModel : undefined}
           />
         ))}
       </ul>
@@ -383,7 +383,9 @@ const PREVIEW_PHONE = 8 * 1024 * 1024 * 1024;
 
 export function previewModelPacks(): LocalPack[] {
   const rows: Array<LocalPack & { strength: number }> = [
-    row("stt", "Speech to text", "Moonshine Base English, int8", "speech", 250_807_309, true, true, "", 0, 0),
+    row("stt-tinyasr", "TinyASR", "Streaming speech to text for English and Spanish.", "speech", 34_138_702, true, true, "Apache-2.0", 0, 0),
+    row("stt-tinyasr-de", "TinyASR German", "Streaming speech to text for German.", "speech", 34_211_454, false, false, "Apache-2.0", 0, 0),
+    row("stt", "Speech to text", "Moonshine Base English, int8", "speech", 250_807_309, false, false, "", 0, 0),
     row("stt-en-voxnexus", "VoxNexus English", "Streaming Zipformer2, int8. English only. Powered by VoxNexus.", "speech", 27_305_773, false, false, "voxnexus-asr-community-1.0", 0, 0),
     row("tts", "Voice", "Piper en_US lessac, low", "speech", 67_097_098, true, false, "", 0, 0),
     row("llm", "SmolLM2 135M Instruct", "Q8_0. Smallest chat model. Talk and tools.", "llm", 144_811_360, true, true, "Apache-2.0", 2, 1),

@@ -1,6 +1,7 @@
-//! On-device Talk: Moonshine, an optional VoxNexus transducer, or a NeMo transducer
-//! for speech, a small GGUF chat model, and Piper or Phonon for the voice.
-//! Utterance mode, not full duplex.
+//! On-device Talk: TinyASR is the main hearing model (English and Spanish share
+//! one pack, German has its own), with Moonshine, an optional VoxNexus transducer,
+//! and a NeMo transducer as other choices. A small GGUF chat model for the reply,
+//! and Piper or Phonon for the voice. Utterance mode, not full duplex.
 //! The phone tools stay on `actions::run`.
 
 mod engine;
@@ -16,6 +17,7 @@ pub mod phonon;
 mod session;
 pub mod speech;
 pub mod stack;
+pub mod tinyasr;
 mod turn;
 mod vad;
 pub mod voxnexus;

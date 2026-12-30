@@ -44,11 +44,11 @@ pub fn system_prompt(custom: &str, memory: &str, local_memory: &str, speech: &st
     }
     tools.push_str("- log_money: no new card.\n- save_recurring: bill.\n- save_schedule: rent.\n- save_account: holding or color.\n- list_finance: totals. refresh EPIC price fetches now.\n- open_finance: holdings.\n- delete_finance: confirmed.\n- move_transactions: move.\n- mark_paid: next date.\n- export_finance_pdf: confirmed.\n");
     let speech_line = if speech == "de" {
-        "The user is speaking German. Put the spoken reply in the say field in German. JSON keys and tool names stay in English. This session is not using the English Moonshine model.\n"
+        "The user is speaking German. Put the spoken reply in the say field in German. JSON keys and tool names stay in English.\n"
     } else if speech == "es" {
-        "The user is speaking Spanish. Put the spoken reply in the say field in Spanish. JSON keys and tool names stay in English. This session is not using the English Moonshine model.\n"
+        "The user is speaking Spanish. Put the spoken reply in the say field in Spanish. JSON keys and tool names stay in English.\n"
     } else {
-        "This session uses English Moonshine Base. It does not understand Spanish or German.\n"
+        "This session uses English speech. It does not understand Spanish or German.\n"
     };
     format!(
         "{custom}\n\nYou are running on this phone. Reply with one JSON object only: {{\"say\":\"short spoken reply\",\"tool\":null,\"args\":{{}}}}. Call the tool before saying it is done. create_person and update_person edit People. delete_person and Listen off need confirmed true. get_settings and update_settings change language, Listen, budgets, and notificationDelivery. Never store an API key. remember_fact and forget_fact change on-device memory only. open_ tools and share_item need confirmed true after a clear yes. reply_message and place_call confirm first. Calls only when asked. play_music uses the saved player. YouTube uses open_youtube. Times are local YYYY-MM-DDTHH:MM. If web_search errors, speak that error. For saved items call the matching list tool once, with from and to, month, or span.\n{speech_line}\nTools:\n{tools}\n{}\n{}"
@@ -424,7 +424,7 @@ mod tests {
         let prompt = system_prompt("be brief", "", "\nPinned facts:\n- f1: I live in Zurich\n", "en");
         assert!(prompt.contains("I live in Zurich"));
         assert!(prompt.contains("remember_fact"));
-        assert!(prompt.contains("Moonshine"));
+        assert!(prompt.contains("English speech"));
         assert!(prompt.contains("does not understand Spanish or German"));
         assert!(prompt.contains("inMinutes"));
         assert!(prompt.contains("Time list"));
@@ -436,7 +436,7 @@ mod tests {
         let spanish = system_prompt("be brief", "", "", "es");
         assert!(spanish.contains("speaking Spanish"));
         assert!(spanish.contains("say field in Spanish"));
-        assert!(!spanish.contains("Moonshine Base speech model"));
+        assert!(!spanish.contains("Moonshine"));
         let cloud = crate::actions::tool_definitions().to_string();
         assert!(!cloud.contains("remember_fact"));
         assert!(!cloud.contains("forget_fact"));
@@ -619,7 +619,7 @@ mod tests {
         assert!(prompt.contains("create_note"));
         assert!(prompt.contains("remember_fact"));
         assert!(prompt.contains("confirmed true"));
-        assert!(prompt.contains("Moonshine Base"));
+        assert!(prompt.contains("English speech"));
         assert!(!prompt.contains("Never send or place the call yourself"));
         let chat = super::prompt(&prompt, &[ChatTurn { role: "user", text: "hello".into() }]);
         assert!(chat.contains("<|im_start|>system\n"));

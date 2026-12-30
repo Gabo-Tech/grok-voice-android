@@ -76,8 +76,9 @@ assert.equal(four.modelId, recommend(localModelCandidates(), 4 * GIB));
 assert.ok(four.modelId);
 assert.notEqual(four.modelId, "llm-qwen35-4b");
 assert.equal(four.knownMemory, true);
-assert.ok(four.storageBytes > 400_000_000);
+assert.equal(four.storageBytes, 244_001_151);
 const unknown = adviceFor(0);
+assert.equal(unknown.storageBytes, 244_001_151);
 assert.equal(unknown.modelId, null);
 assert.equal(unknown.knownMemory, false);
 

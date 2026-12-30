@@ -1,5 +1,5 @@
-//! Android links Moonshine, Piper, and llama.cpp. Host builds keep the same
-//! call shape so routing tests run without a device.
+//! Android links Moonshine, Piper, and llama.cpp, and runs TinyASR in Rust.
+//! Host builds keep the same call shape so routing tests run without a device.
 
 use super::packs::ModelPaths;
 
@@ -17,7 +17,9 @@ pub struct Engines {
 
 #[cfg(target_os = "android")]
 struct Native {
+    /// Null when `tiny` hears instead of sherpa-onnx.
     asr: *mut (),
+    tiny: Option<super::tinyasr::Recognizer>,
     tts: *mut (),
     llm: *mut (),
 }
@@ -179,7 +181,16 @@ impl Native {
         let encoder = c_path(&paths.encoder)?;
         let tokens = c_path(&paths.stt_tokens)?;
         let mut err = err_buf();
-        let asr = if paths.asr == "online" {
+        let mut tiny = None;
+        let asr = if paths.asr == "tinyasr" {
+            tiny = Some(super::tinyasr::Recognizer::load(
+                &paths.encoder,
+                &paths.preprocess,
+                paths.tiny_lang,
+                threads,
+            )?);
+            std::ptr::null_mut()
+        } else if paths.asr == "online" {
             let decoder = c_path(&paths.uncached)?;
             let joiner = c_path(&paths.joiner)?;
             unsafe {
@@ -224,7 +235,7 @@ impl Native {
                 )
             }
         };
-        if asr.is_null() {
+        if asr.is_null() && tiny.is_none() {
             return Err(
                 read_buf(&err).unwrap_or_else(|| "could not load speech recognition".into())
             );
@@ -277,12 +288,20 @@ impl Native {
                 read_buf(&err).unwrap_or_else(|| "could not load the language model".into())
             );
         }
-        Ok(Self { asr, tts, llm })
+        Ok(Self {
+            asr,
+            tiny,
+            tts,
+            llm,
+        })
     }
 
     fn transcribe(&self, samples: &[f32]) -> Result<String, String> {
         use ffi::*;
         use std::os::raw::c_int;
+        if let Some(tiny) = &self.tiny {
+            return tiny.transcribe(samples);
+        }
         let mut out = text_buf(4096);
         let mut err = err_buf();
         let rc = unsafe {

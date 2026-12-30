@@ -529,12 +529,7 @@ fn hearing_and_voice(
     if need_llm && !super::packs::llm_ready(root) {
         return false;
     }
-    let heard = match lang {
-        "de" => super::packs::pack_ready_public(root, "stt-de"),
-        "es" => super::packs::pack_ready_public(root, "stt-es"),
-        _ => super::packs::pack_ready_public(root, "stt"),
-    };
-    if !heard {
+    if !super::packs::hearing_ready(root, lang) {
         return false;
     }
     let planned = plan_in(root, lang, engines, models);
@@ -865,6 +860,72 @@ mod tests {
         let _ = std::fs::remove_dir_all(&spanish);
         let piper = plan_in(&root, "en", "en=piper", "");
         assert_eq!(piper.primary(), SpokenEngine::System);
+        let _ = std::fs::remove_dir_all(&root);
+    }
+
+    #[test]
+    fn tinyasr_is_the_main_hearing_model_for_english_spanish_and_german() {
+        let root = std::env::temp_dir().join(format!("gv-tinyasr-talk-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&root);
+        fn touch(path: &std::path::Path) {
+            if let Some(parent) = path.parent() {
+                std::fs::create_dir_all(parent).unwrap();
+            }
+            std::fs::write(path, b"x").unwrap();
+        }
+        fn install_tiny(root: &std::path::Path, id: &str, model_bytes: u64) {
+            let folder = root.join(id);
+            std::fs::create_dir_all(&folder).unwrap();
+            std::fs::File::create(folder.join("model.tzf"))
+                .unwrap()
+                .set_len(model_bytes)
+                .unwrap();
+            std::fs::File::create(folder.join("silero_vad.onnx"))
+                .unwrap()
+                .set_len(2_204_103)
+                .unwrap();
+            std::fs::write(
+                folder.join("LICENSE"),
+                include_str!("../../../docs/licenses/tinyasr-apache-2.0.txt"),
+            )
+            .unwrap();
+        }
+        phonon::write_placeholder(&root, "phonon-31m-en").unwrap();
+        touch(&root.join("llm").join(super::super::packs::LLM_FILE));
+        install_tiny(&root, "stt-tinyasr", 36_923_569);
+        // English hears with TinyASR alone. Moonshine is not on the phone.
+        assert!(talk_ready(&root, "en", "en=phonon", ""));
+        assert!(speech_ready(&root, "en", "en=phonon", ""));
+        assert!(!super::super::packs::pack_ready_public(&root, "stt"));
+        // The same pack hears Spanish. The Spanish voice is still Piper.
+        let spanish = super::super::packs::model_paths_for(&root, "es");
+        assert_eq!(spanish.asr, "tinyasr");
+        touch(&spanish.tts_model);
+        touch(&spanish.tts_tokens);
+        std::fs::create_dir_all(&spanish.tts_data).unwrap();
+        assert!(talk_ready(&root, "es", "es=piper", ""));
+        assert!(speech_ready(&root, "es", "es=piper", ""));
+        assert!(!talk_ready(&root, "pt", "pt=piper", ""));
+        assert!(!talk_ready(&root, "ca", "ca=piper", ""));
+        // German needs its own TinyASR pack. The Spanish pack does not cover it.
+        let german = super::super::packs::model_paths_for(&root, "de");
+        assert_eq!(german.asr, "transducer");
+        touch(&german.tts_model);
+        touch(&german.tts_tokens);
+        std::fs::create_dir_all(&german.tts_data).unwrap();
+        assert!(!talk_ready(&root, "de", "de=piper", ""));
+        install_tiny(&root, "stt-tinyasr-de", 37_013_290);
+        assert!(talk_ready(&root, "de", "de=piper", ""));
+        assert_eq!(
+            super::super::packs::model_paths_for(&root, "de").asr,
+            "tinyasr"
+        );
+        // Choosing Moonshine in English leaves Spanish and German on TinyASR.
+        super::super::packs::write_min_talk(&root, "en");
+        super::super::packs::select_hearing(&root, "stt").unwrap();
+        assert!(talk_ready(&root, "en", "en=phonon", ""));
+        assert!(talk_ready(&root, "es", "es=piper", ""));
+        assert!(talk_ready(&root, "de", "de=piper", ""));
         let _ = std::fs::remove_dir_all(&root);
     }
 
