@@ -68,9 +68,9 @@ Checked on 29 December 2026.
 
 ### F-Droid
 
-The fork is ready at [gaby19971029/fdroiddata](https://gitlab.com/gaby19971029/fdroiddata). The merge request is not open yet. Release 0.1.80 is the first release with `rocks.gabo.groki`, but the wake word and short description still say "Hey Grok" (item 2).
+The fork is ready at [gaby19971029/fdroiddata](https://gitlab.com/gaby19971029/fdroiddata). The merge request is not open yet. Release 0.1.81 is the current release and uses `rocks.gabo.groki` (first used in 0.1.80), but the wake word and short description still say "Hey Grok" (item 2).
 
-1. Add `metadata/rocks.gabo.groki.yml` and `srclibs/sherpa-onnx.yml` on a branch of the fork. The draft in [FDROID.md](FDROID.md) already names release 0.1.80 (commit `13b56d1c5097668c9b9cf2e5c5473c0812b6cc83`), and its notes explain the fields and policy.
+1. Add `metadata/rocks.gabo.groki.yml` and `srclibs/sherpa-onnx.yml` on a branch of the fork. The draft in [FDROID.md](FDROID.md) already names release 0.1.81 (tag `v0.1.81`, commit `d69912d83a8f0ff4a39336bd5a2416cc4d6486be`), and its notes explain the fields and policy.
 2. Open the merge request against `fdroid/fdroiddata` `master`: title `New app: Groki`, label `New App`, template filled. F-Droid CI lints and builds it there.
 3. The recipe is not yet tested on their server. The 6-month rule is a risk: the repo is public only since 3 November 2026.
 4. After merge, `UpdateCheckMode: Tags` builds each new `v*` tag.
